@@ -61,7 +61,10 @@ public final class SellMultiplierService {
         for (BigDecimal eventMultiplier : eventMultipliers.values()) {
             result = result.multiply(eventMultiplier);
         }
-        return result.min(cap).stripTrailingZeros();
+        BigDecimal capped = result.min(cap).stripTrailingZeros();
+        // Keep whole-number multipliers at scale 0 (e.g. 10 rather than 1E+1).
+        // This produces stable, human-friendly values for API consumers and tests.
+        return capped.scale() < 0 ? capped.setScale(0) : capped;
     }
 
     public void setPlayerMultiplier(UUID playerId, BigDecimal multiplier) {

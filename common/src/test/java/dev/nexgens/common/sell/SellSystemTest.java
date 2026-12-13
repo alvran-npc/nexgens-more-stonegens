@@ -26,7 +26,8 @@ class SellSystemTest {
                 "minecraft:the_nether", new SellPriceTable(Map.of("minecraft:raw_iron", 50L)),
                 new SellSettings(true, new BigDecimal("10"), true, true, false, true), multipliers).orElseThrow();
 
-        assertEquals(600L, quote.totalMinorUnits());
+        // 4 items × 50 minor units × (2 × 1.5 × 2) = 1,200 minor units.
+        assertEquals(1_200L, quote.totalMinorUnits());
         assertEquals(4, quote.totalItems());
         assertEquals(new BigDecimal("6"), quote.effectiveMultiplier());
     }

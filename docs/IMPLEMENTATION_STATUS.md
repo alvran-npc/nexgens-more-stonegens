@@ -36,7 +36,7 @@ The maintainer confirmed that Part A is complete and both loader builds are norm
 | Player multiplier override | Implemented and stored in config | Manual smoke check passed |
 | Dimension multiplier override | Implemented and stored in config | Manual smoke check passed, including IDs containing `:` |
 | Active event multipliers | Implemented as transient API-controlled multipliers | Manual smoke check passed; Timed Events integration is future work |
-| Multiplicative stacking and configurable cap | Implemented | Manual smoke checks passed, including fractional factors and cap |
+| Multiplicative stacking and configurable cap | Implemented | Manual smoke checks passed, including fractional factors and cap. The first CI JUnit run exposed two test assertion issues; both are corrected in source and await CI rerun. |
 | Integer payout calculation and round-down | Implemented | Manual smoke checks passed |
 | Chat, action-bar, title and sound feedback toggles | Implemented in both loader adapters | Loader build and in-game checks pending |
 | Public Sell API | Implemented in common | Common compilation passed; external-mod integration pending |
@@ -58,7 +58,7 @@ Autosell, Sellwand, Tiered Generators, Generator Shop, Corruption, Timed Events,
 
 ## Build and verification gate
 
-The current source snapshot's shared Java code and standalone smoke test were run with Java 21. Both loader adapters now include a pending-sale journal and login recovery path, but these Minecraft loader modules have not yet been rebuilt for this Sell System milestone. Run:
+The current source snapshot's shared Java code and standalone smoke test were run with Java 21. The maintainer's first Gradle JUnit run compiled common and test classes but reported 2 failed assertions out of 26 tests. Those failures have been addressed: the payout expectation was corrected from 600 to 1,200 minor units for the stated fixture, and whole-number multiplier values are normalized to scale 0 for stable BigDecimal equality. The corrected JUnit suite is awaiting a new CI run. Both loader adapters include a pending-sale journal and login recovery path, but the Sell System loader modules have not yet been rebuilt against this corrected snapshot. Run:
 
 ```bash
 gradle --no-daemon :common:test :fabric:build :neoforge:build
