@@ -71,7 +71,9 @@ public final class GeneratorHooks {
 
         Player nearest = serverLevel.getNearestPlayer(
                 pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, settings.playerSearchRadius(),
-                player -> player instanceof ServerPlayer && !player.isCreative() && !player.isSpectator()
+                entity -> entity instanceof ServerPlayer serverPlayer
+                        && !serverPlayer.isCreative()
+                        && !serverPlayer.isSpectator()
         );
         if (nearest == null) return proposedState;
 

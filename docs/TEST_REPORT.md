@@ -28,3 +28,9 @@
 ## Release decision
 
 This is a source-development snapshot, not a playable or runtime-verified beta. Do not distribute it as a finished mod until both loader builds pass, client and dedicated-server tests pass, and the missing Part A features are implemented and verified.
+
+## CI compile failure follow-up (December 13, 2026)
+
+A GitHub Actions run reported failure at `:fabric:compileJava`, but the supplied excerpt did not include the Java compiler's `error:` lines. Static inspection found a concrete compile-time issue shared by both loader adapters: the nearest-player predicate was inferred as `Entity`, but the code called `isCreative()` on that un-narrowed variable. Both adapters now use a pattern variable (`entity instanceof ServerPlayer serverPlayer`) before checking the game mode. This correction is source-reviewed only in this environment; the Gradle distribution/dependency network is unavailable here, so the fix has not yet been confirmed by a Gradle compile.
+
+If CI still fails, retain the section beginning with `> Task :fabric:compileJava` and include every `...java:LINE: error:` entry plus the final compiler summary. The generic Gradle `BUILD FAILED` footer alone does not identify subsequent errors.
