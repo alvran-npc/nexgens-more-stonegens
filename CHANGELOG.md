@@ -3,6 +3,7 @@
 ## 0.0.1-BETA
 ### Mod Changes
 - Initial beta release.
+- Fixed the generator dashboard close control so it closes the interface correctly.
 
 ### New Features
 - Portable Auto Cobble Nether Gens with Cobble and Nether modes.

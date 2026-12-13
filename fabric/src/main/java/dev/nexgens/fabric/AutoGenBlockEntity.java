@@ -464,7 +464,7 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
             if (amountlessInvalid() || !generator.canAccess(viewer)) return;
             if (slot == 47) { generator.toggleMode(); generator.openDashboard(viewer); }
             else if (slot == 49) generator.openStorage(viewer);
-            else if (slot == 51) viewer.closeContainer();
+            else if (slot == 51 && viewer instanceof ServerPlayer serverPlayer) serverPlayer.closeContainer();
         }
         private boolean amountlessInvalid() { return generator.isRemoved() || viewer.level() != generator.level; }
         @Override public void setItem(int slot, ItemStack stack) { }

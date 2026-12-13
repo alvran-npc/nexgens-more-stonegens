@@ -3,7 +3,7 @@
 ## Environment
 - Java runtime: OpenJDK 21.0.12.1
 - Target: Minecraft 1.21.1, Fabric and NeoForge
-- Gradle distribution: unavailable in this execution environment
+- Gradle distribution: 8.10.2 in the user-provided CI log; unavailable to download in this local execution environment
 
 ## Checks passed for this source revision
 
@@ -22,9 +22,10 @@
 
 | Check | Result | Details |
 |---|---|---|
-| Gradle/JUnit test task | BLOCKED | `./gradlew --no-daemon :common:test :fabric:compileJava :neoforge:compileJava` could not download Gradle: DNS resolution for `services.gradle.org` failed (`curl: (6) Could not resolve host`). |
-| Fabric compilation | PENDING | Must be rerun in CI or a connected development environment for this updated source. |
-| NeoForge compilation | PENDING | Must be rerun in CI or a connected development environment for this updated source. |
+| User-provided Gradle build | FAILED (diagnosed) | Gradle 8.10.2 compiled `common`; NeoForge artifact generation ran and no NeoForge Java compiler error was reported. Fabric failed at `AutoGenBlockEntity.java:467` because the expression was statically typed as `Player`, whose `closeContainer()` method is protected. |
+| Fabric close-button compile fix | PATCHED; rebuild pending | The call now narrows the viewer to `ServerPlayer` before calling its public `closeContainer()` override. The Minecraft 1.21.1 NeoForge Javadoc documents `ServerPlayer.closeContainer()` as public and overriding `Player.closeContainer()`. |
+| Fabric and NeoForge full build | PENDING | Rerun `gradle --no-daemon :fabric:build :neoforge:build` against this patched source. |
+| Local Gradle invocation | BLOCKED | The local wrapper cannot download Gradle because DNS resolution for `services.gradle.org` fails (`curl: (6) Could not resolve host`). |
 | 3D block appearance | PENDING | Model and textures pass static checks; inspect in a Minecraft client. |
 | Redesigned GUI | PENDING | Dashboard source/layout checks pass; test clicks, navigation, and appearance in-game. |
 | BLOCK output mapping in loaders | PENDING | Common resolver passed Java smoke tests; confirm item stacks in both loader runtimes. |
@@ -41,4 +42,4 @@
 
 ## Release decision
 
-The requested source changes are implemented, and dependency-free checks pass. This revised snapshot is **not yet build-verified or runtime-verified** because the Gradle wrapper could not download Gradle in this environment. Run the GitHub Actions workflow before treating this update as build-clean. Part B remains unstarted.
+The previous CI log identified one Fabric compile error in the dashboard close button. That call has been patched to use the `ServerPlayer` public override. Dependency-free validation passes, but this exact patched snapshot is **not yet build-verified or runtime-verified**. Rerun the GitHub Actions workflow before treating this update as build-clean. Part B remains unstarted.
