@@ -1,6 +1,0 @@
---- a/fabric/src/main/java/dev/nexgens/fabric/AutoGenBlockEntity.java
-+++ b/fabric/src/main/java/dev/nexgens/fabric/AutoGenBlockEntity.java
-@@
--            else if (slot == 51) viewer.closeContainer();
-+            else if (slot == 51 && viewer instanceof ServerPlayer serverPlayer) serverPlayer.closeContainer();
-*** End Patch
