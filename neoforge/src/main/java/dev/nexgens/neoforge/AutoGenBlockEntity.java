@@ -390,13 +390,13 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
     public void openDashboard(Player player) {
         player.openMenu(new SimpleMenuProvider((id, inventory, viewer) ->
                 new DashboardMenu(id, inventory, new DashboardContainer(this, viewer)),
-                Component.literal("NEXGENS  /  AUTO GENERATOR")));
+                Component.literal("Auto Generator")));
     }
 
     public void openStorage(Player player) {
         player.openMenu(new SimpleMenuProvider((id, inventory, viewer) ->
                 new StorageMenu(id, inventory, new StorageViewContainer(this, viewer)),
-                Component.literal("NEXGENS  /  GENERATOR STORAGE")));
+                Component.literal("Generator Storage")));
     }
 
     /** Dashboard buttons are actions, never transferable item stacks. */
@@ -435,24 +435,24 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
         @Override public boolean isEmpty() { return false; }
         @Override public ItemStack getItem(int slot) {
             return switch (slot) {
-                case 4 -> named(Items.NETHER_STAR, "NEXGENS  /  GENERATOR CONSOLE", ChatFormatting.AQUA,
-                        "AUTOMATED RESOURCE PRODUCTION", "Owner-bound generator controller", "Select an action below");
-                case 20 -> named(Items.PLAYER_HEAD, "OWNER  /  " + generator.ownerName, ChatFormatting.GOLD,
+                case 4 -> named(Items.NETHER_STAR, "Generator console", ChatFormatting.AQUA,
+                        "Automated resource production", "A portable resource generator", "Choose an action below");
+                case 20 -> named(Items.PLAYER_HEAD, "Owner: " + generator.ownerName, ChatFormatting.GOLD,
                         "The player who placed this generator");
-                case 22 -> named(Items.EXPERIENCE_BOTTLE, "OWNER LEVEL  /  " + generator.ownerLevelForDisplay(), ChatFormatting.GREEN,
+                case 22 -> named(Items.EXPERIENCE_BOTTLE, "Owner level: " + generator.ownerLevelForDisplay(), ChatFormatting.GREEN,
                         "Owner level drives ore chance; XP is never consumed");
                 case 24 -> named(Items.BLAZE_POWDER,
-                        String.format(java.util.Locale.ROOT, "ORE CHANCE  /  %.1f%%", generator.chanceForDisplay()),
+                        String.format(java.util.Locale.ROOT, "Ore chance: %.1f%%", generator.chanceForDisplay()),
                         ChatFormatting.LIGHT_PURPLE, "Based on the owner's XP level; XP is never consumed");
-                case 26 -> named(Items.CLOCK, "INTERVAL  /  " + generator.intervalTicks() + " TICKS", ChatFormatting.YELLOW,
+                case 26 -> named(Items.CLOCK, "Interval: " + generator.intervalTicks() + " ticks", ChatFormatting.YELLOW,
                         "One generation attempt every " + generator.intervalTicks() + " ticks");
                 case 31 -> statusIcon(generator.status());
                 case 47 -> named(generator.mode == Mode.COBBLE ? Items.STONE_PICKAXE : Items.SOUL_LANTERN,
-                        "SWITCH MODE  /  " + (generator.mode == Mode.COBBLE ? "COBBLE" : "NETHER"),
+                        "Switch mode: " + (generator.mode == Mode.COBBLE ? "Cobble" : "Nether"),
                         ChatFormatting.AQUA, "Click to change the generator mode");
-                case 49 -> named(Items.BARREL, "OPEN GENERATOR STORAGE", ChatFormatting.GREEN,
+                case 49 -> named(Items.BARREL, "Open generator storage", ChatFormatting.GREEN,
                         "View and collect generated resources", "Items cannot be inserted into this storage");
-                case 51 -> named(Items.BARRIER, "CLOSE", ChatFormatting.RED,
+                case 51 -> named(Items.BARRIER, "Close", ChatFormatting.RED,
                         "Close the generator interface");
                 default -> dashboardPane(slot);
             };
@@ -460,11 +460,11 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
 
         private ItemStack statusIcon(String status) {
             return switch (status) {
-                case "Storage Full" -> named(Items.RED_CONCRETE, "STATUS  /  STORAGE FULL", ChatFormatting.RED,
+                case "Storage Full" -> named(Items.RED_CONCRETE, "Status: Storage full", ChatFormatting.RED,
                         "Output is paused until space becomes available");
-                case "Disabled" -> named(Items.GRAY_CONCRETE, "STATUS  /  DISABLED", ChatFormatting.GRAY,
+                case "Disabled" -> named(Items.GRAY_CONCRETE, "Status: Disabled", ChatFormatting.GRAY,
                         "The generator is disabled in configuration");
-                default -> named(Items.LIME_CONCRETE, "STATUS  /  RUNNING", ChatFormatting.GREEN,
+                default -> named(Items.LIME_CONCRETE, "Status: Running", ChatFormatting.GREEN,
                         "The generator is producing resources");
             };
         }
@@ -510,7 +510,7 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
         @Override public boolean isEmpty() { return generator.isEmpty(); }
         @Override public ItemStack getItem(int slot) {
             if (slot >= 0 && slot < 27) return generator.getItem(slot);
-            if (slot == 31) return named(Items.ARROW, "BACK TO GENERATOR", ChatFormatting.AQUA,
+            if (slot == 31) return named(Items.ARROW, "Back to generator", ChatFormatting.AQUA,
                     "Return to the generator dashboard");
             return named((slot % 2 == 0) ? Items.CYAN_STAINED_GLASS_PANE : Items.GRAY_STAINED_GLASS_PANE,
                     " ", ChatFormatting.DARK_GRAY, "Generator storage is take-only");
@@ -543,11 +543,11 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
 
     private static ItemStack named(Item item, String name, ChatFormatting color, String... loreLines) {
         ItemStack stack = new ItemStack(item);
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name).withStyle(color));
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name).withStyle(style -> style.withColor(color).withItalic(false).withBold(false)));
         if (loreLines.length > 0) {
             List<Component> lore = new ArrayList<>(loreLines.length);
             for (String line : loreLines) {
-                lore.add(Component.literal(line).withStyle(ChatFormatting.GRAY));
+                lore.add(Component.literal(line).withStyle(style -> style.withColor(ChatFormatting.GRAY).withItalic(false).withBold(false)));
             }
             stack.set(DataComponents.LORE, new ItemLore(lore));
         }

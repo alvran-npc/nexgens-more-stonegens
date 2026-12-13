@@ -40,6 +40,11 @@ public final class AutoGenBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return net.minecraft.world.level.block.RenderShape.MODEL;
+    }
+
+    @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new AutoGenBlockEntity(pos, state);
     }

@@ -77,7 +77,7 @@ jar tf fabric/build/libs/nexgens-fabric-0.0.1-BETA+mc1.21.1.jar
 jar tf neoforge/build/libs/nexgens-neoforge-0.0.1-BETA+mc1.21.1.jar
 ```
 
-Confirm that the Fabric JAR contains `fabric.mod.json`, the NeoForge JAR contains `META-INF/neoforge.mods.toml`, and both contain `dev/nexgens/common/` classes. The GitHub Actions workflow performs the same basic archive checks after a successful build.
+Confirm that the Fabric JAR contains `fabric.mod.json`, the NeoForge JAR contains `META-INF/neoforge.mods.toml`, and both contain `dev/nexgens/common/` classes. The GitHub Actions workflow performs the same basic archive checks after a successful build, including the shared Economy API and each loader's SavedData class.
 
 ## 6. Manual verification matrix before release
 
@@ -94,6 +94,9 @@ Confirm that the Fabric JAR contains `fabric.mod.json`, the NeoForge JAR contain
 - Block rules: diamond pickaxe requirement, creative/operator bypass, ownership and mode preservation, storage spill, explosion/piston behavior.
 - Recipe, models, texture and creative tab.
 - Save, stop, restart and reload: owner, mode, inventory and config remain correct.
+- Economy Core: first join receives configured starting balance; `/balance` formats it; `/pay` atomically transfers funds; admin give/take/set works for online and cached offline profiles; zero set is accepted; insufficient funds and invalid decimals are rejected; disabled economy blocks transactions.
+- Economy persistence: complete a transfer, save/stop the world, restart, and verify both accounts; verify balances still exist while both players are offline.
+- Economy API: call read/deposit/withdraw/set/transfer on the server thread; verify off-thread calls are rejected and API discovery is cleared when the server stops.
 
 Record each result as **PASS**, **FAIL**, or **NOT RUN** with loader, Minecraft version and test environment. Do not convert a source-level implementation into a runtime-tested claim.
 

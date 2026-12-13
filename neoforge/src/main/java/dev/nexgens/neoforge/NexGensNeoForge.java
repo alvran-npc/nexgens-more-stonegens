@@ -25,6 +25,8 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
 import java.util.function.Supplier;
@@ -43,7 +45,7 @@ public final class NexGensNeoForge {
             () -> new AutoGenBlock(BlockBehaviour.Properties.of().strength(50.0F, 1200.0F)
                     .sound(SoundType.METAL).pushReaction(PushReaction.BLOCK)));
     public static final Supplier<Item> AUTO_ITEM = ITEMS.register("auto_cobble_nether_gens",
-            () -> new AutoGenBlockItem(AUTO_BLOCK.get(), new Item.Properties()));
+            () -> new AutoGenBlockItem(AUTO_BLOCK.get(), AutoGenBlockItem.createProperties()));
     public static final Supplier<BlockEntityType<AutoGenBlockEntity>> AUTO_BE_TYPE = BLOCK_ENTITIES.register(
             "auto_cobble_nether_gens", () -> BlockEntityType.Builder.of(AutoGenBlockEntity::new, AUTO_BLOCK.get()).build(null));
     public static final Supplier<CreativeModeTab> CREATIVE_TAB = TABS.register("nexgens", () -> CreativeModeTab.builder()
@@ -59,6 +61,8 @@ public final class NexGensNeoForge {
         TABS.register(modEventBus);
         modEventBus.addListener(this::registerCapabilities);
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(this::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(this::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(this::onFluidPlace);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(this::onBreakBlock);
@@ -67,8 +71,18 @@ public final class NexGensNeoForge {
 
     private void onServerStarted(ServerStartedEvent event) {
         // All registries are available now, including blocks supplied by other mods.
-        GeneratorHooks.reload(FMLPaths.CONFIGDIR.get());
-        reloadAutoSettings();
+        reloadAll();
+        NeoForgeEconomy.start(event.getServer());
+    }
+
+    private void onServerStopping(ServerStoppingEvent event) {
+        NeoForgeEconomy.stop();
+    }
+
+    private void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+            NeoForgeEconomy.onPlayerJoin(player);
+        }
     }
 
     private void registerCapabilities(RegisterCapabilitiesEvent event) {
@@ -100,13 +114,19 @@ public final class NexGensNeoForge {
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
+        NeoForgeEconomy.registerCommands(event.getDispatcher());
         event.getDispatcher().register(Commands.literal("nexgens").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("reload").executes(context -> {
-                    GeneratorHooks.reload(FMLPaths.CONFIGDIR.get());
-                    reloadAutoSettings();
+                    reloadAll();
                     context.getSource().sendSuccess(() -> Component.literal("NexGens configuration reloaded."), true);
                     return 1;
                 })));
+    }
+
+    public static void reloadAll() {
+        GeneratorHooks.reload(FMLPaths.CONFIGDIR.get());
+        reloadAutoSettings();
+        NeoForgeEconomy.reload(FMLPaths.CONFIGDIR.get(), LOGGER);
     }
 
     public static void reloadAutoSettings() {

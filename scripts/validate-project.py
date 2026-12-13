@@ -27,6 +27,13 @@ def check(condition: bool, message: str) -> None:
 
 
 def main() -> None:
+    readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
+    expected_readme_sections = ["Mod Description", "Features", "Dependencies", "Recipes",
+                                "Supported Mods and Unsupported Mods", "Version"]
+    actual_readme_sections = [line[3:] for line in readme_text.splitlines() if line.startswith("## ")]
+    check(actual_readme_sections == expected_readme_sections,
+          "player-facing README keeps the required six-section order")
+
     props = read_properties(ROOT / "gradle.properties")
     mod_version = props.get("mod_version")
     mc_version = props.get("minecraft_version")
@@ -143,13 +150,52 @@ def main() -> None:
     check(len(model.get("elements", [])) >= 8, "generator block model uses layered 3D cuboid elements")
     gui_fabric = (ROOT / "fabric/src/main/java/dev/nexgens/fabric/AutoGenBlockEntity.java").read_text(encoding="utf-8")
     gui_neo = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockEntity.java").read_text(encoding="utf-8")
-    check("NEXGENS  /  GENERATOR CONSOLE" in gui_fabric and "MenuType.GENERIC_9x6" in gui_fabric,
-          "Fabric Auto Generator dashboard uses a six-row console layout")
-    check("NEXGENS  /  GENERATOR CONSOLE" in gui_neo and "MenuType.GENERIC_9x6" in gui_neo,
-          "NeoForge Auto Generator dashboard uses a six-row console layout")
+    check('Component.literal("Auto Generator")' in gui_fabric and "MenuType.GENERIC_9x6" in gui_fabric,
+          "Fabric Auto Generator dashboard uses a six-row console layout and natural title")
+    check('Component.literal("Auto Generator")' in gui_neo and "MenuType.GENERIC_9x6" in gui_neo,
+          "NeoForge Auto Generator dashboard uses a six-row console layout and natural title")
     for text, loader in ((gui_fabric, "Fabric"), (gui_neo, "NeoForge")):
         check("case 47 ->" in text and "case 49 ->" in text and "case 51 ->" in text,
               f"{loader} dashboard has separated mode, storage and close controls")
+        check("withItalic(false).withBold(false)" in text,
+              f"{loader} GUI custom labels explicitly avoid italic and bold styling")
+
+    for loader, package in (("fabric", "fabric"), ("neoforge", "neoforge")):
+        block = (ROOT / loader / "src/main/java/dev/nexgens" / package / "AutoGenBlock.java").read_text(encoding="utf-8")
+        item = (ROOT / loader / "src/main/java/dev/nexgens" / package / "AutoGenBlockItem.java").read_text(encoding="utf-8")
+        item_model = json.loads((ROOT / loader / "src/main/resources/assets/nexgens/models/item/auto_cobble_nether_gens.json").read_text(encoding="utf-8"))
+        check("RenderShape.MODEL" in block, f"{loader} block entity explicitly renders its 3D block model")
+        check("DataComponents.LORE" in item and "Auto Cobble Nether Gens" in item,
+              f"{loader} generator item has a normal display name and descriptive lore")
+        gui_scale = item_model.get("display", {}).get("gui", {}).get("scale", [1, 1, 1])[0]
+        hand_scale = item_model.get("display", {}).get("firstperson_righthand", {}).get("scale", [1, 1, 1])[0]
+        check(gui_scale <= 0.6 and hand_scale <= 0.4,
+              f"{loader} item display is scaled down in inventory and in hand")
+
+    economy_files = [
+        ROOT / "common/src/main/java/dev/nexgens/common/economy/EconomySettings.java",
+        ROOT / "common/src/main/java/dev/nexgens/common/economy/EconomyConfigLoader.java",
+        ROOT / "common/src/main/java/dev/nexgens/common/economy/EconomyMoney.java",
+        ROOT / "common/src/main/java/dev/nexgens/common/economy/EconomyLedger.java",
+        ROOT / "common/src/main/java/dev/nexgens/common/economy/NexGensEconomyApi.java",
+        ROOT / "common/src/main/java/dev/nexgens/common/economy/NexGensEconomy.java",
+        ROOT / "config/nexgens/economy.properties",
+    ]
+    check(all(path.is_file() for path in economy_files), "Economy Core classes and default config exist")
+    for loader, package in (("fabric", "fabric"), ("neoforge", "neoforge")):
+        saved_data = ROOT / loader / "src/main/java/dev/nexgens" / package / "EconomySavedData.java"
+        adapter = ROOT / loader / "src/main/java/dev/nexgens" / package / ("FabricEconomy.java" if loader == "fabric" else "NeoForgeEconomy.java")
+        adapter_text = adapter.read_text(encoding="utf-8")
+        check(saved_data.is_file(), f"{loader} persists economy accounts in world SavedData")
+        check('Commands.literal("balance")' in adapter_text and 'Commands.literal("pay")' in adapter_text,
+              f"{loader} provides balance and pay commands")
+        check('Commands.literal("eco")' in adapter_text and '"give"' in adapter_text and '"take"' in adapter_text and '"set"' in adapter_text,
+              f"{loader} provides operator economy commands")
+        check("NexGensEconomy.bind" in adapter_text and "NexGensEconomy.unbind" in adapter_text,
+              f"{loader} exposes and clears the public API with server lifecycle")
+        saved_text = saved_data.read_text(encoding="utf-8")
+        check('getDataStorage().save()' in saved_text and 'setDirty()' in saved_text,
+              f"{loader} flushes completed economy transactions to world data storage")
 
     print("NEXGENS_STATIC_VALIDATION=PASS")
 

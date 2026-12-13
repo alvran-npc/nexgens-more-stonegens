@@ -1,6 +1,6 @@
 # NexGens Update Implementation Status
 
-This document separates source implementation from build and gameplay verification.
+This report separates implemented source from build and gameplay verification.
 
 ## Target
 - Mod version: `0.0.1-BETA`
@@ -8,25 +8,46 @@ This document separates source implementation from build and gameplay verificati
 - Java: `21`
 - Loaders: Fabric and NeoForge
 
-## Requested finishing changes
+## Part A status
+
+The project maintainer confirmed that the prior Part A source revision built without errors on Fabric and NeoForge and that Part A was playable. The following finishing notes have now been applied to the source:
 
 | Request | Source status | Verification |
 |---|---|---|
-| Replace flat cube appearance with an actual 3D block model | Implemented in both loaders using 13 cuboid elements and four original textures | JSON/PNG validation passed; in-game render check pending |
-| Improve the Auto Generator GUI | Implemented as a larger six-row dashboard with a framed layout, separated owner/level/chance/interval/status information, and distinct controls | Source/static checks passed; in-game interaction and visual check pending |
-| Output raw resources instead of ore blocks in Auto Generator BLOCK mode | Implemented through common `ResourceDropResolver`; coal stays coal, metals become raw resources, and common gems/materials become their resource items | Common Java compilation and 17 smoke assertions passed; loader integration/runtime pending |
-| Fix Overworld stone/cobblestone generator hook | Fabric mixins now inspect the completed `LiquidBlock.shouldSpreadLiquid` and downward `LavaFluid.spreadTo` results; NeoForge uses `FluidPlaceBlockEvent` | Static hook checks passed; loader build and gameplay test pending |
-| Fix Nether basalt generator hook | Uses the same post-conversion hooks/event path and shared Nether decision engine | Static hook checks passed; gameplay test pending |
-| Keep Obsidian vanilla | Shared transform only changes cobblestone, stone, and basalt | Static source inspection; runtime test pending |
+| Natural GUI text, without blanket bold/italic | Implemented in both loader GUIs; menu labels explicitly disable both styles | Static checks passed; client appearance check pending |
+| Fix invisible placed Auto Generator block | Both `AutoGenBlock` implementations explicitly return `RenderShape.MODEL` | Source/static check passed; client render check pending |
+| Reduce item display size | GUI scale 0.52 and first/third-person scale 0.34, with smaller ground/fixed transforms | JSON/static check passed; client render check pending |
+| Add item name and lore | Item default components set a readable name and three descriptive lore lines | Source/static check passed; tooltip check pending |
+| Keep 3D layered block appearance | Existing multi-cuboid model and original side/top/front/trim textures retained | JSON/PNG checks passed |
+| Resource item output | BLOCK mode uses the common raw-resource resolver | Common smoke checks passed |
+| Stone/cobblestone and basalt hooks | Previous hook implementation retained | The maintainer reported the previous Part A revision working; new source has not been re-run in game |
 
-## Important chance behavior
+Part A remains accepted as complete for the previous user-confirmed build. The presentation refinements in this source snapshot still require a fresh loader build and client check.
 
-The requested defaults remain unchanged: `base-chance=0`, `chance-per-level=0.3`, and `max-chance=30`. Therefore a player at XP level 0 has a 0% ore chance, level 10 has 3%, level 50 has 15%, and level 100 or above is capped at 30%. A successful fluid conversion can still remain vanilla stone/cobblestone/basalt because the chance roll can fail. For a meaningful test, use a high-level Survival/Adventure player within the configured 16-block radius and repeat several generator conversions.
+## Part B — Economy Core
 
-## Previous Part A status
+| Feature | Source status | Verification |
+|---|---|---|
+| Shared economy settings and `economy.properties` | Implemented | Common compilation and static config checks passed |
+| Configurable currency symbol, separators, decimal places and starting balance | Implemented | 23 standalone economy smoke assertions passed |
+| Integer minor-unit money representation | Implemented; avoids floating-point arithmetic | Parsing/formatting smoke checks passed |
+| World-persisted online and offline player balances | Fabric and NeoForge `SavedData` adapters implemented | Static source checks passed; world save/reload test pending |
+| Immediate world data flush after economy mutations | Implemented via dirty marking and data-storage save | Static source check passed; live persistence test pending |
+| `/balance` and `/pay <player> <amount>` | Implemented for both loaders | Command registration/runtime test pending |
+| `/nexgens eco give|take|set <player> <amount>` | Implemented for both loaders; admin target resolves online and cached offline profiles | Command registration/runtime test pending |
+| Public API for reading and modifying balances | Implemented in the common module | Common compilation passed; cross-mod integration test pending |
+| `/nexgens reload` reloads economy config | Connected to both loader reload flows | Static source check passed; runtime test pending |
 
-The project maintainer previously confirmed that the previous Part A source built without errors on Fabric and NeoForge. The new model, GUI, BLOCK output mapping, and fluid-hook changes in this revision have not yet been recompiled because Gradle could not be downloaded in this environment. Do not treat the previous build confirmation as a build result for this revised source.
+## Remaining Part B work
 
-## Part B
+Sell System, Sellwand, Autosell, Tiered Generators, Generator Shop, Corruption, Timed Events, Generator Management, Player Settings GUI, and remaining Admin Tools have not been implemented in this snapshot.
 
-Part B has not been started.
+## Build and test gate
+
+The current environment does not have a preinstalled Gradle executable and cannot resolve `services.gradle.org` to download the wrapper distribution. Do not treat common compilation or static checks as proof that the two loader projects compile. Run:
+
+```bash
+gradle --no-daemon :common:test :fabric:build :neoforge:build
+```
+
+Then launch both client/server environments and complete the workflow test matrix before claiming the current source snapshot fully verified.

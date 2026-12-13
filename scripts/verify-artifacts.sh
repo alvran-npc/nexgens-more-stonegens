@@ -16,11 +16,15 @@ NEOFORGE="neoforge/build/libs/nexgens-neoforge-${VERSION}.jar"
 [ -f "$NEOFORGE" ] || { echo "Missing NeoForge artifact: $NEOFORGE" >&2; exit 1; }
 jar tf "$FABRIC" | grep -q '^fabric.mod.json$'
 jar tf "$FABRIC" | grep -q '^dev/nexgens/common/OreRoller.class$'
+jar tf "$FABRIC" | grep -q '^dev/nexgens/common/economy/NexGensEconomyApi.class$'
+jar tf "$FABRIC" | grep -q '^dev/nexgens/fabric/EconomySavedData.class$'
 jar tf "$FABRIC" | grep -q '^dev/nexgens/fabric/AutoGenBlockEntity.class$'
 jar tf "$FABRIC" | grep -q '^nexgens.mixins.json$'
 jar tf "$FABRIC" | grep -q '^data/nexgens/recipe/auto_cobble_nether_gens.json$'
 jar tf "$NEOFORGE" | grep -q '^META-INF/neoforge.mods.toml$'
 jar tf "$NEOFORGE" | grep -q '^dev/nexgens/common/OreRoller.class$'
+jar tf "$NEOFORGE" | grep -q '^dev/nexgens/common/economy/NexGensEconomyApi.class$'
+jar tf "$NEOFORGE" | grep -q '^dev/nexgens/neoforge/EconomySavedData.class$'
 jar tf "$NEOFORGE" | grep -q '^dev/nexgens/neoforge/AutoGenBlockEntity.class$'
 jar tf "$NEOFORGE" | grep -q '^data/nexgens/recipe/auto_cobble_nether_gens.json$'
 

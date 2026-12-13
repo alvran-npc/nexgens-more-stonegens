@@ -7,6 +7,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
@@ -35,7 +36,7 @@ public final class NexGensFabric implements ModInitializer {
             new AutoGenBlock(BlockBehaviour.Properties.of().strength(50.0F, 1200.0F)
                     .sound(SoundType.METAL).pushReaction(PushReaction.BLOCK)));
     public static final Item AUTO_ITEM = net.minecraft.core.Registry.register(
-            BuiltInRegistries.ITEM, id("auto_cobble_nether_gens"), new AutoGenBlockItem(AUTO_BLOCK, new Item.Properties()));
+            BuiltInRegistries.ITEM, id("auto_cobble_nether_gens"), new AutoGenBlockItem(AUTO_BLOCK, AutoGenBlockItem.createProperties()));
     public static final BlockEntityType<AutoGenBlockEntity> AUTO_BE_TYPE = net.minecraft.core.Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE, id("auto_cobble_nether_gens"),
             BlockEntityType.Builder.of(AutoGenBlockEntity::new, AUTO_BLOCK).build(null));
@@ -50,7 +51,12 @@ public final class NexGensFabric implements ModInitializer {
     @Override
     public void onInitialize() {
         // Resolve configured block IDs only after all mods have registered their blocks.
-        ServerLifecycleEvents.SERVER_STARTED.register(server -> reloadAll());
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            reloadAll();
+            FabricEconomy.start(server);
+        });
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> FabricEconomy.stop());
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> FabricEconomy.onPlayerJoin(handler.player));
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> registerCommands(dispatcher));
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
             if (!state.is(AUTO_BLOCK)) return true;
@@ -72,11 +78,14 @@ public final class NexGensFabric implements ModInitializer {
     }
 
     public static void reloadAll() {
-        GeneratorHooks.reload(FabricLoader.getInstance().getConfigDir());
-        AUTO_SETTINGS = AutoGeneratorConfigLoader.load(FabricLoader.getInstance().getConfigDir(), LOGGER::warning);
+        var configDirectory = FabricLoader.getInstance().getConfigDir();
+        GeneratorHooks.reload(configDirectory);
+        AUTO_SETTINGS = AutoGeneratorConfigLoader.load(configDirectory, LOGGER::warning);
+        FabricEconomy.reload(configDirectory, LOGGER);
     }
 
     private static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
+        FabricEconomy.registerCommands(dispatcher);
         dispatcher.register(Commands.literal("nexgens").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("reload").executes(context -> {
                     reloadAll();
