@@ -2,8 +2,13 @@
 
 ## 0.0.1-BETA
 ### Mod Changes
-- Initial development snapshot.
+- Initial beta release.
+
 ### New Features
-- No gameplay features are listed as released until both loader builds and their in-game behavior have been verified.
+- Portable Auto Cobble Nether Gens with Cobble and Nether modes.
+- Owner-level-based generation, configurable generation interval, and offline-owner fallback.
+- A 27-slot generator storage with take-only player access and automatic output to containers below the machine.
+- BLOCK and LOOT output modes.
+
 ### New Recipes
-- No recipe is listed as released until in-game crafting and container remainder behavior have been verified.
+- Auto Cobble Nether Gens

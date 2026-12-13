@@ -5,6 +5,7 @@ import dev.nexgens.common.GeneratorDecisionEngine;
 import dev.nexgens.common.GeneratorKind;
 import dev.nexgens.common.GeneratorSettings;
 import dev.nexgens.common.OreEntry;
+import dev.nexgens.common.ResourceDropResolver;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
@@ -27,6 +28,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.ChatFormatting;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.core.component.DataComponents;
@@ -109,14 +112,33 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
             ServerPlayer owner = ownerId == null ? null : level.getServer().getPlayerList().getPlayer(ownerId);
             drops = Block.getDrops(resultState, level, worldPosition, null, owner, tool);
         } else {
-            Item item = resultState.getBlock().asItem();
-            drops = item == Items.AIR ? List.of() : List.of(new ItemStack(item));
+            ItemStack resourceOutput = createResourceOutput(resultState, selected);
+            drops = resourceOutput.isEmpty() ? List.of() : List.of(resourceOutput);
         }
 
         for (ItemStack drop : drops) {
             if (!drop.isEmpty()) pending.add(drop.copy());
         }
         setChanged();
+    }
+
+    /** BLOCK mode outputs a vanilla resource item; unknown modded ores keep their block item. */
+    private static ItemStack createResourceOutput(BlockState resultState, Optional<OreEntry> selected) {
+        if (selected.isPresent()) {
+            Optional<ResourceDropResolver.ResourceDrop> resource =
+                    ResourceDropResolver.resolve(selected.get().blockId());
+            if (resource.isPresent()) {
+                ResourceDropResolver.ResourceDrop drop = resource.orElseThrow();
+                ResourceLocation itemId = ResourceLocation.tryParse(drop.itemId());
+                if (itemId != null) {
+                    var item = BuiltInRegistries.ITEM.getOptional(itemId);
+                    if (item.isPresent()) return new ItemStack(item.orElseThrow(), drop.count());
+                }
+            }
+        }
+
+        Item item = resultState.getBlock().asItem();
+        return item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
     }
 
     private static ItemStack createFortuneTool(ServerLevel level, int fortune) {
@@ -340,19 +362,19 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
     public void openDashboard(Player player) {
         player.openMenu(new SimpleMenuProvider((id, inventory, viewer) ->
                 new DashboardMenu(id, inventory, new DashboardContainer(this, viewer)),
-                Component.literal("Auto Cobble Nether Gens")));
+                Component.literal("NEXGENS  /  AUTO GENERATOR")));
     }
 
     public void openStorage(Player player) {
         player.openMenu(new SimpleMenuProvider((id, inventory, viewer) ->
                 new StorageMenu(id, inventory, new StorageViewContainer(this, viewer)),
-                Component.literal("Generator Storage")));
+                Component.literal("NEXGENS  /  GENERATOR STORAGE")));
     }
 
     /** Dashboard buttons are actions, never transferable item stacks. */
     private static final class DashboardMenu extends ChestMenu {
         DashboardMenu(int id, Inventory inventory, Container container) {
-            super(MenuType.GENERIC_9x3, id, inventory, container, 3);
+            super(MenuType.GENERIC_9x6, id, inventory, container, 6);
         }
 
         @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
@@ -381,28 +403,68 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
         private final AutoGenBlockEntity generator;
         private final Player viewer;
         DashboardContainer(AutoGenBlockEntity generator, Player viewer) { this.generator = generator; this.viewer = viewer; }
-        @Override public int getContainerSize() { return 27; }
+        @Override public int getContainerSize() { return 54; }
         @Override public boolean isEmpty() { return false; }
         @Override public ItemStack getItem(int slot) {
-            ItemStack result;
-            switch (slot) {
-                case 10 -> result = named(Items.COMPARATOR, "Owner: " + generator.ownerName);
-                case 12 -> result = named(Items.EXPERIENCE_BOTTLE, "Owner Level: " + generator.ownerLevelForDisplay());
-                case 14 -> result = named(Items.BLAZE_POWDER, String.format(java.util.Locale.ROOT, "Ore Chance: %.1f%%", generator.chanceForDisplay()));
-                case 16 -> result = named(Items.CLOCK, "Generation Interval: " + generator.intervalTicks() + " ticks");
-                case 18 -> result = named(Items.REDSTONE, "Status: " + generator.status());
-                case 11 -> result = named(Items.REPEATER, "Switch Mode: " + (generator.mode == Mode.COBBLE ? "Cobble" : "Nether"));
-                case 15 -> result = named(Items.CHEST, "Open Generator Storage");
-                default -> result = named(Items.GRAY_STAINED_GLASS_PANE, " ");
+            return switch (slot) {
+                case 4 -> named(Items.NETHER_STAR, "NEXGENS  /  GENERATOR CONSOLE", ChatFormatting.AQUA,
+                        "AUTOMATED RESOURCE PRODUCTION", "Owner-bound generator controller", "Select an action below");
+                case 20 -> named(Items.PLAYER_HEAD, "OWNER  /  " + generator.ownerName, ChatFormatting.GOLD,
+                        "The player who placed this generator");
+                case 22 -> named(Items.EXPERIENCE_BOTTLE, "OWNER LEVEL  /  " + generator.ownerLevelForDisplay(), ChatFormatting.GREEN,
+                        "Owner level drives ore chance; XP is never consumed");
+                case 24 -> named(Items.BLAZE_POWDER,
+                        String.format(java.util.Locale.ROOT, "ORE CHANCE  /  %.1f%%", generator.chanceForDisplay()),
+                        ChatFormatting.LIGHT_PURPLE, "Based on the owner's XP level; XP is never consumed");
+                case 26 -> named(Items.CLOCK, "INTERVAL  /  " + generator.intervalTicks() + " TICKS", ChatFormatting.YELLOW,
+                        "One generation attempt every " + generator.intervalTicks() + " ticks");
+                case 31 -> statusIcon(generator.status());
+                case 47 -> named(generator.mode == Mode.COBBLE ? Items.STONE_PICKAXE : Items.SOUL_LANTERN,
+                        "SWITCH MODE  /  " + (generator.mode == Mode.COBBLE ? "COBBLE" : "NETHER"),
+                        ChatFormatting.AQUA, "Click to change the generator mode");
+                case 49 -> named(Items.BARREL, "OPEN GENERATOR STORAGE", ChatFormatting.GREEN,
+                        "View and collect generated resources", "Items cannot be inserted into this storage");
+                case 51 -> named(Items.BARRIER, "CLOSE", ChatFormatting.RED,
+                        "Close the generator interface");
+                default -> dashboardPane(slot);
+            };
+        }
+
+        private ItemStack statusIcon(String status) {
+            return switch (status) {
+                case "Storage Full" -> named(Items.RED_CONCRETE, "STATUS  /  STORAGE FULL", ChatFormatting.RED,
+                        "Output is paused until space becomes available");
+                case "Disabled" -> named(Items.GRAY_CONCRETE, "STATUS  /  DISABLED", ChatFormatting.GRAY,
+                        "The generator is disabled in configuration");
+                default -> named(Items.LIME_CONCRETE, "STATUS  /  RUNNING", ChatFormatting.GREEN,
+                        "The generator is producing resources");
+            };
+        }
+
+        private ItemStack dashboardPane(int slot) {
+            int row = slot / 9;
+            int column = slot % 9;
+            Item item;
+            ChatFormatting tint;
+            if (row == 0 || row == 5) {
+                item = column % 2 == 0 ? Items.CYAN_STAINED_GLASS_PANE : Items.LIGHT_BLUE_STAINED_GLASS_PANE;
+                tint = ChatFormatting.AQUA;
+            } else if (column == 0 || column == 8) {
+                item = Items.PURPLE_STAINED_GLASS_PANE;
+                tint = ChatFormatting.DARK_PURPLE;
+            } else {
+                item = Items.GRAY_STAINED_GLASS_PANE;
+                tint = ChatFormatting.DARK_GRAY;
             }
-            return result;
+            return named(item, " ", tint, " ");
         }
         @Override public ItemStack removeItem(int slot, int amount) { if (amount > 0) click(slot); return ItemStack.EMPTY; }
         @Override public ItemStack removeItemNoUpdate(int slot) { return ItemStack.EMPTY; }
         private void click(int slot) {
             if (amountlessInvalid() || !generator.canAccess(viewer)) return;
-            if (slot == 11) { generator.toggleMode(); generator.openDashboard(viewer); }
-            else if (slot == 15) generator.openStorage(viewer);
+            if (slot == 47) { generator.toggleMode(); generator.openDashboard(viewer); }
+            else if (slot == 49) generator.openStorage(viewer);
+            else if (slot == 51) viewer.closeContainer();
         }
         private boolean amountlessInvalid() { return generator.isRemoved() || viewer.level() != generator.level; }
         @Override public void setItem(int slot, ItemStack stack) { }
@@ -420,8 +482,10 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
         @Override public boolean isEmpty() { return generator.isEmpty(); }
         @Override public ItemStack getItem(int slot) {
             if (slot >= 0 && slot < 27) return generator.getItem(slot);
-            if (slot == 31) return named(Items.ARROW, "Back");
-            return named(Items.BLACK_STAINED_GLASS_PANE, " ");
+            if (slot == 31) return named(Items.ARROW, "BACK TO GENERATOR", ChatFormatting.AQUA,
+                    "Return to the generator dashboard");
+            return named((slot % 2 == 0) ? Items.CYAN_STAINED_GLASS_PANE : Items.GRAY_STAINED_GLASS_PANE,
+                    " ", ChatFormatting.DARK_GRAY, "Generator storage is take-only");
         }
         @Override public ItemStack removeItem(int slot, int amount) {
             if (slot == 31) { if (amount > 0) generator.openDashboard(viewer); return ItemStack.EMPTY; }
@@ -449,9 +513,16 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
         @Override public boolean canPlaceItem(int slot, ItemStack stack) { return false; }
     }
 
-    private static ItemStack named(Item item, String name) {
+    private static ItemStack named(Item item, String name, ChatFormatting color, String... loreLines) {
         ItemStack stack = new ItemStack(item);
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name).withStyle(color));
+        if (loreLines.length > 0) {
+            List<Component> lore = new ArrayList<>(loreLines.length);
+            for (String line : loreLines) {
+                lore.add(Component.literal(line).withStyle(ChatFormatting.GRAY));
+            }
+            stack.set(DataComponents.LORE, new ItemLore(lore));
+        }
         return stack;
     }
 

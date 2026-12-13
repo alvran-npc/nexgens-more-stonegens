@@ -85,7 +85,8 @@ public final class AutoGeneratorConfigLoader {
                 enabled=true
                 # One generation attempt every N server ticks (20 ticks = 1 second).
                 interval-ticks=20
-                # BLOCK returns the block item. LOOT uses the block's loot table.
+                # BLOCK returns vanilla ore resources (raw metals, coal, gems) or the base block item.
+                # LOOT uses the selected block's loot table and the configured Fortune level.
                 output-mode=BLOCK
                 # Fortune level used only by LOOT mode.
                 fortune-level=0

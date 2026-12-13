@@ -1,18 +1,24 @@
 # NexGens
 
 ## Mod Description
-NexGens is a Minecraft mod designed for economy-focused Skyblock, OneBlock, and similar survival worlds. This is an early development snapshot, not yet a verified playable release.
+NexGens is a generator and resource mod for Skyblock, OneBlock, and similar survival worlds. It adds level-influenced resource generation and a portable Auto Cobble Nether Gens machine.
 
 ## Features
-No gameplay features are advertised as released in this snapshot. The source currently contains the initial fluid-generator logic and the Auto Cobble Nether Gens feature, but neither loader has yet passed a complete Minecraft runtime test.
+- Auto Cobble Nether Gens with Cobble and Nether modes.
+- A six-row generator dashboard showing the owner, owner level, ore chance, generation interval, and current status.
+- A 27-slot take-only generator storage.
+- Automatic output to compatible containers below the generator, with internal storage as a fallback.
+- LOOT output mode uses the selected block's loot table and the configured Fortune level.
+- Configurable generation interval, access mode, offline-owner fallback, ore tables, XP-based chance, and deepslate variants.
 
 ## Dependencies
-- **Fabric:** Fabric Loader and Fabric API are required.
-- **NeoForge:** NeoForge is required. No additional mod dependency is declared.
-- **Java:** Java 21 is required for the current Minecraft 1.21.1 development target.
+- **Fabric:** Fabric Loader and Fabric API.
+- **NeoForge:** NeoForge.
+- **Java:** Java 21 for Minecraft 1.21.1.
+- No additional mod is required by NexGens.
 
 ## Recipes
-The preview includes the Auto Cobble Nether Gens recipe definition:
+Auto Cobble Nether Gens:
 
 ```text
 Q Q Q
@@ -26,13 +32,12 @@ O O O
 - `E` — Water Bucket
 - `O` — Obsidian
 
-The recipe data has been structurally validated, but in-game crafting and bucket remainder behavior have not yet been runtime-tested.
-
 ## Supported Mods and Unsupported Mods
-- No third-party mods, pipes, or automation integrations have been runtime-tested.
-- No third-party compatibility or incompatibility claims are made.
+- No third-party mods, pipes, or content integrations have been verified.
+- No specific third-party compatibility or incompatibility is claimed.
 
 ## Version
 - **NexGens:** `0.0.1-BETA`
-- **Minecraft development target:** `1.21.1`
-- **Runtime-tested Minecraft versions and loaders:** None yet. Fabric and NeoForge have not completed a successful compile-and-launch verification in this environment.
+- **Minecraft build target:** `1.21.1`
+- **Build confirmed by the project maintainer on the previous source revision:** Minecraft 1.21.1 with Fabric and NeoForge.
+- **Current source update:** rebuild and in-game verification are pending.

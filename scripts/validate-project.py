@@ -107,6 +107,50 @@ def main() -> None:
     for path in (ROOT / "config/nexgens/generator.properties", ROOT / "config/nexgens/auto-generator.properties"):
         check(path.is_file(), f"example config exists: {path.relative_to(ROOT)}")
 
+
+    # Fluid hooks must inspect the final vanilla result so both stone and cobblestone paths are handled.
+    liquid_mixin = (ROOT / "fabric/src/main/java/dev/nexgens/fabric/mixin/LiquidBlockMixin.java").read_text(encoding="utf-8")
+    lava_mixin = (ROOT / "fabric/src/main/java/dev/nexgens/fabric/mixin/LavaFluidMixin.java").read_text(encoding="utf-8")
+    check('method = "shouldSpreadLiquid"' in liquid_mixin and 'at = @At("RETURN")' in liquid_mixin,
+          "Fabric intercepts completed LiquidBlock fluid conversions")
+    check('method = "spreadTo"' in lava_mixin and 'at = @At("RETURN")' in lava_mixin,
+          "Fabric intercepts completed downward lava conversions")
+    neoforge_entry = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java").read_text(encoding="utf-8")
+    check("FluidPlaceBlockEvent" in neoforge_entry and "GeneratorHooks.transform" in neoforge_entry,
+          "NeoForge fluid-place event routes generated blocks through shared selection")
+
+    # BLOCK-mode resource mapping is shared and loader implementations both use it.
+    resolver = ROOT / "common/src/main/java/dev/nexgens/common/ResourceDropResolver.java"
+    check(resolver.is_file(), "common raw-resource resolver exists")
+    resolver_text = resolver.read_text(encoding="utf-8")
+    for token in ("minecraft:raw_iron", "minecraft:raw_copper", "minecraft:raw_gold", "minecraft:coal"):
+        check(token in resolver_text, f"resource output mapping includes {token}")
+    for loader in ("fabric", "neoforge"):
+        entity = ROOT / loader / "src/main/java/dev/nexgens" / loader / "AutoGenBlockEntity.java"
+        entity_text = entity.read_text(encoding="utf-8")
+        check("ResourceDropResolver.resolve" in entity_text, f"{loader} Auto Generator uses shared raw-resource mapping")
+
+    # Both loaders must carry the complete model texture set and a multi-element cuboid model.
+    texture_names = ("auto_cobble_nether_gens_side.png", "auto_cobble_nether_gens_top.png",
+                     "auto_cobble_nether_gens_front.png", "auto_cobble_nether_gens_trim.png")
+    for name in texture_names:
+        left = ROOT / "fabric/src/main/resources/assets/nexgens/textures/block" / name
+        right = ROOT / "neoforge/src/main/resources/assets/nexgens/textures/block" / name
+        check(left.is_file() and right.is_file(), f"both loaders contain 3D model texture {name}")
+        check(left.read_bytes() == right.read_bytes(), f"both loader copies match for {name}")
+        check(left.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), f"{name} is a valid PNG")
+    model = json.loads((ROOT / "fabric/src/main/resources/assets/nexgens/models/block/auto_cobble_nether_gens.json").read_text(encoding="utf-8"))
+    check(len(model.get("elements", [])) >= 8, "generator block model uses layered 3D cuboid elements")
+    gui_fabric = (ROOT / "fabric/src/main/java/dev/nexgens/fabric/AutoGenBlockEntity.java").read_text(encoding="utf-8")
+    gui_neo = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockEntity.java").read_text(encoding="utf-8")
+    check("NEXGENS  /  GENERATOR CONSOLE" in gui_fabric and "MenuType.GENERIC_9x6" in gui_fabric,
+          "Fabric Auto Generator dashboard uses a six-row console layout")
+    check("NEXGENS  /  GENERATOR CONSOLE" in gui_neo and "MenuType.GENERIC_9x6" in gui_neo,
+          "NeoForge Auto Generator dashboard uses a six-row console layout")
+    for text, loader in ((gui_fabric, "Fabric"), (gui_neo, "NeoForge")):
+        check("case 47 ->" in text and "case 49 ->" in text and "case 51 ->" in text,
+              f"{loader} dashboard has separated mode, storage and close controls")
+
     print("NEXGENS_STATIC_VALIDATION=PASS")
 
 

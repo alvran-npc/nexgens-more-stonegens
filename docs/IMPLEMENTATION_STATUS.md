@@ -1,48 +1,32 @@
-# NexGens Part A Implementation Status
+# NexGens Update Implementation Status
 
-This is an engineering status document, not a player-facing feature list. **Implemented in source** does not mean compiled, launched, or verified in Minecraft.
+This document separates source implementation from build and gameplay verification.
 
 ## Target
-
 - Mod version: `0.0.1-BETA`
-- First target: Minecraft `1.21.1`
+- Minecraft target: `1.21.1`
 - Java: `21`
 - Loaders: Fabric and NeoForge
 
-## Part A feature status
+## Requested finishing changes
 
-| Requirement | Source implementation | Verification status |
+| Request | Source status | Verification |
 |---|---|---|
-| Shared level-based chance formula and weighted tables | Implemented in `common` | Java 21 smoke assertions passed |
-| Overworld minimum-level filtering | Implemented in `common` | Smoke assertions passed |
-| Hard Ancient Debris exclusion in Overworld | Implemented in `common` and config parsing | Smoke assertions passed |
-| Default Overworld and Nether ore tables | Implemented | Smoke assertions passed |
-| Configurable radius, chance, tables and deepslate setting | Implemented | Parser smoke checks passed |
-| Unknown ore ID validation and warnings | Implemented in loader adapters; validation is deferred until server startup so modded blocks have registered | Static source review only |
-| Fabric lava/water mixin hooks | Implemented for `LiquidBlock.shouldSpreadLiquid` and `LavaFluid.spreadTo` | Not compiled or runtime-tested |
-| NeoForge fluid-place hook | Implemented with `BlockEvent.FluidPlaceBlockEvent` | API documentation reviewed; not compiled or runtime-tested |
-| Obsidian preservation | Hook transforms only cobblestone, stone and basalt proposals | Not runtime-tested |
-| Custom block, item, block entity and creative tab | Implemented on both loaders | Not compiled or runtime-tested |
-| Cobble/Nether mode and owner persistence | Implemented in block entity NBT and portable item data | Not runtime-tested |
-| Owner XP and offline fallback | Implemented with configurable nearest-player / level-zero fallback | Not runtime-tested |
-| 20-tick configurable ticker and BLOCK/LOOT output | Implemented | Not runtime-tested |
-| Fortune in LOOT mode | Implemented using the enchantment registry | Not runtime-tested |
-| 27-slot storage and take-only menus | Implemented | Not runtime-tested; menu exploit matrix pending |
-| Hopper/container output | Fabric Transfer API lookup plus vanilla Container fallback; NeoForge IItemHandler capability plus Container fallback | Not runtime-tested against hoppers or pipes |
-| Simulate/commit insertion and pending output queue | Implemented for transfer/capability/container paths | Not runtime-tested under automation stress or crashes |
-| Storage Full pause | Implemented by retaining pending drops and pausing generation | Not runtime-tested |
-| Owner/operator GUI access | Implemented | Not runtime-tested |
-| Diamond Pickaxe break restriction | Implemented on server break hooks; Creative/operator bypass | Not runtime-tested |
-| Preserve mode/owner on block item and spill storage on removal | Implemented | Not runtime-tested |
-| Explosion and piston resistance | Implemented in block properties | Not runtime-tested |
-| Exact recipe, models, texture and English locale | Included in both loader resources | JSON/PNG structure and resource equality checks passed; in-game rendering/crafting not tested |
-| `/nexgens reload` | Implemented on both loaders; initial config load runs at server-started lifecycle after registries are available | Not runtime-tested |
-| Client/server and singleplayer | Loader entrypoints and client/server metadata present | Not launched |
+| Replace flat cube appearance with an actual 3D block model | Implemented in both loaders using 13 cuboid elements and four original textures | JSON/PNG validation passed; in-game render check pending |
+| Improve the Auto Generator GUI | Implemented as a larger six-row dashboard with a framed layout, separated owner/level/chance/interval/status information, and distinct controls | Source/static checks passed; in-game interaction and visual check pending |
+| Output raw resources instead of ore blocks in Auto Generator BLOCK mode | Implemented through common `ResourceDropResolver`; coal stays coal, metals become raw resources, and common gems/materials become their resource items | Common Java compilation and 17 smoke assertions passed; loader integration/runtime pending |
+| Fix Overworld stone/cobblestone generator hook | Fabric mixins now inspect the completed `LiquidBlock.shouldSpreadLiquid` and downward `LavaFluid.spreadTo` results; NeoForge uses `FluidPlaceBlockEvent` | Static hook checks passed; loader build and gameplay test pending |
+| Fix Nether basalt generator hook | Uses the same post-conversion hooks/event path and shared Nether decision engine | Static hook checks passed; gameplay test pending |
+| Keep Obsidian vanilla | Shared transform only changes cobblestone, stone, and basalt | Static source inspection; runtime test pending |
 
-## Build and runtime gate
+## Important chance behavior
 
-Part A is **not yet complete as a verified release**. A successful Gradle compile is still required for both loaders, followed by client, dedicated-server, and singleplayer tests. The detailed test matrix is in `DEVELOPMENT_WORKFLOW.md`.
+The requested defaults remain unchanged: `base-chance=0`, `chance-per-level=0.3`, and `max-chance=30`. Therefore a player at XP level 0 has a 0% ore chance, level 10 has 3%, level 50 has 15%, and level 100 or above is capped at 30%. A successful fluid conversion can still remain vanilla stone/cobblestone/basalt because the chance roll can fail. For a meaningful test, use a high-level Survival/Adventure player within the configured 16-block radius and repeat several generator conversions.
+
+## Previous Part A status
+
+The project maintainer previously confirmed that the previous Part A source built without errors on Fabric and NeoForge. The new model, GUI, BLOCK output mapping, and fluid-hook changes in this revision have not yet been recompiled because Gradle could not be downloaded in this environment. Do not treat the previous build confirmation as a build result for this revised source.
 
 ## Part B
 
-Part B economy, sell system, sellwand, autosell, tiered generators, shop, corruption, events, generator management, player settings and admin tools are not started.
+Part B has not been started.
