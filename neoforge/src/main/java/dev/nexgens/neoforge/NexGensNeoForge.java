@@ -71,17 +71,20 @@ public final class NexGensNeoForge {
 
     private void onServerStarted(ServerStartedEvent event) {
         // All registries are available now, including blocks supplied by other mods.
+        NeoForgeSell.bindServer(event.getServer());
         reloadAll();
         NeoForgeEconomy.start(event.getServer());
     }
 
     private void onServerStopping(ServerStoppingEvent event) {
+        NeoForgeSell.stop();
         NeoForgeEconomy.stop();
     }
 
     private void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
             NeoForgeEconomy.onPlayerJoin(player);
+            NeoForgeSell.onPlayerJoin(player);
         }
     }
 
@@ -115,6 +118,7 @@ public final class NexGensNeoForge {
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
         NeoForgeEconomy.registerCommands(event.getDispatcher());
+        NeoForgeSell.registerCommands(event.getDispatcher());
         event.getDispatcher().register(Commands.literal("nexgens").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("reload").executes(context -> {
                     reloadAll();
@@ -127,6 +131,7 @@ public final class NexGensNeoForge {
         GeneratorHooks.reload(FMLPaths.CONFIGDIR.get());
         reloadAutoSettings();
         NeoForgeEconomy.reload(FMLPaths.CONFIGDIR.get(), LOGGER);
+        NeoForgeSell.reload(FMLPaths.CONFIGDIR.get(), LOGGER);
     }
 
     public static void reloadAutoSettings() {

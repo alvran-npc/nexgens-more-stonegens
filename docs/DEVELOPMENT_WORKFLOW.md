@@ -112,3 +112,26 @@ Minecraft 1.21.2+ changed internal APIs. Keep the 1.21.1 Java 21 target isolated
 ### Config load timing
 
 Ore IDs are validated after registries are available: Fabric uses `ServerLifecycleEvents.SERVER_STARTED`, and NeoForge uses `ServerStartedEvent`. This allows IDs from other loaded mods to resolve before the ore table is cached. `/nexgens reload` re-runs both shared config loaders.
+
+## Sell System development notes
+
+The Sell System adds these configuration files under `config/nexgens/`:
+
+- `sell.properties` — module toggle, multiplier cap, and player feedback channels.
+- `sell-prices.properties` — prices keyed by namespaced item registry ID (for example `minecraft:raw_iron=0.50` or `mymod:crystal=2.00`). Price values use a period as the decimal marker independent of currency display formatting.
+- `sell-player-multipliers.properties` — UUID-specific multiplier overrides.
+- `sell-dimension-multipliers.properties` — full dimension IDs such as `minecraft:the_nether`.
+
+Commands:
+
+```text
+/sell hand
+/sell all
+/worth
+```
+
+After adding item prices or changing sell settings, use `/nexgens reload`. Active event multipliers are supplied through the public `NexGensSellApi`; the Timed Events module will manage them in a later milestone.
+
+Sell System verification should include unpriced and modded items, multiple stacks of the same item, fractional multipliers, the multiplier cap, each feedback toggle, reload behavior, and sale persistence across server restart. Player armor and offhand are intentionally excluded from `/sell all`.
+
+Each sale uses `EconomySavedData` as a pending transaction journal. The journal stores the post-sale player inventory snapshot and payout before applying the snapshot. The adapter saves the changed player inventory before completing the world-data transaction. If a process stops in between, the join hook reapplies the saved snapshot and commits the payout once. Test crashes at each boundary on a disposable world before relying on this recovery path in production.

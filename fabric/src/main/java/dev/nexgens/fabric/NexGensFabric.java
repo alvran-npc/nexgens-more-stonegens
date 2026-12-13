@@ -52,11 +52,18 @@ public final class NexGensFabric implements ModInitializer {
     public void onInitialize() {
         // Resolve configured block IDs only after all mods have registered their blocks.
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            FabricSell.bindServer(server);
             reloadAll();
             FabricEconomy.start(server);
         });
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> FabricEconomy.stop());
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> FabricEconomy.onPlayerJoin(handler.player));
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            FabricSell.stop();
+            FabricEconomy.stop();
+        });
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            FabricEconomy.onPlayerJoin(handler.player);
+            FabricSell.onPlayerJoin(handler.player);
+        });
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> registerCommands(dispatcher));
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
             if (!state.is(AUTO_BLOCK)) return true;
@@ -82,10 +89,12 @@ public final class NexGensFabric implements ModInitializer {
         GeneratorHooks.reload(configDirectory);
         AUTO_SETTINGS = AutoGeneratorConfigLoader.load(configDirectory, LOGGER::warning);
         FabricEconomy.reload(configDirectory, LOGGER);
+        FabricSell.reload(configDirectory, LOGGER);
     }
 
     private static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
         FabricEconomy.registerCommands(dispatcher);
+        FabricSell.registerCommands(dispatcher);
         dispatcher.register(Commands.literal("nexgens").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("reload").executes(context -> {
                     reloadAll();

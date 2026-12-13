@@ -197,6 +197,61 @@ def main() -> None:
         check('getDataStorage().save()' in saved_text and 'setDirty()' in saved_text,
               f"{loader} flushes completed economy transactions to world data storage")
 
+
+    # Sell System files and both loader command adapters.
+    sell_files = [
+        ROOT / "common/src/main/java/dev/nexgens/common/sell/SellSettings.java",
+        ROOT / "common/src/main/java/dev/nexgens/common/sell/SellPriceTable.java",
+        ROOT / "common/src/main/java/dev/nexgens/common/sell/SellMultiplierService.java",
+        ROOT / "common/src/main/java/dev/nexgens/common/sell/SellEngine.java",
+        ROOT / "common/src/main/java/dev/nexgens/common/sell/SellConfigLoader.java",
+        ROOT / "common/src/main/java/dev/nexgens/common/sell/NexGensSellApi.java",
+        ROOT / "common/src/main/java/dev/nexgens/common/sell/NexGensSell.java",
+        ROOT / "config/nexgens/sell.properties",
+        ROOT / "config/nexgens/sell-prices.properties",
+        ROOT / "config/nexgens/sell-player-multipliers.properties",
+        ROOT / "config/nexgens/sell-dimension-multipliers.properties",
+        ROOT / "docs/SELL_SYSTEM.md",
+        ROOT / "docs/SELL_API.md",
+    ]
+    check(all(path.is_file() for path in sell_files), "Sell System core classes, default configs and API docs exist")
+    price_lines = [line.strip() for line in (ROOT / "config/nexgens/sell-prices.properties").read_text(encoding="utf-8").splitlines()
+                   if line.strip() and not line.strip().startswith("#")]
+    check(all("=" in line and ":" in line.split("=", 1)[0] for line in price_lines),
+          "sell price config supports fully namespaced item IDs")
+    multiplier_source = (ROOT / "common/src/main/java/dev/nexgens/common/sell/SellMultiplierService.java").read_text(encoding="utf-8")
+    check("setPlayerMultiplier" in multiplier_source and "setDimensionMultiplier" in multiplier_source
+          and "setEventMultiplier" in multiplier_source, "player, dimension and event multipliers are supported")
+    check("result.min(cap)" in multiplier_source, "combined sell multiplier is capped after all factors are applied")
+    engine_source = (ROOT / "common/src/main/java/dev/nexgens/common/sell/SellEngine.java").read_text(encoding="utf-8")
+    check("RoundingMode.DOWN" in engine_source and "longValueExact" in engine_source,
+          "sell payouts use bounded integer minor-unit calculations")
+    for loader, package, adapter_class, economy_class in (
+            ("fabric", "fabric", "FabricSell.java", "NexGensFabric.java"),
+            ("neoforge", "neoforge", "NeoForgeSell.java", "NexGensNeoForge.java")):
+        adapter = ROOT / loader / "src/main/java/dev/nexgens" / package / adapter_class
+        adapter_text = adapter.read_text(encoding="utf-8")
+        entry = ROOT / loader / "src/main/java/dev/nexgens" / package / economy_class
+        entry_text = entry.read_text(encoding="utf-8")
+        check('Commands.literal("sell")' in adapter_text and 'Commands.literal("hand")' in adapter_text
+              and 'Commands.literal("all")' in adapter_text and 'Commands.literal("worth")' in adapter_text,
+              f"{loader} registers sell hand, sell all and worth commands")
+        check("SellEngine.quote" in adapter_text and "commitSale" in adapter_text
+              and "data.beginSale" in adapter_text and "data.completeSale" in adapter_text,
+              f"{loader} prices inventory items through a journaled sale transaction")
+        saved_text = (ROOT / loader / "src/main/java/dev/nexgens" / package / "EconomySavedData.java").read_text(encoding="utf-8")
+        check('"PendingSales"' in saved_text and "pendingInventory" in saved_text
+              and "completeSale" in saved_text and '"InventoryAfter"' in saved_text,
+              f"{loader} persists and recovers pending sale inventory snapshots")
+        check("requireServerThread(server)" in saved_text,
+              f"{loader} restricts sale journal access to the server thread")
+        check("onPlayerJoin" in adapter_text and ("FabricSell.onPlayerJoin" if loader == "fabric" else "NeoForgeSell.onPlayerJoin") in entry_text,
+              f"{loader} recovers unfinished sale transactions on player login")
+        check("SellSystem.reload" not in entry_text and ("FabricSell.reload" if loader == "fabric" else "NeoForgeSell.reload") in entry_text,
+              f"{loader} reloads Sell System configuration")
+        check(("FabricSell.registerCommands" if loader == "fabric" else "NeoForgeSell.registerCommands") in entry_text,
+              f"{loader} registers Sell System commands")
+
     print("NEXGENS_STATIC_VALIDATION=PASS")
 
 
