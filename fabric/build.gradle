@@ -7,6 +7,9 @@ base { archivesName = 'nexgens-fabric' }
 version = "${mod_version}+mc${minecraft_version}"
 
 loom {
+    mixin {
+        defaultRefmapName = 'nexgens.refmap.json'
+    }
     runs {
         client {
             client()

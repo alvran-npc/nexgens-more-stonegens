@@ -1,36 +1,48 @@
-# NexGens Implementation Status
+# NexGens Part A Implementation Status
 
-This file is a development checklist. It is not a player-facing feature list.
+This is an engineering status document, not a player-facing feature list. **Implemented in source** does not mean compiled, launched, or verified in Minecraft.
 
-## Current source milestone
+## Target
 
-| Area | Source status | Runtime status |
+- Mod version: `0.0.1-BETA`
+- First target: Minecraft `1.21.1`
+- Java: `21`
+- Loaders: Fabric and NeoForge
+
+## Part A feature status
+
+| Requirement | Source implementation | Verification status |
 |---|---|---|
-| Shared Java 21 module | Present | Compiled with local `javac`; Gradle build not run |
-| Central version properties | Present | File consistency checked |
-| Shared chance formula | Present | Unit scenarios run with a local Java harness |
-| Shared weighted ore selection | Present | Unit scenarios run with a local Java harness |
-| Min-level candidate filtering | Present | Unit scenarios run with a local Java harness |
-| Overworld Ancient Debris hard exclusion | Present in the shared selector and config parser | Unit scenario run; Minecraft event path not tested |
-| Config creation, validation, fallback defaults | Present | Parser smoke test run; loader integration not run |
-| Fabric fluid-reaction adapter | Source present; intercepts `LiquidBlock.shouldSpreadLiquid` and `LavaFluid.spreadTo` | Not compiled or runtime-tested; redirect targets still require a live 1.21.1 development run |
-| NeoForge `FluidPlaceBlockEvent` adapter | Source present | API contract checked against 1.21.1 NeoForge documentation; not compiled or runtime-tested |
-| Deepslate variant lookup | Source present in loader adapters | Not runtime-tested |
-| `/nexgens reload` | Source present in loader adapters | Not runtime-tested |
-| Auto Cobble Nether Gens block/entity | Not implemented | Not tested |
-| Interactive main GUI and storage GUI | Not implemented | Not tested |
-| Hopper insertion and Fabric/NeoForge transfer capabilities | Not implemented | Not tested |
-| Diamond-pickaxe-only break enforcement and ownership access | Not implemented | Not tested |
-| Custom block model, texture, item model, creative tab and recipe | Not implemented | Not tested |
-| Part B economy and generator modules | Not implemented | Not tested |
-| Client/server launch on either loader | Not run | Not tested |
-| Gradle build attempt in this workspace | Attempted with `./gradlew --version` | Blocked before Gradle startup because DNS could not resolve `services.gradle.org`; no Gradle distribution or dependencies could be downloaded |
-| Save/reload persistence and manual gameplay matrix | Not run | Not tested |
+| Shared level-based chance formula and weighted tables | Implemented in `common` | Java 21 smoke assertions passed |
+| Overworld minimum-level filtering | Implemented in `common` | Smoke assertions passed |
+| Hard Ancient Debris exclusion in Overworld | Implemented in `common` and config parsing | Smoke assertions passed |
+| Default Overworld and Nether ore tables | Implemented | Smoke assertions passed |
+| Configurable radius, chance, tables and deepslate setting | Implemented | Parser smoke checks passed |
+| Unknown ore ID validation and warnings | Implemented in loader adapters; validation is deferred until server startup so modded blocks have registered | Static source review only |
+| Fabric lava/water mixin hooks | Implemented for `LiquidBlock.shouldSpreadLiquid` and `LavaFluid.spreadTo` | Not compiled or runtime-tested |
+| NeoForge fluid-place hook | Implemented with `BlockEvent.FluidPlaceBlockEvent` | API documentation reviewed; not compiled or runtime-tested |
+| Obsidian preservation | Hook transforms only cobblestone, stone and basalt proposals | Not runtime-tested |
+| Custom block, item, block entity and creative tab | Implemented on both loaders | Not compiled or runtime-tested |
+| Cobble/Nether mode and owner persistence | Implemented in block entity NBT and portable item data | Not runtime-tested |
+| Owner XP and offline fallback | Implemented with configurable nearest-player / level-zero fallback | Not runtime-tested |
+| 20-tick configurable ticker and BLOCK/LOOT output | Implemented | Not runtime-tested |
+| Fortune in LOOT mode | Implemented using the enchantment registry | Not runtime-tested |
+| 27-slot storage and take-only menus | Implemented | Not runtime-tested; menu exploit matrix pending |
+| Hopper/container output | Fabric Transfer API lookup plus vanilla Container fallback; NeoForge IItemHandler capability plus Container fallback | Not runtime-tested against hoppers or pipes |
+| Simulate/commit insertion and pending output queue | Implemented for transfer/capability/container paths | Not runtime-tested under automation stress or crashes |
+| Storage Full pause | Implemented by retaining pending drops and pausing generation | Not runtime-tested |
+| Owner/operator GUI access | Implemented | Not runtime-tested |
+| Diamond Pickaxe break restriction | Implemented on server break hooks; Creative/operator bypass | Not runtime-tested |
+| Preserve mode/owner on block item and spill storage on removal | Implemented | Not runtime-tested |
+| Explosion and piston resistance | Implemented in block properties | Not runtime-tested |
+| Exact recipe, models, texture and English locale | Included in both loader resources | JSON/PNG structure and resource equality checks passed; in-game rendering/crafting not tested |
+| `/nexgens reload` | Implemented on both loaders; initial config load runs at server-started lifecycle after registries are available | Not runtime-tested |
+| Client/server and singleplayer | Loader entrypoints and client/server metadata present | Not launched |
 
-## Important release gate
+## Build and runtime gate
 
-Do not publish this source snapshot as a playable `0.0.1-BETA` release. Complete the missing Part A items, compile both loader artifacts, run both client and dedicated-server environments, and pass the manual verification matrix in `DEVELOPMENT_WORKFLOW.md` first. Only then add shipped features to `README.md` and `CHANGELOG.md`.
+Part A is **not yet complete as a verified release**. A successful Gradle compile is still required for both loaders, followed by client, dedicated-server, and singleplayer tests. The detailed test matrix is in `DEVELOPMENT_WORKFLOW.md`.
 
-## Version policy
+## Part B
 
-The current source target is Minecraft 1.21.1 with Java 21. A metadata lower-bound is not proof that later Minecraft versions work. Create a separate build target/branch for API-breaking versions and update the README only after each target is compiled and launched successfully.
+Part B economy, sell system, sellwand, autosell, tiered generators, shop, corruption, events, generator management, player settings and admin tools are not started.

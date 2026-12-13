@@ -21,7 +21,15 @@ java -version
 
 On Windows use `gradlew.bat` instead of `./gradlew`.
 
-## 3. Build and test
+## 3. Validate resources, then build and test
+
+Run the dependency-free metadata and recipe checks first:
+
+```bash
+python scripts/validate-project.py
+```
+
+Then run the shared unit tests and build both loader artifacts:
 
 ```bash
 ./gradlew --no-daemon clean :common:test :fabric:build :neoforge:build
@@ -56,6 +64,14 @@ Use the same Minecraft version on the client and server. For a dedicated server 
 
 ## 5. Inspect artifacts
 
+Run the automated archive checks:
+
+```bash
+./scripts/verify-artifacts.sh
+```
+
+You can also inspect the archives manually:
+
 ```bash
 jar tf fabric/build/libs/nexgens-fabric-0.0.1-BETA+mc1.21.1.jar
 jar tf neoforge/build/libs/nexgens-neoforge-0.0.1-BETA+mc1.21.1.jar
@@ -88,3 +104,8 @@ Every push and pull request runs shared unit tests, then builds Fabric and NeoFo
 ## 8. Adding newer Minecraft targets
 
 Minecraft 1.21.2+ changed internal APIs. Keep the 1.21.1 Java 21 target isolated. Add a dedicated version branch or versioned Gradle target for later releases, update dependencies and loader adapters there, then compile and launch that target before listing it as supported. Do not widen player-facing support claims based only on metadata ranges.
+
+
+### Config load timing
+
+Ore IDs are validated after registries are available: Fabric uses `ServerLifecycleEvents.SERVER_STARTED`, and NeoForge uses `ServerStartedEvent`. This allows IDs from other loaded mods to resolve before the ore table is cached. `/nexgens reload` re-runs both shared config loaders.

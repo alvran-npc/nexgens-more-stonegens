@@ -27,6 +27,14 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
+      - name: Set up Python for resource validation
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate metadata, recipes and resources
+        run: python scripts/validate-project.py
+
       - name: Run shared unit tests
         run: gradle --no-daemon :common:test
 
@@ -46,8 +54,13 @@ jobs:
           test -f "$NEOFORGE"
           jar tf "$FABRIC" | grep -q '^fabric.mod.json$'
           jar tf "$FABRIC" | grep -q '^dev/nexgens/common/OreRoller.class$'
+          jar tf "$FABRIC" | grep -q '^dev/nexgens/fabric/AutoGenBlockEntity.class$'
+          jar tf "$FABRIC" | grep -q '^nexgens.mixins.json$'
+          jar tf "$FABRIC" | grep -q '^data/nexgens/recipe/auto_cobble_nether_gens.json$'
           jar tf "$NEOFORGE" | grep -q '^META-INF/neoforge.mods.toml$'
           jar tf "$NEOFORGE" | grep -q '^dev/nexgens/common/OreRoller.class$'
+          jar tf "$NEOFORGE" | grep -q '^dev/nexgens/neoforge/AutoGenBlockEntity.class$'
+          jar tf "$NEOFORGE" | grep -q '^data/nexgens/recipe/auto_cobble_nether_gens.json$'
 
       - name: Upload loader artifacts
         uses: actions/upload-artifact@v4

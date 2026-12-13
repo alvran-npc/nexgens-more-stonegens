@@ -18,7 +18,6 @@ public record OreEntry(String blockId, int minLevel, double weight) {
     }
 
     public boolean isAncientDebris() {
-        String path = blockId.substring(blockId.indexOf(':') + 1);
-        return path.equals("ancient_debris");
+        return blockId.equals("minecraft:ancient_debris") || blockId.equals("ancient_debris");
     }
 }

@@ -55,8 +55,12 @@ public final class GeneratorHooks {
         return List.copyOf(valid);
     }
 
+    public static GeneratorSettings currentSettings() {
+        return settings;
+    }
+
     public static BlockState transform(Level level, BlockPos pos, BlockState originalState, BlockState proposedState) {
-        if (!(level instanceof ServerLevel serverLevel) || level.isClientSide()) return proposedState;
+        if (!(level instanceof ServerLevel serverLevel) || level.isClientSide) return proposedState;
 
         GeneratorKind kind;
         if (proposedState.is(Blocks.COBBLESTONE) || proposedState.is(Blocks.STONE)) {
