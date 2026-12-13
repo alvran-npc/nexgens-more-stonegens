@@ -1,0 +1,56 @@
+name: NexGens Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    name: Java 21 / Minecraft 1.21.1
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Set up Python for resource validation
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate metadata, recipes and resources
+        run: python scripts/validate-project.py
+
+      - name: Run shared unit tests
+        run: gradle --no-daemon :common:test
+
+      - name: Build Fabric and NeoForge
+        run: gradle --no-daemon :fabric:build :neoforge:build
+
+      - name: Verify artifact names and contents
+        # Invoke through sh so CI does not depend on the executable bit being
+        # preserved by a ZIP upload or a repository with core.filemode disabled.
+        run: sh scripts/verify-artifacts.sh
+
+      - name: Upload loader artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexgens-${{ github.run_number }}
+          path: |
+            fabric/build/libs/*.jar
+            neoforge/build/libs/*.jar
+          if-no-files-found: error

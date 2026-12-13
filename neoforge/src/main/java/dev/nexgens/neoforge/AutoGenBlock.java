@@ -1,0 +1,123 @@
+package dev.nexgens.neoforge;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.BlockHitResult;
+
+import com.mojang.serialization.MapCodec;
+import java.util.List;
+
+/** Indestructible-by-piston portable generator with a server-owned inventory. */
+public final class AutoGenBlock extends BaseEntityBlock {
+    public AutoGenBlock(BlockBehaviour.Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return simpleCodec(AutoGenBlock::new);
+    }
+
+    @Override
+    protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return net.minecraft.world.level.block.RenderShape.MODEL;
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new AutoGenBlockEntity(pos, state);
+    }
+
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
+            Level level, BlockState state, BlockEntityType<T> type
+    ) {
+        if (level.isClientSide) return null;
+        if (type != NexGensNeoForge.AUTO_BE_TYPE.get()) return null;
+        @SuppressWarnings("unchecked")
+        BlockEntityTicker<T> ticker = (BlockEntityTicker<T>) (BlockEntityTicker<AutoGenBlockEntity>) AutoGenBlockEntity::serverTick;
+        return ticker;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                                Player player, BlockHitResult hit) {
+        return openGenerator(level, pos, player);
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level,
+                                               BlockPos pos, Player player,
+                                               net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        InteractionResult result = openGenerator(level, pos, player);
+        return result.consumesAction() ? ItemInteractionResult.sidedSuccess(level.isClientSide)
+                : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    private InteractionResult openGenerator(Level level, BlockPos pos, Player player) {
+        if (!(level.getBlockEntity(pos) instanceof AutoGenBlockEntity generator)) return InteractionResult.PASS;
+        if (!level.isClientSide) {
+            if (!generator.canAccess(player)) {
+                player.displayClientMessage(Component.literal("You cannot access this generator."), true);
+                return InteractionResult.CONSUME;
+            }
+            generator.openDashboard(player);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (level.getBlockEntity(pos) instanceof AutoGenBlockEntity generator
+                && generator.ownerId() == null && placer instanceof Player player) {
+            generator.setOwner(player);
+        }
+    }
+
+
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide
+                && level.getBlockEntity(pos) instanceof AutoGenBlockEntity generator) {
+            generator.spillContents(level);
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    @Override
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        ItemStack drop = new ItemStack(NexGensNeoForge.AUTO_ITEM.get());
+        BlockEntity entity = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
+        if (entity instanceof AutoGenBlockEntity generator) {
+            CompoundTag tag = new CompoundTag();
+            tag.putString("Mode", generator.mode().name());
+            if (generator.ownerId() != null) tag.putUUID("Owner", generator.ownerId());
+            tag.putString("OwnerName", generator.ownerName());
+            drop.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
+        }
+        return List.of(drop);
+    }
+}
