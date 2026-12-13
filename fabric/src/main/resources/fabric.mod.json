@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "nexgens",
+  "version": "${version}",
+  "name": "NexGens",
+  "description": "A configurable economy and generator mod for survival-based worlds.",
+  "authors": ["NexGens Team"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.nexgens.fabric.NexGensFabric"]
+  },
+  "mixins": ["nexgens.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": ">=1.21.1",
+    "java": ">=21"
+  }
+}

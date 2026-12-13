@@ -1,0 +1,54 @@
+plugins {
+    id 'fabric-loom'
+}
+
+base { archivesName = 'nexgens-fabric' }
+
+version = "${mod_version}+mc${minecraft_version}"
+
+loom {
+    runs {
+        client {
+            client()
+            name = 'NexGens Fabric Client'
+            runDir = 'run'
+        }
+        server {
+            server()
+            name = 'NexGens Fabric Server'
+            runDir = 'run-server'
+        }
+    }
+}
+
+sourceSets.main.resources.srcDir 'src/main/generated'
+
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    implementation project(':common')
+}
+
+processResources {
+    inputs.property 'version', project.version
+    inputs.property 'minecraft_version', minecraft_version
+    filesMatching('fabric.mod.json') {
+        expand(version: project.version, minecraft_version: minecraft_version)
+    }
+}
+
+jar {
+    from project(':common').sourceSets.main.output
+    manifest { attributes('Implementation-Title': 'NexGens Fabric') }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
