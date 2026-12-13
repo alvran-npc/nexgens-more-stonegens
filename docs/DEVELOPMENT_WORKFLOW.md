@@ -67,7 +67,7 @@ Use the same Minecraft version on the client and server. For a dedicated server 
 Run the automated archive checks:
 
 ```bash
-./scripts/verify-artifacts.sh
+sh scripts/verify-artifacts.sh
 ```
 
 You can also inspect the archives manually:

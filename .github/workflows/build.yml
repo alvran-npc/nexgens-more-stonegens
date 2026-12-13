@@ -42,7 +42,9 @@ jobs:
         run: gradle --no-daemon :fabric:build :neoforge:build
 
       - name: Verify artifact names and contents
-        run: ./scripts/verify-artifacts.sh
+        # Invoke through sh so CI does not depend on the executable bit being
+        # preserved by a ZIP upload or a repository with core.filemode disabled.
+        run: sh scripts/verify-artifacts.sh
 
       - name: Upload loader artifacts
         uses: actions/upload-artifact@v4

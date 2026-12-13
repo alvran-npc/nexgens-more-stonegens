@@ -35,3 +35,11 @@
 ## Release decision
 
 Economy Core is implemented in source and its common logic passes Java compilation and standalone smoke checks. The Fabric/NeoForge adapters and the visual refinements are not yet Gradle-build-verified in this environment. Do not mark this source revision build-clean until both loader builds pass.
+
+## CI verifier permission fix
+
+- GitHub Actions now invokes the archive verifier with `sh scripts/verify-artifacts.sh`, so the CI step does not depend on Git preserving the executable bit.
+- Local development instructions use the same explicit `sh` invocation; the script also retains mode `100755` for direct local execution where supported.
+- Shell syntax validation (`sh -n`): PASS.
+- Workflow YAML parse and verifier-command assertion: PASS.
+- Verifier invocation against synthetic JAR archives containing the expected entry names: PASS. This verifies script execution and its path/name checks only; it is not a build of the actual Fabric or NeoForge artifacts.
