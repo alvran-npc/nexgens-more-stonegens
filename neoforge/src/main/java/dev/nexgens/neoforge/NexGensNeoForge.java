@@ -147,8 +147,7 @@ public final class NexGensNeoForge {
             event.setCanceled(true);
             return;
         }
-        boolean operator = player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
-                && serverPlayer.hasPermissions(2);
+        boolean operator = NexGensPermissions.hasCommandPermission(player, 2);
         boolean privileged = player.isCreative() || operator;
         if (!privileged && !generator.canAccess(player)) {
             player.displayClientMessage(Component.literal("You cannot break this generator."), true);
@@ -160,7 +159,7 @@ public final class NexGensNeoForge {
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("nexgens").requires(source -> source.hasPermission(2))
+        event.getDispatcher().register(Commands.literal("nexgens").requires(source -> NexGensPermissions.hasCommandPermission(source, 2))
                 .then(Commands.literal("reload").executes(context -> {
                     reloadAll();
                     context.getSource().sendSuccess(() -> Component.literal("NexGens configuration reloaded."), true);

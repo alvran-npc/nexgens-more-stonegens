@@ -1,6 +1,7 @@
 package dev.nexgens.fabric.mixin;
 
 import dev.nexgens.fabric.GeneratorHooks;
+import dev.nexgens.fabric.NexGensLevelUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -23,7 +24,7 @@ abstract class LiquidBlockMixin {
             Level level, BlockPos pos, BlockState state,
             CallbackInfoReturnable<Boolean> callback
     ) {
-        if (level.isClientSide) return;
+        if (NexGensLevelUtil.isClientSide(level)) return;
 
         BlockState vanillaResult = level.getBlockState(pos);
         BlockState generatedResult = GeneratorHooks.transform(level, pos, state, vanillaResult);

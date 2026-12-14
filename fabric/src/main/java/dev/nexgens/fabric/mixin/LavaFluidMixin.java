@@ -1,6 +1,7 @@
 package dev.nexgens.fabric.mixin;
 
 import dev.nexgens.fabric.GeneratorHooks;
+import dev.nexgens.fabric.NexGensLevelUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
@@ -24,7 +25,7 @@ abstract class LavaFluidMixin {
             LevelAccessor level, BlockPos pos, BlockState targetState,
             Direction direction, FluidState fluidState, CallbackInfo callback
     ) {
-        if (!(level instanceof Level world) || world.isClientSide) return;
+        if (!(level instanceof Level world) || NexGensLevelUtil.isClientSide(world)) return;
 
         BlockState vanillaResult = world.getBlockState(pos);
         BlockState generatedResult = GeneratorHooks.transform(world, pos, targetState, vanillaResult);

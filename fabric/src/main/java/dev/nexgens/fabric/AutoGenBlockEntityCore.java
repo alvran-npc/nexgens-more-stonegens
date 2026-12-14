@@ -345,16 +345,30 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
     public void setOwner(Player player) {
         if (!canMutateInventory()) return;
         ownerId = player.getUUID();
-        ownerName = player.getGameProfile().getName();
+        ownerName = player.getName().getString();
         setChanged();
     }
 
     public void applyPortableData(CompoundTag tag) {
         try { mode = Mode.valueOf(tag.getString("Mode")); } catch (IllegalArgumentException ignored) { mode = Mode.COBBLE; }
-        ownerId = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        ownerId = readPortableOwnerId(tag);
         ownerName = tag.getString("OwnerName");
         if (ownerName.isBlank()) ownerName = "Unknown";
         setChanged();
+    }
+
+    private static UUID readPortableOwnerId(CompoundTag tag) {
+        int[] legacyUuid = tag.getIntArray("Owner");
+        if (legacyUuid.length == 4) {
+            return net.minecraft.core.UUIDUtil.uuidFromIntArray(legacyUuid);
+        }
+        String encodedUuid = tag.getString("Owner");
+        if (encodedUuid.isBlank()) return null;
+        try {
+            return UUID.fromString(encodedUuid);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     public UUID ownerId() { return ownerId; }
@@ -382,7 +396,7 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
     public int intervalTicks() { return NexGensFabric.AUTO_SETTINGS.intervalTicks(); }
     public boolean canAccess(Player player) {
         if (NexGensFabric.AUTO_SETTINGS.accessMode() == AutoGeneratorSettings.AccessMode.EVERYONE) return true;
-        return (player instanceof ServerPlayer serverPlayer && serverPlayer.hasPermissions(2))
+        return NexGensPermissions.hasCommandPermission(player, 2)
                 || (ownerId != null && ownerId.equals(player.getUUID()));
     }
 

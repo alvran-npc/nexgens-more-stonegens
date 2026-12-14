@@ -116,8 +116,7 @@ public final class NexGensFabric implements ModInitializer {
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
             if (!(state.getBlock() instanceof AutoGenBlock)) return true;
             if (!(blockEntity instanceof AutoGenBlockEntity generator)) return false;
-            boolean operator = player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
-                    && serverPlayer.hasPermissions(2);
+            boolean operator = NexGensPermissions.hasCommandPermission(player, 2);
             boolean privileged = player.isCreative() || operator;
             if (!privileged && !generator.canAccess(player)) {
                 player.displayClientMessage(Component.literal("You cannot break this generator."), true);
@@ -139,7 +138,7 @@ public final class NexGensFabric implements ModInitializer {
     }
 
     private static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("nexgens").requires(source -> source.hasPermission(2))
+        dispatcher.register(Commands.literal("nexgens").requires(source -> NexGensPermissions.hasCommandPermission(source, 2))
                 .then(Commands.literal("reload").executes(context -> {
                     reloadAll();
                     context.getSource().sendSuccess(() -> Component.literal("NexGens configuration reloaded."), true);

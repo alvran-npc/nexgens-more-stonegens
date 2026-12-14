@@ -48,7 +48,7 @@ public final class AutoGenBlockItem extends BlockItem {
     protected boolean updateCustomBlockEntityTag(BlockPos pos, Level level, Player player,
                                                    ItemStack stack, BlockState state) {
         boolean vanillaResult = super.updateCustomBlockEntityTag(pos, level, player, stack, state);
-        CustomData data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         if (data != null && level.getBlockEntity(pos) instanceof AutoGenBlockEntity generator) {
             generator.applyPortableData(data.copyTag());
             return true;

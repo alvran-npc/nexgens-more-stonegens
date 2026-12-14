@@ -20,7 +20,7 @@ A configured build profile means the dependency versions and source overlay are 
 | 1.21.8 | 21 | 0.136.1+1.21.8 | 21.8.57 | mc1_21_6_1_21_10 + shared | Value I/O persistence overlay added; CI build pending. |
 | 1.21.9 | 21 | 0.134.1+1.21.9 | 21.9.16-beta | mc1_21_6_1_21_10 + shared | Value I/O persistence overlay added; CI build pending. |
 | 1.21.10 | 21 | 0.138.4+1.21.10 | 21.10.64 | mc1_21_6_1_21_10 + shared | Value I/O persistence overlay added; CI build pending. |
-| 1.21.11 | 21 | 0.141.7+1.21.11 | 21.11.48 | mc1_21_11 + shared 1.21.6+ overlay | Identifier and Value I/O adapters added; CI build pending. |
+| 1.21.11 | 21 | 0.141.7+1.21.11 | 21.11.48 | mc1_21_11 | Dedicated 1.21.11 adapter for renamed identifiers, permission sets, Value I/O, block lifecycle, custom recipe serializer, and NeoForge event subscriber; CI build pending. |
 
 NeoForge 1.21.2, 1.21.6, 1.21.7, and 1.21.9 profiles use beta loader releases. The build matrix intentionally does not hide that status.
 
@@ -29,7 +29,7 @@ NeoForge 1.21.2, 1.21.6, 1.21.7, and 1.21.9 profiles use beta loader releases. T
 - 1.21.1 keeps the original `ItemInteractionResult`, `InteractionResult.sidedSuccess`, and legacy Block Entity persistence methods.
 - 1.21.2–1.21.5 use the unified `InteractionResult` API and the updated Block Entity type creation APIs; CompoundTag/HolderLookup persistence remains available for this band. The counted-recipe Crafter mixin also switches to the `ServerLevel` method signature introduced in 1.21.2.
 - 1.21.6–1.21.10 use `ValueInput`/`ValueOutput` for Block Entity persistence and the modern ContainerHelper serialization methods. Fabric uses the relocated static `BlockRenderLayerMap` API with `ChunkSectionLayer.TRANSLUCENT`; NeoForge maps the blocks to `ChunkSectionLayer.TRANSLUCENT` through a client-only mixin accessor because the old `RenderType` setter no longer applies to chunk layers.
-- 1.21.11 reuses the 1.21.6–1.21.10 persistence and translucent chunk-layer adapters, but has its own identifier adapter because `ResourceLocation` was renamed to `Identifier`.
+- 1.21.11 has a complete dedicated overlay instead of compiling the 1.21.6–1.21.10 shared classes directly. It uses `Identifier`, the permission-set API, `Level.isClientSide()`, `affectNeighborsAfterRemoval`, the 1.21.11 custom-recipe serializer, and the updated NeoForge event-subscriber annotation. It retains the 1.21.6+ Value I/O and translucent chunk-layer implementations with 1.21.11-specific source copies.
 - Fabric and NeoForge Block Entity type construction are handled separately because their loader APIs differ.
 
 ## Build profiles
@@ -48,7 +48,7 @@ Use `:neoforge:build` for the NeoForge artifact. Profiles live in `build-profile
 
 ## Verification boundary
 
-- The shared `common` Java sources are checked with `javac --release 21`.
+- The shared `common` Java sources are checked with `javac --release 21`. The source verifier also checks all 11 profile definitions, duplicate source classes, loader resources, recipes, and compatibility adapter declarations.
 - Static resource and profile validation runs without fetching Minecraft dependencies.
 - The source package is not marked as fully supported until all 22 loader/version build jobs pass and each resulting client/server JAR is tested in game.
 - This packaging environment has no installed Gradle executable, the included Gradle wrapper JAR is absent, and the Gradle distribution host is not reachable. Therefore loader compilation and JUnit execution could not be performed here.

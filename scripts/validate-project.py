@@ -230,7 +230,7 @@ def main() -> None:
         recipe = load_json(recipe_dir / "netherite_auto_generator.json")
         check(recipe == {"type": "nexgens:netherite_auto_generator", "category": "misc"},
               f"{loader} Netherite generator uses registered counted recipe serializer")
-        java = ROOT / loader / f"src/main/java/dev/nexgens/{package}/recipe/NetheriteAutoGeneratorRecipe.java"
+        java = ROOT / loader / f"src/compat/mc1_21_11/java/dev/nexgens/{package}/recipe/NetheriteAutoGeneratorRecipe.java"
         code = java.read_text(encoding="utf-8")
         check("Items.TINTED_GLASS" in code, f"{loader} Netherite recipe requires tinted glass only")
         check("Items.NETHERITE_BLOCK, 4" in code and "DIAMOND_ITEM" in code and ", 2)" in code,
@@ -265,6 +265,14 @@ def main() -> None:
         check("NexGens 0.0.2-BETA initialized." in main_text,
               f"{loader} startup log matches version 0.0.2-BETA")
 
+    # Recipe serializers are version-scoped because 1.21.11 replaced the legacy serializer.
+    for loader, package in (("fabric", "fabric"), ("neoforge", "neoforge")):
+        for band in ("mc1_21_1", "mc1_21_2_1_21_5", "mc1_21_6_1_21_10", "mc1_21_11"):
+            recipe_java = ROOT / loader / f"src/compat/{band}/java/dev/nexgens/{package}/recipe/NetheriteAutoGeneratorRecipe.java"
+            check(recipe_java.is_file(), f"{loader} has a dedicated Netherite recipe adapter for {band}")
+        check(not (ROOT / loader / f"src/main/java/dev/nexgens/{package}/recipe/NetheriteAutoGeneratorRecipe.java").exists(),
+              f"{loader} has no version-sensitive Netherite recipe class in the shared main source set")
+
     # Compatibility adapters are kept thin; the production pools remain in the loader core.
     for loader, package in (("fabric", "fabric"), ("neoforge", "neoforge")):
         base = ROOT / loader / "src/compat"
@@ -295,7 +303,32 @@ def main() -> None:
         check("src/compat/${compatibilityBand}/java" in build_text,
               f"{loader} Gradle source set selects the version compatibility overlay")
         check("mc1_21_6_shared/java" in build_text,
-              f"{loader} 1.21.6-1.21.11 builds include shared modern adapters")
+              f"{loader} 1.21.6-1.21.10 builds include shared modern adapters")
+        latest_block = (base / "mc1_21_11" / "java" / f"dev/nexgens/{package}/AutoGenBlock.java").read_text(encoding="utf-8")
+        latest_permissions = (base / "mc1_21_11" / "java" / f"dev/nexgens/{package}/NexGensPermissions.java").read_text(encoding="utf-8")
+        latest_side = (base / "mc1_21_11" / "java" / f"dev/nexgens/{package}/NexGensLevelUtil.java").read_text(encoding="utf-8")
+        latest_recipe = (base / "mc1_21_11" / "java" / f"dev/nexgens/{package}/recipe/NetheriteAutoGeneratorRecipe.java").read_text(encoding="utf-8")
+        check("affectNeighborsAfterRemoval" in latest_block and "onRemove(" not in latest_block,
+              f"{loader} 1.21.11 uses the replacement block-removal lifecycle hook")
+        check("Permission.HasCommandLevel" in latest_permissions and ".permissions().hasPermission(" in latest_permissions,
+              f"{loader} 1.21.11 uses the permission-set API")
+        check("level.isClientSide()" in latest_side,
+              f"{loader} 1.21.11 uses the logical-side accessor method")
+        check("CustomRecipe.Serializer" in latest_recipe and "SimpleCraftingRecipeSerializer" not in latest_recipe,
+              f"{loader} 1.21.11 uses the updated custom recipe serializer")
+        latest_client = (base / "mc1_21_11" / "java" / f"dev/nexgens/{package}/client" / ("NexGensFabricClient.java" if loader == "fabric" else "NexGensNeoForgeClient.java"))
+        latest_item = (ROOT / loader / f"src/main/java/dev/nexgens/{package}/AutoGenBlockItem.java").read_text(encoding="utf-8")
+        latest_core = (ROOT / loader / f"src/main/java/dev/nexgens/{package}/AutoGenBlockEntityCore.java").read_text(encoding="utf-8")
+        check("DataComponents.CUSTOM_DATA" in latest_item and "BLOCK_ENTITY_DATA" not in latest_item,
+              f"{loader} stores portable generator data in the custom-data item component")
+        check("readPortableOwnerId" in latest_core and "UUIDUtil.uuidFromIntArray" in latest_core,
+              f"{loader} keeps portable owner UUIDs backward-compatible")
+        check('player.getName().getString()' in latest_core,
+              f"{loader} resolves owner names through the current entity name component API")
+        if loader == "neoforge":
+            subscriber = latest_client.read_text(encoding="utf-8")
+            check("EventBusSubscriber.Bus" not in subscriber and "value = Dist.CLIENT" in subscriber,
+                  "NeoForge 1.21.11 uses the simplified client event subscriber annotation")
 
 
     # Each selected source set must contain exactly one definition for version-sensitive classes.
@@ -304,7 +337,7 @@ def main() -> None:
         band = profile["compatibility_band"]
         for loader in ("fabric", "neoforge"):
             source_roots = [ROOT / loader / "src/main/java", ROOT / loader / "src/compat" / band / "java"]
-            if band in {"mc1_21_6_1_21_10", "mc1_21_11"}:
+            if band == "mc1_21_6_1_21_10":
                 source_roots.append(ROOT / loader / "src/compat/mc1_21_6_shared/java")
             source_locations: dict[str, list[pathlib.Path]] = {}
             for source_root in source_roots:

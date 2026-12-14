@@ -114,9 +114,9 @@ public final class AutoGenBlock extends BaseEntityBlock {
         if (entity instanceof AutoGenBlockEntity generator) {
             CompoundTag tag = new CompoundTag();
             tag.putString("Mode", generator.mode().name());
-            if (generator.ownerId() != null) tag.putUUID("Owner", generator.ownerId());
+            if (generator.ownerId() != null) tag.putString("Owner", generator.ownerId().toString());
             tag.putString("OwnerName", generator.ownerName());
-            drop.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
+            drop.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         }
         return List.of(drop);
     }
