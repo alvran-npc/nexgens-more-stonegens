@@ -5,7 +5,9 @@
   "refmap": "nexgens.refmap.json",
   "mixins": [
     "LiquidBlockMixin",
-    "LavaFluidMixin"
+    "LavaFluidMixin",
+    "CraftingResultSlotMixin",
+    "CrafterBlockMixin"
   ],
   "injectors": {
     "defaultRequire": 1

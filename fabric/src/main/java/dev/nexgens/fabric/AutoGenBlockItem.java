@@ -1,5 +1,6 @@
 package dev.nexgens.fabric;
 
+import dev.nexgens.common.AutoGeneratorType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -8,33 +9,39 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
-import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import java.util.List;
 
-/** Applies owner and mode data preserved on the portable generator item. */
+/** Named generator item with a concise, player-facing description. */
 public final class AutoGenBlockItem extends BlockItem {
-    public AutoGenBlockItem(AutoGenBlock block, Item.Properties properties) {
-        super(block, properties);
-    }
+    public AutoGenBlockItem(AutoGenBlock block, Item.Properties properties) { super(block, properties); }
 
-    public static Item.Properties createProperties() {
-        Component displayName = Component.literal("Auto Cobble Nether Gens")
-                .withStyle(style -> style.withColor(ChatFormatting.GOLD).withItalic(false).withBold(false));
+    public static Item.Properties createProperties(AutoGeneratorType type) {
+        String line = switch (type) {
+            case LEGACY -> "Legacy portable cobble and Nether generator.";
+            case STONE -> "Produces stone and common underground stone variants.";
+            case COAL -> "Produces coal over time.";
+            case IRON -> "Produces raw iron and iron nuggets.";
+            case COPPER -> "Produces raw copper.";
+            case GOLD -> "Produces raw gold and gold nuggets.";
+            case DIAMOND -> "Produces diamonds over time.";
+            case EMERALD -> "Produces emeralds over time.";
+            case LAPIS -> "Produces lapis lazuli.";
+            case AMETHYST -> "Produces amethyst shards.";
+            case NETHERITE -> "Produces stone and common underground stone variants.";
+        };
+        Component name = Component.literal(type.displayName())
+                .withStyle(style -> style.withColor(ChatFormatting.AQUA).withItalic(false).withBold(false));
         ItemLore lore = new ItemLore(List.of(
-                Component.literal("A compact, self-contained resource generator.")
-                        .withStyle(style -> style.withColor(ChatFormatting.GRAY).withItalic(false).withBold(false)),
-                Component.literal("Switch between Cobble and Nether production.")
-                        .withStyle(style -> style.withColor(ChatFormatting.GRAY).withItalic(false).withBold(false)),
-                Component.literal("Right-click to manage modes and collect resources.")
+                Component.literal(line).withStyle(style -> style.withColor(ChatFormatting.GRAY).withItalic(false).withBold(false)),
+                Component.literal("Place the generator and collect its output from the storage.")
                         .withStyle(style -> style.withColor(ChatFormatting.DARK_GRAY).withItalic(false).withBold(false))
         ));
-        return new Item.Properties()
-                .component(DataComponents.CUSTOM_NAME, displayName)
-                .component(DataComponents.LORE, lore);
+        return new Item.Properties().component(DataComponents.CUSTOM_NAME, name).component(DataComponents.LORE, lore);
     }
 
     @Override
@@ -43,8 +50,7 @@ public final class AutoGenBlockItem extends BlockItem {
         boolean vanillaResult = super.updateCustomBlockEntityTag(pos, level, player, stack, state);
         CustomData data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
         if (data != null && level.getBlockEntity(pos) instanceof AutoGenBlockEntity generator) {
-            CompoundTag tag = data.copyTag();
-            generator.applyPortableData(tag);
+            generator.applyPortableData(data.copyTag());
             return true;
         }
         return vanillaResult;

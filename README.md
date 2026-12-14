@@ -1,46 +1,61 @@
 # NexGens
 
 ## Mod Description
-NexGens is a resource generator mod for Skyblock, OneBlock, and similar Minecraft worlds. It turns natural fluid-based stone generation into level-influenced ore generation and adds a portable automated generator.
+NexGens is a generator mod for Skyblock, OneBlock, and similar Minecraft worlds. It improves natural Stone and Basalt generation and adds dedicated automated resource generators built around an obsidian base, a glass casing, and a visible resource core.
 
 ## Features
-- Overworld Stone and Cobblestone Generators that can produce weighted ores based on the nearest online player's experience level.
-- Nether Basalt Generator with its own ore table, including Ancient Debris at the configured level requirement.
-- Generator selection works with players in Survival, Creative, and Spectator. Hardcore worlds are supported through their Survival game mode.
-- Configurable ore chances, minimum levels, weighted drops, player search radius, and deepslate variants.
-- Auto Cobble Nether Gens with Cobble and Nether modes, owner-based level selection, configurable generation interval, and BLOCK or LOOT output.
-- A generator dashboard, 27-slot take-only storage, and automatic output to compatible containers below the block.
+- Level-based Overworld Stone and Cobblestone generation with configurable weighted ore selection.
+- Level-based Nether Basalt generation with a separate ore table, including Ancient Debris at its configured minimum level.
+- Player-level selection includes online Survival, Creative, and Spectator players. Hardcore worlds are included through their Survival game mode.
+- Ten dedicated Auto Generators: Stone, Coal, Iron, Copper, Gold, Diamond, Emerald, Lapis, Amethyst, and Netherite.
+- Auto Generators use an obsidian base, glass casing, and a visible core matching the generator type.
+- Auto Generator storage, configurable production interval, BLOCK or LOOT output, and automatic output to compatible containers below the block.
+- Configurable chances, minimum levels, weighted drops, player search radius, deepslate variants, and generator access.
 
 ## Dependencies
 - **Fabric:** Fabric Loader and Fabric API.
 - **NeoForge:** NeoForge.
-- **Java:** Java 21 for Minecraft 1.21.1.
+- **Java:** Java 21 for the Minecraft 1.21.1 build target.
 - No additional mods are required.
 
 ## Recipes
-Auto Cobble Nether Gens:
+All regular Auto Generators use the same pattern. Replace `O` with the block matching the generator type.
 
 ```text
-Q Q Q
-N U E
-O O O
+X X X
+X O X
+D D D
 ```
 
-- `Q` — Smooth Stone
-- `N` — Lava Bucket
-- `U` — Blue Ice
-- `E` — Water Bucket
-- `O` — Obsidian
+- `X` — Any full glass block, including stained glass and tinted glass.
+- `O` — Stone, Coal Block, Iron Block, Copper Block, Gold Block, Diamond Block, Emerald Block, Lapis Block, or Amethyst Block, depending on the generator.
+- `D` — Obsidian.
+
+Netherite Auto Generator:
+
+```text
+X X X
+F O F
+D D D
+```
+
+- `X` — Tinted Glass.
+- `F` — 4 Netherite Blocks in each slot (8 total).
+- `O` — 2 Diamond Auto Generators.
+- `D` — Obsidian.
+
+The Netherite recipe is a counted special recipe; it is not supported by the vanilla Crafter block.
 
 ## Supported Mods and Unsupported Mods
-- No third-party mods have been verified for compatibility with this release.
-- No specific third-party mod incompatibility is claimed.
+- Fabric and NeoForge are the intended mod loaders for this project.
+- No third-party mod, pipe, or automation integration has been runtime-verified for this beta.
+- No third-party compatibility or incompatibility is claimed.
 
 ## Version
-- **NexGens:** `0.0.1`
-- **Release:** Yes (stable release).
-- **Beta Version:** None.
-- **Minecraft version:** `1.21.1`.
-- **Loaders:** Fabric and NeoForge.
-- The project maintainer confirmed successful builds for both loaders on the preceding completed generator revision. The cleaned `0.0.1` release source still requires a fresh CI build after this update.
-- Newer Minecraft versions have not been verified and are not claimed as tested.
+- **NexGens:** `0.0.2-BETA`.
+- **Release channel:** Beta.
+- **Configured Minecraft build target:** `1.21.1`.
+- **Configured loaders:** Fabric and NeoForge.
+- **Java:** 21 for Minecraft 1.21.1.
+- **Requested future target range:** `1.21.1` through `26.3`. The 26.3 port and intermediate version-specific targets are not complete or verified in this source snapshot; this release does not claim they are supported yet.
+- Build and runtime support must be verified separately for each Minecraft version and loader before it is advertised as supported.

@@ -1,6 +1,8 @@
 package dev.nexgens.neoforge;
 
 import dev.nexgens.common.AutoGeneratorSettings;
+import dev.nexgens.common.AutoGeneratorType;
+import dev.nexgens.common.GeneratorDrop;
 import dev.nexgens.common.GeneratorDecisionEngine;
 import dev.nexgens.common.GeneratorKind;
 import dev.nexgens.common.GeneratorSettings;
@@ -85,6 +87,11 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
     }
 
     private void generatePending(ServerLevel level, AutoGeneratorSettings config) {
+        AutoGeneratorType generatorType = ((AutoGenBlock) getBlockState().getBlock()).generatorType();
+        if (generatorType.isSpecialized()) {
+            generateSpecializedPending(level, config, generatorType);
+            return;
+        }
         int playerLevel = resolveOwnerLevel(level, config);
         GeneratorSettings fluid = GeneratorHooks.currentSettings();
         GeneratorKind kind = mode == Mode.COBBLE ? GeneratorKind.OVERWORLD : GeneratorKind.NETHER;
@@ -113,6 +120,31 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
             drops = resourceOutput.isEmpty() ? List.of() : List.of(resourceOutput);
         }
 
+        for (ItemStack drop : drops) {
+            if (!drop.isEmpty()) pending.add(drop.copy());
+        }
+        setChanged();
+    }
+
+    /** Generates the fixed resource pool belonging to the placed Auto Generator variant. */
+    private void generateSpecializedPending(ServerLevel level, AutoGeneratorSettings config, AutoGeneratorType type) {
+        GeneratorDrop selected = type.chooseDrop(level.random);
+        if (selected == null) return;
+        ResourceLocation id = ResourceLocation.tryParse(selected.itemId());
+        if (id == null) return;
+        Item item = BuiltInRegistries.ITEM.getOptional(id).orElse(null);
+        if (item == null || item == Items.AIR) return;
+        ItemStack output = new ItemStack(item, selected.count());
+        List<ItemStack> drops = List.of(output);
+
+        if (config.outputMode() == AutoGeneratorSettings.OutputMode.LOOT) {
+            Block block = BuiltInRegistries.BLOCK.getOptional(id).orElse(null);
+            if (block != null && block.asItem() == item) {
+                ItemStack tool = createFortuneTool(level, config.fortuneLevel());
+                ServerPlayer owner = ownerId == null ? null : level.getServer().getPlayerList().getPlayer(ownerId);
+                drops = Block.getDrops(block.defaultBlockState(), level, worldPosition, null, owner, tool);
+            }
+        }
         for (ItemStack drop : drops) {
             if (!drop.isEmpty()) pending.add(drop.copy());
         }
@@ -362,8 +394,11 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
     public UUID ownerId() { return ownerId; }
     public String ownerName() { return ownerName; }
     public Mode mode() { return mode; }
+    public AutoGeneratorType generatorType() {
+        return getBlockState().getBlock() instanceof AutoGenBlock block ? block.generatorType() : AutoGeneratorType.LEGACY;
+    }
     public void toggleMode() {
-        if (!canMutateInventory()) return;
+        if (!canMutateInventory() || generatorType().isSpecialized()) return;
         mode = mode == Mode.COBBLE ? Mode.NETHER : Mode.COBBLE;
         tickCounter = 0;
         setChanged();
@@ -388,7 +423,7 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
     public void openDashboard(Player player) {
         player.openMenu(new SimpleMenuProvider((id, inventory, viewer) ->
                 new DashboardMenu(id, inventory, new DashboardContainer(this, viewer)),
-                Component.literal("Auto Generator")));
+                Component.literal(generatorType().displayName())));
     }
 
     public void openStorage(Player player) {
@@ -437,17 +472,28 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
                         "Automated resource production", "A portable resource generator", "Choose an action below");
                 case 20 -> named(Items.PLAYER_HEAD, "Owner: " + generator.ownerName, ChatFormatting.GOLD,
                         "The player who placed this generator");
-                case 22 -> named(Items.EXPERIENCE_BOTTLE, "Owner level: " + generator.ownerLevelForDisplay(), ChatFormatting.GREEN,
-                        "Owner level drives ore chance; XP is never consumed");
-                case 24 -> named(Items.BLAZE_POWDER,
-                        String.format(java.util.Locale.ROOT, "Ore chance: %.1f%%", generator.chanceForDisplay()),
-                        ChatFormatting.LIGHT_PURPLE, "Based on the owner's XP level; XP is never consumed");
+                case 22 -> named(generator.generatorType().isSpecialized() ? Items.CHEST : Items.EXPERIENCE_BOTTLE,
+                        generator.generatorType().isSpecialized() ? "Generator: " + generator.generatorType().displayName()
+                                : "Owner level: " + generator.ownerLevelForDisplay(), ChatFormatting.GREEN,
+                        generator.generatorType().isSpecialized() ? "This generator produces its own resource pool"
+                                : "Owner level drives ore chance; XP is never consumed");
+                case 24 -> generator.generatorType().isSpecialized()
+                        ? named(Items.HOPPER, "Output: " + generator.generatorType().displayName(), ChatFormatting.LIGHT_PURPLE,
+                                "Resource output is selected automatically")
+                        : named(Items.BLAZE_POWDER,
+                                String.format(java.util.Locale.ROOT, "Ore chance: %.1f%%", generator.chanceForDisplay()),
+                                ChatFormatting.LIGHT_PURPLE, "Based on the owner's XP level; XP is never consumed");
                 case 26 -> named(Items.CLOCK, "Interval: " + generator.intervalTicks() + " ticks", ChatFormatting.YELLOW,
                         "One generation attempt every " + generator.intervalTicks() + " ticks");
                 case 31 -> statusIcon(generator.status());
-                case 47 -> named(generator.mode == Mode.COBBLE ? Items.STONE_PICKAXE : Items.SOUL_LANTERN,
-                        "Switch mode: " + (generator.mode == Mode.COBBLE ? "Cobble" : "Nether"),
-                        ChatFormatting.AQUA, "Click to change the generator mode");
+                case 47 -> generator.generatorType().isSpecialized()
+                        ? named(BuiltInRegistries.BLOCK.getOptional(ResourceLocation.tryParse(generator.generatorType().coreBlockId()))
+                                        .map(Block::asItem).orElse(Items.STONE),
+                                generator.generatorType().displayName(), ChatFormatting.AQUA,
+                                "Fixed generator type", "Output is stored below")
+                        : named(generator.mode == Mode.COBBLE ? Items.STONE_PICKAXE : Items.SOUL_LANTERN,
+                                "Switch mode: " + (generator.mode == Mode.COBBLE ? "Cobble" : "Nether"),
+                                ChatFormatting.AQUA, "Click to change the generator mode");
                 case 49 -> named(Items.BARREL, "Open generator storage", ChatFormatting.GREEN,
                         "View and collect generated resources", "Items cannot be inserted into this storage");
                 case 51 -> named(Items.BARRIER, "Close", ChatFormatting.RED,
@@ -488,8 +534,10 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
         @Override public ItemStack removeItemNoUpdate(int slot) { return ItemStack.EMPTY; }
         private void click(int slot) {
             if (amountlessInvalid() || !generator.canAccess(viewer)) return;
-            if (slot == 47) { generator.toggleMode(); generator.openDashboard(viewer); }
-            else if (slot == 49) generator.openStorage(viewer);
+            if (slot == 47 && !generator.generatorType().isSpecialized()) {
+                generator.toggleMode();
+                generator.openDashboard(viewer);
+            } else if (slot == 49) generator.openStorage(viewer);
             else if (slot == 51) viewer.closeContainer();
         }
         private boolean amountlessInvalid() { return generator.isRemoved() || viewer.level() != generator.level; }

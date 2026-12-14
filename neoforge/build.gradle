@@ -30,8 +30,14 @@ neoForge {
     }
 }
 
+repositories {
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+}
+
 dependencies {
     implementation project(':common')
+    compileOnly 'org.spongepowered:mixin:0.8.7'
+    annotationProcessor 'org.spongepowered:mixin:0.8.7:processor'
 }
 
 processResources {
@@ -47,9 +53,13 @@ processResources {
 jar {
     from project(':common').sourceSets.main.output
     manifest { attributes('Implementation-Title': 'NexGens NeoForge') }
+    dependsOn tasks.named('compileJava')
+    from("$buildDir/generated/mixin")
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 21
+    options.compilerArgs += ["-AoutRefMapFile=${buildDir}/generated/mixin/nexgens-neoforge.refmap.json"]
+    doFirst { file("${buildDir}/generated/mixin").mkdirs() }
 }

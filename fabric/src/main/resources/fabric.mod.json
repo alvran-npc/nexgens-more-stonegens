@@ -12,6 +12,9 @@
   "entrypoints": {
     "main": [
       "dev.nexgens.fabric.NexGensFabric"
+    ],
+    "client": [
+      "dev.nexgens.fabric.client.NexGensFabricClient"
     ]
   },
   "mixins": [
@@ -20,7 +23,7 @@
   "depends": {
     "fabricloader": ">=0.16.0",
     "fabric-api": "*",
-    "minecraft": ">=1.21.1",
+    "minecraft": "=1.21.1",
     "java": ">=21"
   }
 }

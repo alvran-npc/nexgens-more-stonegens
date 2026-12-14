@@ -1,16 +1,16 @@
 package dev.nexgens.neoforge;
 
+import dev.nexgens.common.AutoGeneratorType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -20,23 +20,26 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
-
 import com.mojang.serialization.MapCodec;
 import java.util.List;
 
-/** Indestructible-by-piston portable generator with a server-owned inventory. */
+/** Fixed-purpose Auto Generator block. The visual core is determined by its generator type. */
 public final class AutoGenBlock extends BaseEntityBlock {
-    public AutoGenBlock(BlockBehaviour.Properties properties) {
+    private final AutoGeneratorType generatorType;
+
+    public AutoGenBlock(BlockBehaviour.Properties properties, AutoGeneratorType generatorType) {
         super(properties);
+        this.generatorType = generatorType;
     }
+
+    public AutoGeneratorType generatorType() { return generatorType; }
 
     @Override
     protected MapCodec<? extends BaseEntityBlock> codec() {
-        return simpleCodec(AutoGenBlock::new);
+        return MapCodec.unit(this);
     }
 
     @Override
@@ -53,8 +56,7 @@ public final class AutoGenBlock extends BaseEntityBlock {
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(
             Level level, BlockState state, BlockEntityType<T> type
     ) {
-        if (level.isClientSide) return null;
-        if (type != NexGensNeoForge.AUTO_BE_TYPE.get()) return null;
+        if (level.isClientSide || type != NexGensNeoForge.AUTO_BE_TYPE.get()) return null;
         @SuppressWarnings("unchecked")
         BlockEntityTicker<T> ticker = (BlockEntityTicker<T>) (BlockEntityTicker<AutoGenBlockEntity>) AutoGenBlockEntity::serverTick;
         return ticker;
@@ -96,8 +98,6 @@ public final class AutoGenBlock extends BaseEntityBlock {
         }
     }
 
-
-
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !level.isClientSide
@@ -109,7 +109,7 @@ public final class AutoGenBlock extends BaseEntityBlock {
 
     @Override
     protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        ItemStack drop = new ItemStack(NexGensNeoForge.AUTO_ITEM.get());
+        ItemStack drop = new ItemStack(NexGensNeoForge.itemFor(this));
         BlockEntity entity = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         if (entity instanceof AutoGenBlockEntity generator) {
             CompoundTag tag = new CompoundTag();
