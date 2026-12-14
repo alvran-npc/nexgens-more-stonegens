@@ -1,0 +1,59 @@
+# NexGens
+
+## Mod Explanation
+NexGens is a generator mod for Skyblock, OneBlock, and similar Minecraft worlds. It improves natural Stone and Basalt generation and adds dedicated automated resource generators built around an obsidian base, a glass casing, and a visible resource core.
+
+## Features
+- Level-based Overworld Stone and Cobblestone generation with configurable weighted ore selection.
+- Level-based Nether Basalt generation with a separate ore table, including Ancient Debris at its configured minimum level.
+- Player-level selection includes online Survival, Creative, and Spectator players. Hardcore worlds are included through their Survival game mode.
+- Ten dedicated Auto Generators: Stone, Coal, Iron, Copper, Gold, Diamond, Emerald, Lapis, Amethyst, and Netherite.
+- Auto Generators use an obsidian base, glass casing, and a visible core matching the generator type.
+- Auto Generator storage, configurable production interval, BLOCK or LOOT output, and automatic output to compatible containers below the block.
+- Configurable chances, minimum levels, weighted drops, player search radius, deepslate variants, and generator access.
+
+## Dependencies
+- **Minecraft:** 1.21.1 only.
+- **Mod loader:** NeoForge 21.1.x (build configured with NeoForge 21.1.80).
+- **Java:** Java 21.
+- No additional mods are required.
+
+## Recipes
+All regular Auto Generators use the same pattern. Replace `O` with the block matching the generator type.
+
+```text
+X X X
+X O X
+D D D
+```
+
+- `X` — Any full glass block, including stained glass and tinted glass.
+- `O` — Stone, Coal Block, Iron Block, Copper Block, Gold Block, Diamond Block, Emerald Block, Lapis Block, or Amethyst Block, depending on the generator.
+- `D` — Obsidian.
+
+Netherite Auto Generator:
+
+```text
+X X X
+F O F
+D D D
+```
+
+- `X` — Tinted Glass.
+- `F` — 4 Netherite Blocks in each slot (8 total).
+- `O` — 2 Diamond Auto Generators.
+- `D` — Obsidian.
+
+The Netherite recipe is a counted special recipe; it is not supported by the vanilla Crafter block.
+
+## Supported Mods and Unsupported Mods
+- **Supported:** NeoForge for Minecraft 1.21.1.
+- **Unsupported:** Fabric and Minecraft versions other than 1.21.1.
+- No third-party mod, pipe, or automation integration has been runtime-verified for this beta.
+
+## Version
+- **NexGens:** `0.0.2-BETA`.
+- **Release channel:** Beta.
+- **Minecraft:** `1.21.1` only.
+- **Mod loader:** NeoForge only (`21.1.80` build target).
+- **Java:** 21.
