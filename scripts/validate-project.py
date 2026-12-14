@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import stat
 import sys
 import zipfile
 from collections import defaultdict
@@ -102,6 +103,11 @@ check("mod version is 0.0.2-BETA", "mod_version=0.0.2-BETA" in props)
 check("default local profile is 1.21.1", "mc_profile=mc1_21_1" in props)
 check("one main branch is documented", "main (single source branch)" in read_text(ROOT / "SOURCE_TARGET.txt"))
 check("Gradle includes common and NeoForge only", "include 'common', 'neoforge'" in settings and "fabric" not in settings.lower())
+workflow_for_wrapper = read_text(ROOT / ".github/workflows/build-all-versions.yml")
+check("CI repairs Gradle wrapper executable permission after checkout", workflow_for_wrapper.count("run: chmod +x gradlew") >= 2)
+check("CI invokes Gradle wrapper through bash to avoid ZIP/Git mode loss", "run: bash ./gradlew --no-daemon" in workflow_for_wrapper)
+wrapper_path = ROOT / "gradlew"
+check("Gradle wrapper is stored with Unix executable permission", wrapper_path.is_file() and bool(wrapper_path.stat().st_mode & stat.S_IXUSR))
 check("no Fabric module exists", not (ROOT / "fabric").exists())
 stale_main_sources = [
     "AutoGenBlock.java", "AutoGenBlockEntity.java", "AutoGenBlockEntityTypeFactory.java", "AutoGenBlockItem.java",

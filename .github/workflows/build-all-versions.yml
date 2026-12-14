@@ -17,6 +17,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Ensure Gradle wrapper is executable
+        run: chmod +x gradlew
       - name: Validate source overlays, recipes, and package scripts
         run: sh scripts/verify-source.sh
 
@@ -57,8 +59,10 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+      - name: Ensure Gradle wrapper is executable
+        run: chmod +x gradlew
       - name: Build common tests and NeoForge JAR
-        run: ./gradlew --no-daemon -Pmc_profile=${{ matrix.profile }} :common:test :neoforge:build
+        run: bash ./gradlew --no-daemon -Pmc_profile=${{ matrix.profile }} :common:test :neoforge:build
       - name: Verify version-specific JAR contents
         run: sh scripts/verify-artifacts.sh ${{ matrix.profile }}
       - name: Upload version-specific JAR

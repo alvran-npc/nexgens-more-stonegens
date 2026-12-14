@@ -23,3 +23,8 @@ Minecraft-1.21.11/NexGens-0.0.2-BETA-MC1.21.11-NeoForge.jar
 
 - `scripts/verify-release-package.sh` checks that the final ZIP has exactly eleven version folders and one correctly named JAR in each.
 - Do not treat a source-validation pass or a packaging simulation with placeholder files as proof that a real NeoForge JAR compiled. Only a successful version-specific CI build verifies that profile.
+
+
+## Gradle Wrapper Permissions
+
+GitHub Actions repairs the wrapper permission after checkout (`chmod +x gradlew`) and invokes it through `bash ./gradlew`. This avoids exit code 126 when a source ZIP is uploaded through a workflow that does not preserve Git's executable-file mode. Keep the `gradlew` file executable in the repository as well.
