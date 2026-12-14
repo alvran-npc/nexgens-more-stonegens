@@ -28,6 +28,8 @@ def staleMainJavaFiles = [
     'dev/nexgens/neoforge/NexGensRegistrations.java',
     'dev/nexgens/neoforge/client/NexGensNeoForgeClient.java',
     'dev/nexgens/neoforge/mixin/CrafterBlockMixin.java',
+    'dev/nexgens/neoforge/mixin/CraftingResultSlotMixin.java',
+    'dev/nexgens/neoforge/mixin/NetheriteCraftingMenuMixin.java',
     'dev/nexgens/neoforge/recipe/NetheriteAutoGeneratorRecipe.java'
 ]
 tasks.register('cleanStaleMainCompatibilityFiles') {

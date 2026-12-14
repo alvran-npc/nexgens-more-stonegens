@@ -1,6 +1,7 @@
 package dev.nexgens.neoforge.mixin;
 
-import dev.nexgens.neoforge.recipe.NetheriteAutoGeneratorRecipe;
+import dev.nexgens.neoforge.NexGensNeoForge;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -13,17 +14,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Optional;
 
-/** Prevents the count-sensitive Netherite recipe from being used by vanilla's one-item-per-slot Crafter. */
+/** Prevents the vanilla Crafter from bypassing the counted Netherite recipe requirements. */
 @Mixin(value = CrafterBlock.class, remap = false)
 public abstract class CrafterBlockMixin {
     @Inject(method = "getPotentialResults", at = @At("RETURN"), cancellable = true, remap = false)
-    private static void nexgens$excludeCountedRecipeFromCrafter(
+    private static void nexgens$excludeCountedNetheriteRecipe(
             Level level,
             CraftingInput input,
             CallbackInfoReturnable<Optional<RecipeHolder<CraftingRecipe>>> cir) {
         Optional<RecipeHolder<CraftingRecipe>> result = cir.getReturnValue();
-        if (result.isPresent() && result.orElseThrow().value() instanceof NetheriteAutoGeneratorRecipe) {
-            cir.setReturnValue(Optional.empty());
-        }
+        if (result.isEmpty()) return;
+        ItemStack output = result.orElseThrow().value().assemble(input, level.registryAccess());
+        if (output.is(NexGensNeoForge.NETHERITE_ITEM.get())) cir.setReturnValue(Optional.empty());
     }
 }

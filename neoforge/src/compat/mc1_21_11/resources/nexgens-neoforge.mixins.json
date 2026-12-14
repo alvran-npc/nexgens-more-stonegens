@@ -4,7 +4,7 @@
   "package": "dev.nexgens.neoforge.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "CraftingResultSlotMixin",
+    "NetheriteCraftingMenuMixin",
     "CrafterBlockMixin"
   ],
   "injectors": {

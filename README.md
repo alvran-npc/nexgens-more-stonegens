@@ -29,7 +29,7 @@ DDD
 - `O` = Diamond Auto Generator (2 in the center slot)
 - `D` = Obsidian (1 per slot; 3 total)
 
-This is a counted custom recipe. Place the required stack sizes manually in the crafting grid; the recipe book must not auto-place the incomplete one-per-slot version. Auto Cobble Nether Gens retains its separate recipe.
+This uses the normal vanilla Crafting Table Shaped Crafting recipe. Put the required stack sizes manually into the two F slots and the center O slot; the result stays hidden until every required count is present. The vanilla Crafter cannot craft this recipe. Auto Cobble Nether Gens retains its separate recipe.
 
 ## 5. Supported Mods and Unsupported Mods
 - Supported loader: NeoForge only.

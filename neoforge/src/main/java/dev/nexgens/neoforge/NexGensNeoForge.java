@@ -11,11 +11,10 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.RecipeSerializer;
-import dev.nexgens.neoforge.recipe.NetheriteAutoGeneratorRecipe;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.Container;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
@@ -24,6 +23,7 @@ import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -42,11 +42,6 @@ public final class NexGensNeoForge {
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID);
     public static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
-    public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
-            DeferredRegister.create(Registries.RECIPE_SERIALIZER, MOD_ID);
-    public static final Supplier<RecipeSerializer<NetheriteAutoGeneratorRecipe>> NETHERITE_RECIPE_SERIALIZER =
-            RECIPE_SERIALIZERS.register("netherite_auto_generator", () -> NetheriteAutoGeneratorRecipe.SERIALIZER);
-
     private static Supplier<AutoGenBlock> registerBlock(AutoGeneratorType type) {
         return NexGensRegistrations.registerBlock(type);
     }
@@ -100,9 +95,9 @@ public final class NexGensNeoForge {
         ITEMS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
         TABS.register(modEventBus);
-        RECIPE_SERIALIZERS.register(modEventBus);
         modEventBus.addListener(this::registerCapabilities);
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(this::onItemCrafted);
         NeoForge.EVENT_BUS.addListener(this::onFluidPlace);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(this::onBreakBlock);
@@ -125,7 +120,68 @@ public final class NexGensNeoForge {
         };
     }
 
-    private void onServerStarted(ServerStartedEvent event) { reloadAll(); }
+    private void onServerStarted(ServerStartedEvent event) {
+        reloadAll();
+        boolean recipeLoaded = event.getServer().getRecipeManager()
+                .getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING)
+                .stream()
+                .anyMatch(holder -> {
+                    net.minecraft.world.item.crafting.CraftingRecipe recipe = holder.value();
+                    net.minecraft.world.item.crafting.CraftingInput sample = createNetheriteRecipeTestInput();
+                    return recipe.matches(sample, event.getServer().overworld())
+                            && recipe.assemble(sample, event.getServer().registryAccess()).is(NETHERITE_ITEM.get());
+                });
+        if (recipeLoaded) {
+            LOGGER.info("Netherite Auto Generator recipe loaded as a vanilla Crafting Table recipe.");
+        } else {
+            LOGGER.severe("Netherite Auto Generator Crafting Table recipe is missing or failed its test input. Check data/nexgens/recipe/netherite_auto_generator.json.");
+        }
+    }
+
+    private static net.minecraft.world.item.crafting.CraftingInput createNetheriteRecipeTestInput() {
+        return net.minecraft.world.item.crafting.CraftingInput.of(3, 3, List.of(
+                new ItemStack(Items.TINTED_GLASS),
+                new ItemStack(Items.TINTED_GLASS),
+                new ItemStack(Items.TINTED_GLASS),
+                new ItemStack(Items.NETHERITE_BLOCK, 4),
+                new ItemStack(DIAMOND_ITEM.get(), 2),
+                new ItemStack(Items.NETHERITE_BLOCK, 4),
+                new ItemStack(Items.OBSIDIAN),
+                new ItemStack(Items.OBSIDIAN),
+                new ItemStack(Items.OBSIDIAN)
+        ));
+    }
+
+    /** Verifies the extra stack counts in a normal 3x3 Crafting Table matrix. */
+    public static boolean hasNetheriteCraftingCounts(Container matrix) {
+        return matrix != null && matrix.getContainerSize() == 9
+                && matrix.getItem(0).is(Items.TINTED_GLASS)
+                && matrix.getItem(1).is(Items.TINTED_GLASS)
+                && matrix.getItem(2).is(Items.TINTED_GLASS)
+                && isAtLeast(matrix.getItem(3), Items.NETHERITE_BLOCK, 4)
+                && isAtLeast(matrix.getItem(4), DIAMOND_ITEM.get(), 2)
+                && isAtLeast(matrix.getItem(5), Items.NETHERITE_BLOCK, 4)
+                && matrix.getItem(6).is(Items.OBSIDIAN)
+                && matrix.getItem(7).is(Items.OBSIDIAN)
+                && matrix.getItem(8).is(Items.OBSIDIAN);
+    }
+
+    private static boolean isAtLeast(ItemStack stack, Item item, int count) {
+        return stack.is(item) && stack.getCount() >= count;
+    }
+
+    /** NeoForge fires this while the crafting matrix still contains the full input stacks. */
+    private void onItemCrafted(PlayerEvent.ItemCraftedEvent event) {
+        if (!event.getCrafting().is(NETHERITE_ITEM.get())) return;
+        Container matrix = event.getInventory();
+        if (!hasNetheriteCraftingCounts(matrix)) {
+            LOGGER.severe("A Netherite Auto Generator was crafted without the required counted ingredients; extra ingredients were not consumed.");
+            return;
+        }
+        matrix.removeItem(3, 3); // vanilla consumes the fourth Netherite Block after this event
+        matrix.removeItem(5, 3);
+        matrix.removeItem(4, 1); // vanilla consumes the second Diamond Auto Generator after this event
+    }
 
     private void registerCapabilities(RegisterCapabilitiesEvent event) {
         NexGensItemCapabilities.register(event, AUTO_BE_TYPE.get());

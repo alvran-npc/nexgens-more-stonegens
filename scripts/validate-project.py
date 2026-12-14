@@ -60,7 +60,7 @@ REQUIRED_ADAPTERS = {
     "NexGensItemCapabilities.java",
     "client/NexGensNeoForgeClient.java",
     "mixin/CrafterBlockMixin.java",
-    "recipe/NetheriteAutoGeneratorRecipe.java",
+    "mixin/NetheriteCraftingMenuMixin.java",
 }
 EXPECTED_GENERATORS = {
     "stone": ("stone_auto_generator", "minecraft:stone", 20, {
@@ -128,7 +128,7 @@ for name, (mc, neo, band) in EXPECTED.items():
     mixin_file = ROOT / "neoforge/src/compat" / band / "resources/nexgens-neoforge.mixins.json"
     mixin_data = load_json(mixin_file)
     if mixin_data:
-        check("CraftingResultSlotMixin" in mixin_data.get("mixins", []), f"{name} registers counted crafting-table mixin")
+        check("NetheriteCraftingMenuMixin" in mixin_data.get("mixins", []), f"{name} registers Crafting Table output-count validation")
         check("CrafterBlockMixin" in mixin_data.get("mixins", []), f"{name} registers Crafter exploit protection")
         is_modern_render = mc == "1.21.11"
         check(("ItemBlockRenderTypesAccessor" in mixin_data.get("client", [])) == is_modern_render,
@@ -160,6 +160,7 @@ for name, (_, _, band) in EXPECTED.items():
 # Version-specific API boundaries and the two reported build failures.
 core_text = read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockEntityCore.java")
 main_mod = read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java")
+mods_toml = read_text(ROOT / "neoforge/src/main/resources/META-INF/neoforge.mods.toml")
 cap_1211 = read_text(ROOT / "neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/NexGensItemCapabilities.java")
 cap_12111 = read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensItemCapabilities.java")
 check("1.21.1 compatibility block entity provides its legacy extraction handler", "extractionHandler()" in read_text(ROOT / "neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/AutoGenBlockEntity.java") and "new InvWrapper(this)" in read_text(ROOT / "neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/AutoGenBlockEntity.java"))
@@ -236,38 +237,83 @@ for gen in EXPECTED_GENERATORS:
         check(block_model.get("textures", {}).get("glass") == glass, f"{gen} model uses correct glass texture")
         check(len(block_model.get("elements", [])) >= 12, f"{gen} model has multi-part 3D casing")
 
-# Count-sensitive Netherite crafting recipe: matching, display/placement and reliable consumption.
-recipe_1211_java = read_text(ROOT / "neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/recipe/NetheriteAutoGeneratorRecipe.java")
-recipe_12111_java = read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/recipe/NetheriteAutoGeneratorRecipe.java")
-result_slot_mixin = read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/mixin/CraftingResultSlotMixin.java")
+# Netherite recipe must be a normal vanilla Shaped Crafting recipe used in a Crafting Table.
+recipe_1211_json = load_json(ROOT / "neoforge/src/compat/mc1_21_1/resources/data/nexgens/recipe/netherite_auto_generator.json")
+recipe_12111_json = load_json(ROOT / "neoforge/src/compat/mc1_21_11/resources/data/nexgens/recipe/netherite_auto_generator.json")
+for label, data, ingredient_type, result_key in (
+    ("1.21.1", recipe_1211_json, dict, "item"),
+    ("1.21.11", recipe_12111_json, str, "id"),
+):
+    check(bool(data) and data.get("type") == "minecraft:crafting_shaped",
+          f"Netherite {label} recipe uses vanilla minecraft:crafting_shaped for Crafting Table")
+    check(bool(data) and data.get("pattern") == ["XXX", "FOF", "DDD"],
+          f"Netherite {label} recipe keeps the requested XXX/FOF/DDD pattern")
+    key = data.get("key", {}) if data else {}
+    check(bool(data) and set(key) == {"X", "F", "O", "D"},
+          f"Netherite {label} recipe defines exactly X, F, O and D ingredients")
+    check(bool(data) and all(isinstance(value, ingredient_type) for value in key.values()),
+          f"Netherite {label} recipe uses the correct ingredient JSON schema")
+    expected_items = {
+        "X": "minecraft:tinted_glass",
+        "F": "minecraft:netherite_block",
+        "O": "nexgens:diamond_auto_generator",
+        "D": "minecraft:obsidian",
+    }
+    actual_items = {symbol: (value.get("item") if isinstance(value, dict) else value)
+                    for symbol, value in key.items()}
+    check(actual_items == expected_items,
+          f"Netherite {label} recipe ingredients match tinted glass/netherite block/diamond generator/obsidian")
+    result = data.get("result", {}) if data else {}
+    check(bool(data) and result.get(result_key) == "nexgens:netherite_auto_generator" and result.get("count", 1) == 1,
+          f"Netherite {label} recipe outputs one Netherite Auto Generator")
+
+main_mod = read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java")
 mods_toml = read_text(ROOT / "neoforge/src/main/resources/META-INF/neoforge.mods.toml")
-for label, source in (("1.21.1", recipe_1211_java), ("1.21.11", recipe_12111_java)):
-    check("input.width() != 3 || input.height() != 3 || input.size() != 9" in source,
-          f"Netherite recipe {label} requires a full 3x3 crafting grid")
-    check("Items.TINTED_GLASS" in source and "Items.NETHERITE_BLOCK, 4" in source
-          and "NETHERITE_ITEM" in source and "Items.OBSIDIAN, 1" in source,
-          f"Netherite recipe {label} validates the intended ingredients and stack counts")
-    check("DIAMOND_ITEM.get(), 2" in source,
-          f"Netherite recipe {label} requires two Diamond Auto Generators in the center slot")
-    check("NetheriteAutoGeneratorRecipe::new" in source and "SERIALIZER" in source,
-          f"Netherite recipe {label} exposes its compatible serializer")
-check("NonNullList<Ingredient> getIngredients()" in recipe_1211_java
-      and recipe_1211_java.count("Ingredient.of(") >= 4,
-      "1.21.1 counted recipe declares non-empty ingredients and is not filtered as incomplete")
-check("PlacementInfo.NOT_PLACEABLE" in recipe_12111_java and "isSpecial()" in recipe_12111_java,
-      "1.21.11 counted recipe is explicitly manual-place only because stack counts cannot be represented by recipe placement")
-check("craftSlots.removeItem(slot, amount)" in result_slot_mixin
-      and "stack.shrink" not in result_slot_mixin,
-      "Netherite recipe consumes extra quantities through the crafting container API")
-check('@Mixin(value = ResultSlot.class, remap = false)' in result_slot_mixin
-      and '@Shadow(remap = false)' in result_slot_mixin
-      and '@Inject(method = "onTake", at = @At("TAIL"), remap = false)' in result_slot_mixin,
-      "counted crafting result mixin targets Mojang-mapped NeoForge names without legacy SRG remapping")
-for band in BANDS:
+check("hasNetheriteCraftingCounts(Container matrix)" in main_mod,
+      "shared code validates required Netherite crafting stack counts")
+for fragment in (
+    "isAtLeast(matrix.getItem(3), Items.NETHERITE_BLOCK, 4)",
+    "isAtLeast(matrix.getItem(4), DIAMOND_ITEM.get(), 2)",
+    "isAtLeast(matrix.getItem(5), Items.NETHERITE_BLOCK, 4)",
+):
+    check(fragment in main_mod, f"shared Netherite count guard includes {fragment}")
+check("PlayerEvent.ItemCraftedEvent" in main_mod
+      and "matrix.removeItem(3, 3)" in main_mod
+      and "matrix.removeItem(5, 3)" in main_mod
+      and "matrix.removeItem(4, 1)" in main_mod,
+      "craft event consumes extra 3 Netherite Blocks per F slot and one extra Diamond Generator")
+
+for band, level_type in (("mc1_21_1", "Level"), ("mc1_21_11", "ServerLevel")):
+    menu_mixin = read_text(ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/mixin/NetheriteCraftingMenuMixin.java")
+    check("@Mixin(value = CraftingMenu.class, remap = false)" in menu_mixin
+          and '@Inject(method = "slotChangedCraftingGrid", at = @At("TAIL"), remap = false)' in menu_mixin,
+          f"{band} CraftingMenu mixin uses the vanilla crafting-grid update hook")
+    check(f"{level_type} level" in menu_mixin and "hasNetheriteCraftingCounts(craftSlots)" in menu_mixin
+          and "resultSlots.setItem(0, ItemStack.EMPTY)" in menu_mixin,
+          f"{band} CraftingMenu mixin hides the result until the required quantities are present")
     crafter_mixin = read_text(ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/mixin/CrafterBlockMixin.java")
     check('@Mixin(value = CrafterBlock.class, remap = false)' in crafter_mixin
-          and '@Inject(method = "getPotentialResults", at = @At("RETURN"), cancellable = true, remap = false)' in crafter_mixin,
-          f"{band} Crafter protection targets Mojang-mapped NeoForge names without legacy SRG remapping")
+          and '@Inject(method = "getPotentialResults", at = @At("RETURN"), cancellable = true, remap = false)' in crafter_mixin
+          and "NETHERITE_ITEM" in crafter_mixin,
+          f"{band} vanilla Crafter is prevented from using the counted Netherite recipe")
+    mixin_data = load_json(ROOT / f"neoforge/src/compat/{band}/resources/nexgens-neoforge.mixins.json")
+    check(bool(mixin_data) and "NetheriteCraftingMenuMixin" in mixin_data.get("mixins", [])
+          and "CrafterBlockMixin" in mixin_data.get("mixins", []),
+          f"{band} Mixin config registers Crafting Table validation and Crafter protection")
+
+for band in BANDS:
+    check(not (ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/recipe/NetheriteAutoGeneratorRecipe.java").exists(),
+          f"{band} no longer contains the obsolete special Netherite recipe class")
+check("NetheriteAutoGeneratorRecipe" not in main_mod and "RECIPE_SERIALIZERS" not in main_mod,
+      "Netherite recipe no longer depends on a custom serializer registry")
+check("Netherite Auto Generator now uses the vanilla `minecraft:crafting_shaped` serializer" in read_text(ROOT / "CHANGELOG.md"),
+      "CHANGELOG records the normal Crafting Table Netherite recipe")
+readme = read_text(ROOT / "README.md")
+check("XXX\nFOF\nDDD" in readme and "4 in each" in readme and "2 in the center slot" in readme,
+      "README documents the exact Netherite recipe layout and quantities")
+check("normal vanilla Crafting Table" in readme and "result stays hidden until every required count is present" in readme,
+      "README explains the Crafting Table recipe and count-gated output")
+
 check('versionRange="${neoforge_version_range}"' in mods_toml
       and 'versionRange="${minecraft_version_range}"' in mods_toml,
       "NeoForge mod metadata follows the selected profile, including Minecraft 1.21.11")

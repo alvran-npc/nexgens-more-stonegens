@@ -1,4 +1,19 @@
 {
-  "type": "nexgens:netherite_auto_generator",
-  "category": "misc"
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "XXX",
+    "FOF",
+    "DDD"
+  ],
+  "key": {
+    "X": "minecraft:tinted_glass",
+    "F": "minecraft:netherite_block",
+    "O": "nexgens:diamond_auto_generator",
+    "D": "minecraft:obsidian"
+  },
+  "result": {
+    "id": "nexgens:netherite_auto_generator",
+    "count": 1
+  }
 }

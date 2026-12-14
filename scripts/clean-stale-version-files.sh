@@ -17,6 +17,8 @@ for relative in \
     NexGensRegistrations.java \
     client/NexGensNeoForgeClient.java \
     mixin/CrafterBlockMixin.java \
+    mixin/CraftingResultSlotMixin.java \
+    mixin/NetheriteCraftingMenuMixin.java \
     recipe/NetheriteAutoGeneratorRecipe.java
 do
     target="$MAIN_JAVA/$relative"

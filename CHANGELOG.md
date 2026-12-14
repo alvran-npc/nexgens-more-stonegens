@@ -1,3 +1,20 @@
+
+## 0.0.2-BETA — Netherite Crafting Table Recipe Correction
+
+### Mod Changes
+- Replaced the Netherite Auto Generator special recipe with a standard vanilla `minecraft:crafting_shaped` recipe for the normal Crafting Table.
+- Kept the exact `XXX / FOF / DDD` layout and required stack counts: 4 Netherite Blocks in each F slot, 2 Diamond Auto Generators in O, 3 Tinted Glass, and 3 Obsidian.
+- The Crafting Table result is hidden until all required stack counts are present.
+- Additional Netherite Blocks and the extra Diamond Auto Generator are consumed when the recipe is crafted.
+- The vanilla Crafter cannot use this counted recipe.
+
+### Minecraft Version Updates
+- Minecraft 1.21.1 NeoForge
+- Minecraft 1.21.11 NeoForge
+
+### New Recipes
+- Netherite Auto Generator now uses the vanilla `minecraft:crafting_shaped` serializer and is crafted in the normal Crafting Table.
+
 # Changelog
 
 ## 0.0.2-BETA
