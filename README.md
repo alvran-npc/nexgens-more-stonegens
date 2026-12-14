@@ -16,7 +16,20 @@ NexGens adds automated resource generators for survival, Skyblock, and OneBlock 
 - Java 21.
 
 ## 4. Recipes
-Each dedicated generator has its own crafting recipe. The Netherite Auto Generator uses a counted custom recipe and requires Tinted Glass, Netherite Blocks, Diamond Auto Generators, and Obsidian. Auto Cobble Nether Gens retains its separate recipe.
+Each dedicated generator has its own crafting recipe.
+
+**Netherite Auto Generator (3×3 Crafting Table)**
+```text
+XXX
+FOF
+DDD
+```
+- `X` = Tinted Glass (1 per slot)
+- `F` = Netherite Block (4 in each of the two `F` slots; 8 total)
+- `O` = Diamond Auto Generator (2 in the center slot)
+- `D` = Obsidian (1 per slot; 3 total)
+
+This is a counted custom recipe. Place the required stack sizes manually in the crafting grid; the recipe book must not auto-place the incomplete one-per-slot version. Auto Cobble Nether Gens retains its separate recipe.
 
 ## 5. Supported Mods and Unsupported Mods
 - Supported loader: NeoForge only.

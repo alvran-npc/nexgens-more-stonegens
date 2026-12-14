@@ -236,6 +236,45 @@ for gen in EXPECTED_GENERATORS:
         check(block_model.get("textures", {}).get("glass") == glass, f"{gen} model uses correct glass texture")
         check(len(block_model.get("elements", [])) >= 12, f"{gen} model has multi-part 3D casing")
 
+# Count-sensitive Netherite crafting recipe: matching, display/placement and reliable consumption.
+recipe_1211_java = read_text(ROOT / "neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/recipe/NetheriteAutoGeneratorRecipe.java")
+recipe_12111_java = read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/recipe/NetheriteAutoGeneratorRecipe.java")
+result_slot_mixin = read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/mixin/CraftingResultSlotMixin.java")
+mods_toml = read_text(ROOT / "neoforge/src/main/resources/META-INF/neoforge.mods.toml")
+for label, source in (("1.21.1", recipe_1211_java), ("1.21.11", recipe_12111_java)):
+    check("input.width() != 3 || input.height() != 3 || input.size() != 9" in source,
+          f"Netherite recipe {label} requires a full 3x3 crafting grid")
+    check("Items.TINTED_GLASS" in source and "Items.NETHERITE_BLOCK, 4" in source
+          and "NETHERITE_ITEM" in source and "Items.OBSIDIAN, 1" in source,
+          f"Netherite recipe {label} validates the intended ingredients and stack counts")
+    check("DIAMOND_ITEM.get(), 2" in source,
+          f"Netherite recipe {label} requires two Diamond Auto Generators in the center slot")
+    check("NetheriteAutoGeneratorRecipe::new" in source and "SERIALIZER" in source,
+          f"Netherite recipe {label} exposes its compatible serializer")
+check("NonNullList<Ingredient> getIngredients()" in recipe_1211_java
+      and recipe_1211_java.count("Ingredient.of(") >= 4,
+      "1.21.1 counted recipe declares non-empty ingredients and is not filtered as incomplete")
+check("PlacementInfo.NOT_PLACEABLE" in recipe_12111_java and "isSpecial()" in recipe_12111_java,
+      "1.21.11 counted recipe is explicitly manual-place only because stack counts cannot be represented by recipe placement")
+check("craftSlots.removeItem(slot, amount)" in result_slot_mixin
+      and "stack.shrink" not in result_slot_mixin,
+      "Netherite recipe consumes extra quantities through the crafting container API")
+check('@Inject(method = "onTake", at = @At("TAIL"))' in result_slot_mixin
+      and 'remap = false' not in result_slot_mixin,
+      "counted crafting result hook uses remapped vanilla method names")
+for band in BANDS:
+    crafter_mixin = read_text(ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/mixin/CrafterBlockMixin.java")
+    check('remap = false' not in crafter_mixin and 'method = "getPotentialResults"' in crafter_mixin,
+          f"{band} Crafter protection targets the remapped vanilla method")
+check('versionRange="${neoforge_version_range}"' in mods_toml
+      and 'versionRange="${minecraft_version_range}"' in mods_toml,
+      "NeoForge mod metadata follows the selected profile, including Minecraft 1.21.11")
+check("Fixed the Netherite Auto Generator counted crafting recipe" in read_text(ROOT / "CHANGELOG.md"),
+      "CHANGELOG records the Netherite recipe fix")
+readme = read_text(ROOT / "README.md")
+check("XXX\nFOF\nDDD" in readme and "4 in each" in readme and "2 in the center slot" in readme,
+      "README documents the exact Netherite recipe layout and quantities")
+
 # CI matrix and version-separated release package.
 for profile in EXPECTED:
     check(profile in workflow, f"CI matrix includes {profile}")

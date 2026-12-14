@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class CraftingResultSlotMixin {
     @Shadow @Final private CraftingContainer craftSlots;
 
-    @Inject(method = "onTake", at = @At("TAIL"), remap = false)
+    @Inject(method = "onTake", at = @At("TAIL"))
     private void nexgens$consumeCountedNetheriteIngredients(Player player, ItemStack crafted, CallbackInfo ci) {
         if (!crafted.is(NexGensNeoForge.NETHERITE_ITEM.get()) || craftSlots.getContainerSize() != 9) return;
         consumeExtra(3, Items.NETHERITE_BLOCK, 3);
@@ -28,6 +28,11 @@ public abstract class CraftingResultSlotMixin {
 
     private void consumeExtra(int slot, net.minecraft.world.item.Item expected, int amount) {
         ItemStack stack = craftSlots.getItem(slot);
-        if (stack.is(expected)) stack.shrink(Math.min(amount, stack.getCount()));
+        // ResultSlot has already consumed the normal one item from this slot.
+        // Use Container#removeItem rather than mutating ItemStack directly, so the crafting
+        // container is marked changed and the server synchronizes the remaining count.
+        if (stack.is(expected) && stack.getCount() >= amount) {
+            craftSlots.removeItem(slot, amount);
+        }
     }
 }

@@ -16,7 +16,7 @@ import java.util.Optional;
 /** Prevents the count-sensitive Netherite recipe from being used by vanilla's one-item-per-slot Crafter. */
 @Mixin(CrafterBlock.class)
 public abstract class CrafterBlockMixin {
-    @Inject(method = "getPotentialResults", at = @At("RETURN"), cancellable = true, remap = false)
+    @Inject(method = "getPotentialResults", at = @At("RETURN"), cancellable = true)
     private static void nexgens$excludeCountedRecipeFromCrafter(
             ServerLevel level,
             CraftingInput input,

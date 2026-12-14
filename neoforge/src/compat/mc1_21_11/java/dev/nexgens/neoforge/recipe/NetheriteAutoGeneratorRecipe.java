@@ -9,6 +9,7 @@ import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.level.Level;
 
 /** Count-sensitive Netherite Auto Generator recipe for Minecraft 1.21.2+. */
@@ -30,6 +31,14 @@ public final class NetheriteAutoGeneratorRecipe extends CustomRecipe {
         return new ItemStack(NexGensNeoForge.NETHERITE_ITEM.get());
     }
     @Override public RecipeSerializer<? extends CustomRecipe> getSerializer() { return SERIALIZER; }
+    /**
+     * This recipe has stack-count requirements (4 blocks in each F slot and 2 generators in O).
+     * Vanilla recipe-book placement only models one ingredient per slot, so it must not auto-place
+     * an incomplete version of this recipe. Manual crafting still uses matches() normally.
+     */
+    @Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
+
+    @Override public boolean isSpecial() { return true; }
     private static boolean isTintedGlass(ItemStack stack) { return !stack.isEmpty() && stack.is(Items.TINTED_GLASS); }
     private static boolean isAtLeast(ItemStack stack, Item item, int count) { return stack.is(item) && stack.getCount() >= count; }
 }
