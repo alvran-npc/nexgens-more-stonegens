@@ -316,6 +316,8 @@ def main() -> None:
         build_text = (ROOT / loader / "build.gradle").read_text(encoding="utf-8")
         check("src/compat/${compatibilityBand}/java" in build_text,
               f"{loader} Gradle source set selects the version compatibility overlay")
+        check("obsoleteRecipeSource.canonicalFile" in build_text,
+              f"{loader} Gradle excludes the exact stale main-source Netherite recipe")
         check("mc1_21_6_shared/java" in build_text,
               f"{loader} 1.21.6-1.21.10 builds include shared modern adapters")
         latest_block = (base / "mc1_21_11" / "java" / f"dev/nexgens/{package}/AutoGenBlock.java").read_text(encoding="utf-8")
@@ -335,8 +337,17 @@ def main() -> None:
         latest_core = (ROOT / loader / f"src/main/java/dev/nexgens/{package}/AutoGenBlockEntityCore.java").read_text(encoding="utf-8")
         check("DataComponents.CUSTOM_DATA" in latest_item and "BLOCK_ENTITY_DATA" not in latest_item,
               f"{loader} stores portable generator data in the custom-data item component")
-        check("readPortableOwnerId" in latest_core and "UUIDUtil.uuidFromIntArray" in latest_core,
-              f"{loader} keeps portable owner UUIDs backward-compatible")
+        check("applyPortableDataFields" in latest_core and "readPortableOwnerId" not in latest_core,
+              f"{loader} delegates portable item data parsing to the version adapter")
+        latest_be = (base / "mc1_21_11" / "java" / f"dev/nexgens/{package}/AutoGenBlockEntity.java").read_text(encoding="utf-8")
+        check('tag.getString("Mode").orElse("COBBLE")' in latest_be
+              and 'tag.getIntArray("Owner").orElse(new int[0])' in latest_be,
+              f"{loader} 1.21.11 uses Optional-aware portable CompoundTag reads")
+        check("private final AutoGenBlockEntityCore generator;" in latest_core,
+              f"{loader} dashboard and storage containers accept the shared block-entity core")
+        build_text = (ROOT / loader / "build.gradle").read_text(encoding="utf-8")
+        check("obsoleteRecipeSource.canonicalFile" in build_text,
+              f"{loader} Gradle excludes the exact stale main-source recipe file")
         check('player.getName().getString()' in latest_core,
               f"{loader} resolves owner names through the current entity name component API")
         if loader == "neoforge":
@@ -391,6 +402,19 @@ def main() -> None:
                 count = sum((root / required).is_file() for root in source_roots)
                 check(count == 1,
                       f"{loader} Minecraft 1.21.{minor} source set has exactly one {required.rsplit('/', 1)[-1]}")
+
+    # The shared block-entity core delegates portable item parsing to version adapters.
+    for loader in ("fabric", "neoforge"):
+        package = f"dev/nexgens/{loader}"
+        for band in ("mc1_21_1", "mc1_21_2_1_21_5", "mc1_21_6_shared", "mc1_21_11"):
+            adapter = ROOT / loader / f"src/compat/{band}/java/{package}/AutoGenBlockEntity.java"
+            adapter_text = adapter.read_text(encoding="utf-8")
+            check("applyPortableDataFields(CompoundTag tag)" in adapter_text,
+                  f"{loader} {band} block-entity adapter handles portable item data")
+            if band == "mc1_21_11":
+                check('tag.getString("OwnerName").orElse("Unknown")' in adapter_text
+                      and 'tag.getIntArray("Owner").orElse(new int[0])' in adapter_text,
+                      f"{loader} {band} handles Optional-returning CompoundTag methods")
 
     fabric_modern_client = (ROOT / "fabric/src/compat/mc1_21_6_shared/java/dev/nexgens/fabric/client/NexGensFabricClient.java").read_text(encoding="utf-8")
     check("net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap" in fabric_modern_client

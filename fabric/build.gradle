@@ -27,6 +27,13 @@ loom {
 }
 
 def compatibilityBand = mc.getProperty('compatibility_band')
+def obsoleteRecipeSource = file('src/main/java/dev/nexgens/fabric/recipe/NetheriteAutoGeneratorRecipe.java')
+// Older source ZIPs placed this version-sensitive recipe in src/main/java.
+// Exclude that exact stale file from the main source tree; the selected adapter
+// remains compiled from src/compat/<band>/java.
+sourceSets.main.java.exclude { element ->
+    element.file.canonicalFile == obsoleteRecipeSource.canonicalFile
+}
 sourceSets.main.java.srcDir("src/compat/${compatibilityBand}/java")
 if (compatibilityBand == 'mc1_21_6_1_21_10') {
     sourceSets.main.java.srcDir('src/compat/mc1_21_6_shared/java')

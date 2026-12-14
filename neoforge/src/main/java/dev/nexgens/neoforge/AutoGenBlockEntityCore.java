@@ -365,38 +365,20 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
 
     private boolean isPendingEmpty() { return pending.isEmpty(); }
 
-    public void applyPortableData(CompoundTag tag) {
+    public final void applyPortableData(CompoundTag tag) {
         if (!canMutateInventory()) return;
-        try {
-            mode = Mode.valueOf(tag.getString("Mode"));
-        } catch (IllegalArgumentException ignored) {
-            mode = Mode.COBBLE;
-        }
-        ownerId = readPortableOwnerId(tag);
-        ownerName = tag.getString("OwnerName");
-        if (ownerName.isBlank()) ownerName = "Unknown";
+        applyPortableDataFields(tag);
         setChanged();
     }
+
+    /** Reads the portable item data using the CompoundTag API for the selected MC version. */
+    protected abstract void applyPortableDataFields(CompoundTag tag);
 
     public void setOwner(Player player) {
         if (!canMutateInventory()) return;
         ownerId = player.getUUID();
         ownerName = player.getName().getString();
         setChanged();
-    }
-
-    private static UUID readPortableOwnerId(CompoundTag tag) {
-        int[] legacyUuid = tag.getIntArray("Owner");
-        if (legacyUuid.length == 4) {
-            return net.minecraft.core.UUIDUtil.uuidFromIntArray(legacyUuid);
-        }
-        String encodedUuid = tag.getString("Owner");
-        if (encodedUuid.isBlank()) return null;
-        try {
-            return UUID.fromString(encodedUuid);
-        } catch (IllegalArgumentException ignored) {
-            return null;
-        }
     }
 
     public UUID ownerId() { return ownerId; }
@@ -469,9 +451,9 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
     }
 
     private static final class DashboardContainer implements net.minecraft.world.Container {
-        private final AutoGenBlockEntity generator;
+        private final AutoGenBlockEntityCore generator;
         private final Player viewer;
-        DashboardContainer(AutoGenBlockEntity generator, Player viewer) { this.generator = generator; this.viewer = viewer; }
+        DashboardContainer(AutoGenBlockEntityCore generator, Player viewer) { this.generator = generator; this.viewer = viewer; }
         @Override public int getContainerSize() { return 54; }
         @Override public boolean isEmpty() { return false; }
         @Override public ItemStack getItem(int slot) {
@@ -557,9 +539,9 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
     }
 
     private static final class StorageViewContainer implements net.minecraft.world.Container {
-        private final AutoGenBlockEntity generator;
+        private final AutoGenBlockEntityCore generator;
         private final Player viewer;
-        StorageViewContainer(AutoGenBlockEntity generator, Player viewer) { this.generator = generator; this.viewer = viewer; }
+        StorageViewContainer(AutoGenBlockEntityCore generator, Player viewer) { this.generator = generator; this.viewer = viewer; }
         @Override public int getContainerSize() { return 36; }
         @Override public boolean isEmpty() { return generator.isEmpty(); }
         @Override public ItemStack getItem(int slot) {

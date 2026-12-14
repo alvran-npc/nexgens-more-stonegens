@@ -1,5 +1,7 @@
 package dev.nexgens.fabric;
 
+import net.minecraft.nbt.CompoundTag;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
@@ -46,4 +48,30 @@ public final class AutoGenBlockEntity extends AutoGenBlockEntityCore {
         pending.clear();
         input.read("PendingDrops", ItemStack.CODEC.listOf()).ifPresent(pending::addAll);
     }
+    @Override
+    protected void applyPortableDataFields(CompoundTag tag) {
+        try {
+            mode = Mode.valueOf(tag.getString("Mode"));
+        } catch (IllegalArgumentException ignored) {
+            mode = Mode.COBBLE;
+        }
+        ownerName = tag.getString("OwnerName");
+        if (ownerName.isBlank()) ownerName = "Unknown";
+        int[] legacyUuid = tag.getIntArray("Owner");
+        if (legacyUuid.length == 4) {
+            ownerId = UUIDUtil.uuidFromIntArray(legacyUuid);
+            return;
+        }
+        String encodedUuid = tag.getString("Owner");
+        if (encodedUuid.isBlank()) {
+            ownerId = null;
+            return;
+        }
+        try {
+            ownerId = java.util.UUID.fromString(encodedUuid);
+        } catch (IllegalArgumentException ignored) {
+            ownerId = null;
+        }
+    }
+
 }

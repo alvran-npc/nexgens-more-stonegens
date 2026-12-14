@@ -12,7 +12,7 @@
 
 | Check | Result | Notes |
 |---|---|---|
-| Static project validation | PASS | `scripts/validate-project.py` passed 1,535 checks. |
+| Static project validation | PASS | `scripts/validate-project.py` passed 1,742 checks. |
 | Shared Java compilation | PASS | All `common/src/main/java` sources compiled with `javac --release 21`. |
 | JSON resources | PASS | All 117 JSON resources parsed. |
 | NeoForge TOML | PASS | Metadata parsed, including the mixin config declaration and selected loader/version ranges. |
@@ -22,7 +22,8 @@
 | Item display validation | PASS | Dedicated generator item models use reduced GUI and hand scales. |
 | Counted recipe source validation | PASS | Netherite recipe checks tinted glass, four Netherite Blocks in each F slot, two Diamond Auto Generators in the middle, and obsidian in the base row. |
 | Recipe anti-exploit source validation | PASS | Crafting-table result handling consumes the extra counts; the vanilla Crafter result lookup excludes this counted recipe. |
-| Version overlay validation | PASS | Every 1.21.1–1.21.11 profile selects one matching Block, Block Entity, identifier, client setup, and Crafter mixin adapter without duplicate class paths. |
+| Version overlay validation | PASS | Every 1.21.1–1.21.11 profile selects one matching Block, Block Entity, identifier, client setup, and Crafter mixin adapter without duplicate class paths. Portable item-data parsing is implemented in each Block Entity adapter; 1.21.11 uses Optional-aware CompoundTag reads. |
+| 1.21.11 shared core validation | PASS | Dashboard/storage containers accept the shared Block Entity superclass; NeoForge retains `setOwner`; obsolete main-source recipe files are excluded by exact-path Gradle source filters. |
 | CI workflow syntax | PASS | `.github/workflows/build.yml` parsed as YAML; the workflow declares 11 version profiles and a Fabric/NeoForge loader matrix (22 jobs). |
 | Artifact verifier | PASS | `scripts/verify-artifacts.sh` passes shell syntax validation and accepts explicit loader/profile arguments. |
 | Gradle bootstrap script syntax | PASS | `gradlew` reads the selected distribution from `gradle-wrapper.properties` and targets Gradle 9.2.1. |
@@ -32,15 +33,15 @@
 - Minecraft 1.21.1 keeps the original item interaction return type, Block Entity builder registration, and legacy Block Entity persistence.
 - Minecraft 1.21.2–1.21.5 use the unified interaction result API, direct NeoForge Block Entity type construction, and the `ServerLevel` signature for the vanilla Crafter recipe lookup.
 - Minecraft 1.21.6–1.21.10 use `ValueInput`/`ValueOutput` for Block Entity persistence and updated item serialization helpers. Fabric and NeoForge client adapters also register translucent chunk layers for the glass generator casings.
-- Minecraft 1.21.11 reuses the 1.21.6+ adapters and adds the `Identifier` API adapter replacing `ResourceLocation`.
+- Minecraft 1.21.11 uses its dedicated adapters for `Identifier`, permissions, `ValueInput`/`ValueOutput`, block lifecycle, recipe serializer, NeoForge event subscriber, and `Optional`-returning `CompoundTag` reads.
 
 ## Not verified yet
 
 | Check | Result | Notes |
 |---|---|---|
 | Gradle JUnit suite (`:common:test`) | FIX APPLIED; RERUN REQUIRED | CI reported that Gradle 9.2.1 could not load JUnit Platform Launcher. `common/build.gradle` now declares `junit-platform-launcher:1.11.4` on `testRuntimeOnly`, aligned with JUnit Jupiter 5.11.4. This environment still cannot run the Gradle task, so the CI rerun must confirm the fix. |
-| Fabric Gradle build | NOT RUN | No fresh Fabric compile or JAR was completed in this environment. |
-| NeoForge Gradle build | NOT RUN | No fresh NeoForge compile or JAR was completed in this environment. |
+| Fabric Gradle build | NOT RUN | The latest user CI log found duplicate stale recipe source plus old CompoundTag reads and GUI-container type mismatches. Source fixes are applied, but no fresh Fabric compile or JAR was completed in this environment. |
+| NeoForge Gradle build | NOT RUN | The latest user CI output ended before complete compiler diagnostics. Shared core fixes, NeoForge owner assignment, recipe source exclusion, and 1.21.11 client adapter are included; CI rerun is still required. |
 | All 22 loader/version build jobs | PENDING | GitHub Actions must compile and package each configured target before it can be called build-verified. |
 | Fabric / NeoForge client and dedicated-server launch | NOT RUN | No Minecraft runtime launch was available. |
 | Generator gameplay, storage, hoppers, and persistence | NOT RUN | Output lists and assets passed static validation; production ticks and world save/reload require runtime tests. |

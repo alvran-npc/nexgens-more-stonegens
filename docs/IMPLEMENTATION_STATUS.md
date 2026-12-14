@@ -30,11 +30,20 @@
 
 ## Verification Boundary
 
-- `scripts/verify-source.sh` passed 1,535 static source/resource checks, compiled the `common` Java sources with Java 21, and validated the artifact verifier shell syntax.
+- `scripts/verify-source.sh` passed 1,742 static source/resource checks, compiled the `common` Java sources with Java 21, and validated the artifact verifier shell syntax.
 - All 117 JSON resources parse, and the CI workflow parses as YAML with 11 Minecraft profiles across two loaders.
 - The build profiles and source overlays are configured, but no Fabric or NeoForge loader build was completed in this packaging environment because Gradle 9.2.1 could not be downloaded.
+- The 1.21.11 follow-up fixes isolate portable `CompoundTag` reads in each Block Entity adapter, type GUI containers against the shared Block Entity core, and exclude obsolete Netherite recipe files from the loader source set even when an old checkout retains them.
 - CI must pass all 22 loader/version build jobs before these targets are marked build-verified.
 - Client/server runtime, rendering, crafting consumption, Crafter exclusion, fluid interactions, storage, hopper output, and world persistence still require in-game testing.
+
+## 1.21.11 Loader Compilation Follow-up
+
+- Portable item metadata parsing is delegated from each shared Block Entity core to its selected compatibility adapter. The 1.21.11 adapter reads `CompoundTag` values through `Optional`-aware methods.
+- Dashboard and storage view containers now accept `AutoGenBlockEntityCore`, matching the actual superclass instance passed by `openDashboard` and `openStorage`.
+- Fabric and NeoForge Gradle source sets exclude only the exact obsolete `src/main/java/.../NetheriteAutoGeneratorRecipe.java` path. The selected recipe under `src/compat/<band>/java` remains in the compile source set.
+- NeoForge `setOwner` remains implemented in the shared core.
+- These are source fixes validated statically; the loader Gradle builds still require CI confirmation.
 
 ## Gradle 9 Test Runtime Fix
 
