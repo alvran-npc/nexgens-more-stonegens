@@ -35,3 +35,10 @@
 - The build profiles and source overlays are configured, but no Fabric or NeoForge loader build was completed in this packaging environment because Gradle 9.2.1 could not be downloaded.
 - CI must pass all 22 loader/version build jobs before these targets are marked build-verified.
 - Client/server runtime, rendering, crafting consumption, Crafter exclusion, fluid interactions, storage, hopper output, and world persistence still require in-game testing.
+
+## Gradle 9 Test Runtime Fix
+
+- Added JUnit Platform Launcher 1.11.4 as a `testRuntimeOnly` dependency in `common/build.gradle`.
+- The launcher version is aligned with JUnit Jupiter 5.11.4 / JUnit Platform 1.11.4.
+- `scripts/validate-project.py` checks that the launcher dependency remains configured.
+- CI must rerun `gradle --no-daemon :common:test` to verify the test executor starts successfully.

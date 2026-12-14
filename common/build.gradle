@@ -11,6 +11,8 @@ tasks.withType(Test).configureEach { useJUnitPlatform() }
 
 dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    // Gradle 9 requires the JUnit Platform launcher on the test runtime classpath.
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
 }
 
 tasks.withType(JavaCompile).configureEach {

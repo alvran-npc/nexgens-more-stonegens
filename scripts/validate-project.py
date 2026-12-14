@@ -47,6 +47,13 @@ def main() -> None:
           "custom Gradle bootstrap reads the configured wrapper distribution")
     check(not any(key in props for key in ("minecraft_version", "fabric_api_version", "neoforge_version")),
           "loader/version dependencies live in separate profiles, not root properties")
+    common_build = (ROOT / "common/build.gradle").read_text(encoding="utf-8")
+    check("useJUnitPlatform()" in common_build,
+          "common tests are configured to use JUnit Platform")
+    check("org.junit.jupiter:junit-jupiter:5.11.4" in common_build,
+          "common tests use the pinned JUnit Jupiter dependency")
+    check("testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'" in common_build,
+          "common test runtime includes the JUnit Platform launcher required by Gradle 9")
 
     expected_versions = [f"1.21.{minor}" for minor in range(1, 12)]
     expected_profiles = [f"mc1_21_{minor}" for minor in range(1, 12)]

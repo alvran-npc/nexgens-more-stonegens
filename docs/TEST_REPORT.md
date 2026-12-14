@@ -38,7 +38,7 @@
 
 | Check | Result | Notes |
 |---|---|---|
-| Gradle JUnit suite (`:common:test`) | BLOCKED | No system Gradle installation is available. The custom bootstrap now targets Gradle 9.2.1, but the distribution cannot be downloaded in this packaging environment because the Gradle host is unreachable. |
+| Gradle JUnit suite (`:common:test`) | FIX APPLIED; RERUN REQUIRED | CI reported that Gradle 9.2.1 could not load JUnit Platform Launcher. `common/build.gradle` now declares `junit-platform-launcher:1.11.4` on `testRuntimeOnly`, aligned with JUnit Jupiter 5.11.4. This environment still cannot run the Gradle task, so the CI rerun must confirm the fix. |
 | Fabric Gradle build | NOT RUN | No fresh Fabric compile or JAR was completed in this environment. |
 | NeoForge Gradle build | NOT RUN | No fresh NeoForge compile or JAR was completed in this environment. |
 | All 22 loader/version build jobs | PENDING | GitHub Actions must compile and package each configured target before it can be called build-verified. |
