@@ -65,6 +65,8 @@ def main() -> None:
     check(changelog.startswith("# Changelog\n\n## 0.0.2-BETA"), "CHANGELOG starts with 0.0.2-BETA")
     check("Minecraft version update: this release targets Minecraft 1.21.1 only" in changelog,
           "CHANGELOG explicitly records the Minecraft version target for this update")
+    check("Stone 1s, Coal 2s, Copper 3s, Iron 4s" in changelog and "Netherite 60s" in changelog,
+          "CHANGELOG lists the new rarity-based generator production times")
     entries = re.split(r"(?m)^## ", changelog)[1:]
     check(len(entries) >= 2 and entries[1].startswith("0.0.1\n"), "CHANGELOG retains 0.0.1 history")
     for entry in entries:
@@ -108,6 +110,20 @@ def main() -> None:
     common_enum = (ROOT / "common/src/main/java/dev/nexgens/common/AutoGeneratorType.java").read_text(encoding="utf-8")
     check("NETHERITE(" in common_enum and "0.0.2-BETA" in common_enum,
           "common AutoGeneratorType contains the dedicated generator set")
+    production_times = {
+        "STONE": 20, "COAL": 40, "COPPER": 60, "IRON": 80, "LAPIS": 120,
+        "GOLD": 160, "AMETHYST": 200, "DIAMOND": 300, "EMERALD": 400, "NETHERITE": 1200
+    }
+    time_positions = []
+    for generator_name, expected_ticks in production_times.items():
+        match = re.search(rf"(?m)^    {generator_name}\([^\n]*, (\d+), List\.of\(", common_enum)
+        check(match is not None and int(match.group(1)) == expected_ticks,
+              f"{generator_name} generator production interval is {expected_ticks} ticks")
+        time_positions.append(expected_ticks)
+    check(all(left < right for left, right in zip(time_positions, time_positions[1:])),
+          "specialized generator intervals strictly increase by rarity tier")
+    check(re.search(r"LEGACY\([^\n]*, 0, List\.of\(\)\)", common_enum) is not None,
+          "legacy Auto Cobble Nether Gens keeps the server-configured interval")
     assets = ROOT / "neoforge/src/main/resources/assets/nexgens"
     recipes_dir = ROOT / "neoforge/src/main/resources/data/nexgens/recipe"
 
@@ -209,11 +225,17 @@ def main() -> None:
           "NeoForge build generates the Mixin refmap")
     block_entity = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockEntity.java").read_text(encoding="utf-8")
     check("generateSpecializedPending" in block_entity, "NeoForge block entity generates dedicated output pools")
+    check("type.productionIntervalTicks()" in block_entity and "config.intervalTicks()" in block_entity,
+          "NeoForge ticking applies per-type intervals and keeps the legacy config interval")
+    check("generator.intervalSeconds()" in block_entity,
+          "generator dashboard displays the active production time in seconds")
     item_lore = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockItem.java").read_text(encoding="utf-8")
     check('case NETHERITE -> "Produces Ancient Debris and Netherite Scrap."' in item_lore,
           "Netherite Auto Generator lore matches its Ancient Debris and Netherite Scrap output")
     check('case LEGACY -> "Switches between Overworld Cobble and Nether Basalt generation modes."' in item_lore,
           "Auto Cobble Nether Gens lore describes the retained Cobble and Nether modes")
+    check("Production time: %.0f seconds per output." in item_lore,
+          "generator item lore displays the rarity-based production time")
     main = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java").read_text(encoding="utf-8")
     check("NETHERITE_RECIPE_SERIALIZER" in main and "GENERATOR_ITEMS" in main,
           "NeoForge registers the special serializer and all generator items")

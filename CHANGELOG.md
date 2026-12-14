@@ -7,6 +7,8 @@
 - Corrected the Netherite Auto Generator output pool to Ancient Debris and Netherite Scrap.
 - Restored Auto Cobble Nether Gens as a separate craftable and creative-tab choice alongside the dedicated resource generators.
 - Improved glass casing texture mapping so the glass panels show the full glass texture; the Netherite casing now uses the tinted-glass texture.
+- Added rarity-based production times for dedicated Auto Generators: rarer resources take longer to appear in storage.
+- Kept the original Auto Cobble Nether Gens on the server-configured generation interval.
 - Reworked portable Auto Generators into dedicated resource-specific generator types.
 - Auto Generator blocks now use an obsidian pedestal, glass casing, and a visible resource core.
 - Updated the generator item names and descriptions for the dedicated variants.
@@ -15,6 +17,7 @@
 - Added Stone Auto Generator for Stone, Cobblestone, Granite, Andesite, Diorite, Cobbled Deepslate, and Deepslate.
 - Added Coal, Iron, Copper, Gold, Diamond, Emerald, Lapis, and Amethyst Auto Generators.
 - Added Netherite Auto Generator producing Ancient Debris and Netherite Scrap.
+- Added per-generator output intervals: Stone 1s, Coal 2s, Copper 3s, Iron 4s, Lapis 6s, Gold 8s, Amethyst 10s, Diamond 15s, Emerald 20s, and Netherite 60s.
 - Added a counted Netherite Auto Generator crafting recipe requiring four Netherite Blocks in each side slot and two Diamond Auto Generators in the center.
 - Added recipe protection so the counted Netherite recipe cannot be exploited through the vanilla Crafter.
 

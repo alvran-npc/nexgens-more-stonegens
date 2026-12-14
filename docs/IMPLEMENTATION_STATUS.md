@@ -13,6 +13,7 @@
 - Ten dedicated resource Auto Generator variants: Stone, Coal, Iron, Copper, Gold, Diamond, Emerald, Lapis, Amethyst, and Netherite.
 - Netherite Auto Generator randomly produces Ancient Debris or Netherite Scrap; it does not use the Stone generator output pool.
 - Auto Generator models use an obsidian base, a visible full-texture glass casing, and a core block matching the generator variant. Netherite uses the tinted-glass texture.
+- Dedicated resource generators use rarity-scaled production intervals: Stone 1s, Coal 2s, Copper 3s, Iron 4s, Lapis 6s, Gold 8s, Amethyst 10s, Diamond 15s, Emerald 20s, and Netherite 60s. The legacy Auto Cobble Nether Gens continues using the server-wide interval setting.
 - Each regular Auto Generator has its own shaped recipe. The Netherite Auto Generator uses a counted special recipe.
 - The counted Netherite recipe requires four Netherite Blocks in each F slot and two Diamond Auto Generators in the center. The recipe is disabled in the vanilla Crafter to prevent one-item-per-slot consumption exploits.
 - The original Auto Cobble Nether Gens remains a separate registered, craftable, and creative-tab option. Players can choose it instead of a resource-specific Auto Generator; its dashboard retains the Cobble/Nether mode switch.
@@ -23,9 +24,9 @@
 
 ## Platform Scope
 
-- The only target in this source is Minecraft 1.21.1 with NeoForge 21.1.x.
+- This branch targets Minecraft 1.21.1 with NeoForge 21.1.x.
+- A separate `mc1.21.2` branch targets Minecraft 1.21.2 with NeoForge 21.2.x and carries the same user-facing features.
 - Fabric is not included.
-- No other Minecraft version is configured or claimed as supported.
 
 ## Verification Boundary
 

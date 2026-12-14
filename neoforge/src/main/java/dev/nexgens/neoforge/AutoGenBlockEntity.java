@@ -80,10 +80,16 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
             processPending(serverLevel);
             return;
         }
-        if (++tickCounter < config.intervalTicks()) return;
+        int requiredInterval = productionIntervalTicks(config);
+        if (++tickCounter < requiredInterval) return;
         tickCounter = 0;
         generatePending(serverLevel, config);
         processPending(serverLevel);
+    }
+
+    private int productionIntervalTicks(AutoGeneratorSettings config) {
+        AutoGeneratorType type = generatorType();
+        return type.isSpecialized() ? type.productionIntervalTicks() : config.intervalTicks();
     }
 
     private void generatePending(ServerLevel level, AutoGeneratorSettings config) {
@@ -413,7 +419,8 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
         int currentLevel = ownerLevelForDisplay();
         return (mode == Mode.COBBLE ? fluid.overworldChance() : fluid.netherChance()).chanceAtLevel(currentLevel);
     }
-    public int intervalTicks() { return NexGensNeoForge.AUTO_SETTINGS.intervalTicks(); }
+    public int intervalTicks() { return productionIntervalTicks(NexGensNeoForge.AUTO_SETTINGS); }
+    public double intervalSeconds() { return intervalTicks() / 20.0D; }
     public boolean canAccess(Player player) {
         if (NexGensNeoForge.AUTO_SETTINGS.accessMode() == AutoGeneratorSettings.AccessMode.EVERYONE) return true;
         return (player instanceof ServerPlayer serverPlayer && serverPlayer.hasPermissions(2))
@@ -483,8 +490,10 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
                         : named(Items.BLAZE_POWDER,
                                 String.format(java.util.Locale.ROOT, "Ore chance: %.1f%%", generator.chanceForDisplay()),
                                 ChatFormatting.LIGHT_PURPLE, "Based on the owner's XP level; XP is never consumed");
-                case 26 -> named(Items.CLOCK, "Interval: " + generator.intervalTicks() + " ticks", ChatFormatting.YELLOW,
-                        "One generation attempt every " + generator.intervalTicks() + " ticks");
+                case 26 -> named(Items.CLOCK,
+                        String.format(java.util.Locale.ROOT, "Production time: %.0f seconds", generator.intervalSeconds()),
+                        ChatFormatting.YELLOW,
+                        String.format(java.util.Locale.ROOT, "One output every %.0f seconds", generator.intervalSeconds()));
                 case 31 -> statusIcon(generator.status());
                 case 47 -> generator.generatorType().isSpecialized()
                         ? named(BuiltInRegistries.BLOCK.getOptional(ResourceLocation.tryParse(generator.generatorType().coreBlockId()))

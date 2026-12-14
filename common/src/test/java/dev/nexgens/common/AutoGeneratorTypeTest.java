@@ -45,6 +45,50 @@ class AutoGeneratorTypeTest {
     }
 
     @Test
+    void specializedProductionIntervalsIncreaseWithResourceRarity() {
+        AutoGeneratorType[] rarityOrder = {
+                AutoGeneratorType.STONE,
+                AutoGeneratorType.COAL,
+                AutoGeneratorType.COPPER,
+                AutoGeneratorType.IRON,
+                AutoGeneratorType.LAPIS,
+                AutoGeneratorType.GOLD,
+                AutoGeneratorType.AMETHYST,
+                AutoGeneratorType.DIAMOND,
+                AutoGeneratorType.EMERALD,
+                AutoGeneratorType.NETHERITE
+        };
+        int previous = 0;
+        for (AutoGeneratorType type : rarityOrder) {
+            assertTrue(type.productionIntervalTicks() > previous,
+                    () -> type.displayName() + " must take longer than the previous rarity tier");
+            assertEquals(0, type.productionIntervalTicks() % 20,
+                    "Production intervals should use whole seconds");
+            previous = type.productionIntervalTicks();
+        }
+    }
+
+    @Test
+    void specializedProductionIntervalsMatchTheDocumentedDefaultTimes() {
+        assertEquals(20, AutoGeneratorType.STONE.productionIntervalTicks());
+        assertEquals(40, AutoGeneratorType.COAL.productionIntervalTicks());
+        assertEquals(60, AutoGeneratorType.COPPER.productionIntervalTicks());
+        assertEquals(80, AutoGeneratorType.IRON.productionIntervalTicks());
+        assertEquals(120, AutoGeneratorType.LAPIS.productionIntervalTicks());
+        assertEquals(160, AutoGeneratorType.GOLD.productionIntervalTicks());
+        assertEquals(200, AutoGeneratorType.AMETHYST.productionIntervalTicks());
+        assertEquals(300, AutoGeneratorType.DIAMOND.productionIntervalTicks());
+        assertEquals(400, AutoGeneratorType.EMERALD.productionIntervalTicks());
+        assertEquals(1200, AutoGeneratorType.NETHERITE.productionIntervalTicks());
+    }
+
+    @Test
+    void legacyGeneratorLeavesItsIntervalUnderServerConfiguration() {
+        assertEquals(0, AutoGeneratorType.LEGACY.productionIntervalTicks());
+        assertFalse(AutoGeneratorType.LEGACY.isSpecialized());
+    }
+
+    @Test
     void chooseDropAlwaysReturnsAnEligibleDrop() {
         RandomGenerator random = RandomGenerator.getDefault();
         for (AutoGeneratorType type : AutoGeneratorType.values()) {

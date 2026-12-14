@@ -1,4 +1,4 @@
-name: NexGens NeoForge Build
+name: NexGens NeoForge 1.21.1 Build
 
 on:
   push:

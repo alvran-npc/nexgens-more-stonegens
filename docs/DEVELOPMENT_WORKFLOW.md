@@ -2,7 +2,7 @@
 
 ## 1. Target
 
-This project has one supported build target: Minecraft 1.21.1, NeoForge 21.1.x, and Java 21. Fabric and other Minecraft versions are outside the scope of this release.
+This branch has one supported build target: Minecraft 1.21.1, NeoForge 21.1.x, and Java 21. A separate `mc1.21.2` branch uses the same features with the matching NeoForge/Minecraft APIs. Fabric is not supported.
 
 ## 2. Requirements
 
@@ -38,7 +38,7 @@ gradle --no-daemon :neoforge:runServer
 
 - Confirm all ten dedicated Auto Generator blocks render with the obsidian base, glass surround, and matching core.
 - Confirm item display scale in GUI, ground, first-person, and third-person views.
-- Test every Auto Generator output list and production interval.
+- Test every Auto Generator output list and rarity-scaled production interval. Confirm specialized generators use their listed per-generator production time, while the legacy Auto Cobble Nether Gens follows the server configuration.
 - Test all nine ordinary recipes with each supported glass type.
 - Verify Netherite recipe counts, shift-click crafting, and disabled vanilla Crafter behavior.
 - Test Overworld Stone/Cobblestone and Nether Basalt fluid interactions with Survival, Creative, Spectator, and Hardcore players.

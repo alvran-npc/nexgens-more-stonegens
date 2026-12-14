@@ -36,8 +36,12 @@ public final class AutoGenBlockItem extends BlockItem {
         };
         Component name = Component.literal(type.displayName())
                 .withStyle(style -> style.withColor(ChatFormatting.AQUA).withItalic(false).withBold(false));
+        String productionLine = type.isSpecialized()
+                ? String.format(java.util.Locale.ROOT, "Production time: %.0f seconds per output.", type.productionIntervalSeconds())
+                : "Production speed follows the server configuration.";
         ItemLore lore = new ItemLore(List.of(
                 Component.literal(line).withStyle(style -> style.withColor(ChatFormatting.GRAY).withItalic(false).withBold(false)),
+                Component.literal(productionLine).withStyle(style -> style.withColor(ChatFormatting.YELLOW).withItalic(false).withBold(false)),
                 Component.literal("Place the generator and collect its output from the storage.")
                         .withStyle(style -> style.withColor(ChatFormatting.DARK_GRAY).withItalic(false).withBold(false))
         ));

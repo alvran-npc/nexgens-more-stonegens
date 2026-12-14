@@ -10,12 +10,13 @@ NexGens is a generator mod for Skyblock, OneBlock, and similar Minecraft worlds.
 - Ten dedicated resource Auto Generators: Stone, Coal, Iron, Copper, Gold, Diamond, Emerald, Lapis, Amethyst, and Netherite.
 - The original Auto Cobble Nether Gens remains available as a separate craftable generator, with selectable Cobble and Nether modes.
 - Auto Generators use an obsidian base, glass casing, and a visible core matching the generator type.
-- Auto Generator storage, configurable production interval, BLOCK or LOOT output, and automatic output to compatible containers below the block.
+- Auto Generator storage, BLOCK or LOOT output, and automatic output to compatible containers below the block.
+- Resource-specific production intervals scale with ore rarity: Stone starts at 1 second, while Netherite takes 60 seconds per output. The legacy Auto Cobble Nether Gens keeps the configurable server interval.
 - Configurable chances, minimum levels, weighted drops, player search radius, deepslate variants, and generator access.
 
 ## Dependencies
-- **Minecraft:** 1.21.1 only.
-- **Mod loader:** NeoForge 21.1.x (build configured with NeoForge 21.1.80).
+- **Minecraft:** 1.21.1 only on the main branch.
+- **Mod loader:** NeoForge only (build configured with NeoForge 21.1.80).
 - **Java:** Java 21.
 - No additional mods are required.
 
@@ -62,13 +63,13 @@ D D D
 The Netherite recipe is a counted special recipe; it is not supported by the vanilla Crafter block.
 
 ## Supported Mods and Unsupported Mods
-- **Supported:** NeoForge for Minecraft 1.21.1.
-- **Unsupported:** Fabric and Minecraft versions other than 1.21.1.
+- **Supported:** NeoForge for Minecraft 1.21.1 on this branch. A separate NeoForge 1.21.2 branch is supplied with the same mod features.
+- **Unsupported:** Fabric and Minecraft versions other than the exact target stated by each branch.
 - No third-party mod, pipe, or automation integration has been runtime-verified for this beta.
 
 ## Version
 - **NexGens:** `0.0.2-BETA`.
 - **Release channel:** Beta.
-- **Minecraft:** `1.21.1` only.
+- **Minecraft:** `1.21.1` only on this branch.
 - **Mod loader:** NeoForge only (`21.1.80` build target).
 - **Java:** 21.
