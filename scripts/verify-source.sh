@@ -2,6 +2,9 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+
+# Repair executable mode even when Git/ZIP upload restored the wrapper as mode 100644.
+chmod +x "$ROOT/gradlew"
 TMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR"' EXIT HUP INT TERM
 

@@ -106,6 +106,7 @@ check("Gradle includes common and NeoForge only", "include 'common', 'neoforge'"
 workflow_for_wrapper = read_text(ROOT / ".github/workflows/build-all-versions.yml")
 check("CI repairs Gradle wrapper executable permission after checkout", workflow_for_wrapper.count("run: chmod +x gradlew") >= 2)
 check("CI invokes Gradle wrapper through bash to avoid ZIP/Git mode loss", "run: bash ./gradlew --no-daemon" in workflow_for_wrapper)
+check("source verification repairs wrapper executable permission before validation", 'chmod +x "$ROOT/gradlew"' in read_text(ROOT / "scripts/verify-source.sh"))
 wrapper_path = ROOT / "gradlew"
 check("Gradle wrapper is stored with Unix executable permission", wrapper_path.is_file() and bool(wrapper_path.stat().st_mode & stat.S_IXUSR))
 check("no Fabric module exists", not (ROOT / "fabric").exists())
