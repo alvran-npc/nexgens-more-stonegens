@@ -1,0 +1,33 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.150' apply false
+}
+
+def selectedProfile = providers.gradleProperty('mc_profile').getOrElse('mc1_21_1')
+def profileFile = file("build-profiles/${selectedProfile}.properties")
+if (!profileFile.isFile()) {
+    throw new GradleException("Unknown Minecraft profile '${selectedProfile}'. See build-profiles/.")
+}
+def profileValues = new Properties()
+profileFile.withInputStream { profileValues.load(it) }
+['minecraft_version', 'java_version', 'neoforge_version', 'minecraft_version_range', 'neoforge_version_range', 'compatibility_band', 'resource_band'].each { key ->
+    if (!profileValues.getProperty(key)) throw new GradleException("Profile ${selectedProfile} is missing ${key}.")
+}
+ext.mcProfileName = selectedProfile
+ext.mcProfile = profileValues
+
+allprojects {
+    ext.mcProfileName = rootProject.ext.mcProfileName
+    ext.mcProfile = rootProject.ext.mcProfile
+    group = 'dev.nexgens'
+    version = "${rootProject.findProperty('mod_version')}+mc${rootProject.ext.mcProfile.getProperty('minecraft_version')}"
+    repositories {
+        mavenCentral()
+        maven { url = 'https://maven.neoforged.net/releases' }
+    }
+}
+
+tasks.register('buildAll') {
+    group = 'build'
+    description = 'Builds NexGens for the selected Minecraft profile (NeoForge only).'
+    dependsOn ':common:build', ':neoforge:build'
+}
