@@ -245,6 +245,13 @@ def main() -> None:
           "NeoForge registers the special serializer and all generator items")
     check("BLOCKS.registerBlock" in main and "ITEMS.registerItem" in main,
           "1.21.2 registry helpers assign mandatory block and item ids")
+    block_registration = re.search(
+        r"(?s)private static Supplier<AutoGenBlock> registerBlock\(AutoGeneratorType type\) \{(.*?)\n    \}", main
+    )
+    check(block_registration is not None
+          and "BlockBehaviour.Properties.of().strength(50.0F, 1200.0F)" in block_registration.group(1)
+          and "properties -> properties.strength" not in block_registration.group(1),
+          "NeoForge 21.2 block registration passes a concrete Properties instance")
     check("new BlockEntityType<>(AutoGenBlockEntity::new" in main and "BlockEntityType.Builder" not in main,
           "block entity type uses the direct 1.21.2 constructor")
     block_java = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlock.java").read_text(encoding="utf-8")

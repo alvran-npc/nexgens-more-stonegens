@@ -48,9 +48,11 @@ public final class NexGensNeoForge {
             RECIPE_SERIALIZERS.register("netherite_auto_generator", () -> NetheriteAutoGeneratorRecipe.SERIALIZER);
 
     private static Supplier<AutoGenBlock> registerBlock(AutoGeneratorType type) {
+        // NeoForge 21.2.1-beta expects a concrete Properties instance as the third argument.
+        // The registry helper applies the registered block ID to these properties.
         return BLOCKS.registerBlock(type.registryId(),
                 properties -> new AutoGenBlock(properties, type),
-                properties -> properties.strength(50.0F, 1200.0F)
+                BlockBehaviour.Properties.of().strength(50.0F, 1200.0F)
                         .sound(SoundType.METAL).pushReaction(PushReaction.BLOCK).noOcclusion());
     }
 

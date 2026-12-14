@@ -11,7 +11,7 @@
 
 | Check | Result | Notes |
 |---|---|---|
-| Source and resource validation | PASS | `scripts/validate-project.py` completed 242 checks, including 1.21.2 metadata, recipe ingredient format, registry IDs, interaction API, block entity constructor, rarity intervals, models, and outputs. |
+| Source and resource validation | PASS | `scripts/validate-project.py` completed 243 checks, including the corrected NeoForge 21.2 block-registration properties signature. |
 | Shared Java compilation | PASS | `scripts/verify-source.sh` compiled `common/src/main/java` with `javac --release 21`. |
 | JSON resources | PASS | All 47 JSON resources parsed successfully. |
 | NeoForge TOML | PASS | `neoforge.mods.toml` parsed and Minecraft/NeoForge dependency ranges were checked. |
@@ -24,7 +24,7 @@
 | Check | Result | Notes |
 |---|---|---|
 | Gradle JUnit suite (`:common:test`) | NOT RUN | The configured Gradle distribution could not be downloaded because this environment could not resolve services.gradle.org. |
-| NeoForge Gradle build (`:neoforge:build`) | NOT RUN | Not run because the Gradle distribution download was blocked by DNS resolution failure for services.gradle.org. |
+| NeoForge Gradle build (`:neoforge:build`) | PENDING RE-RUN | The previous CI build reached `:neoforge:compileJava` and reported that the third `registerBlock` argument must be a concrete `BlockBehaviour.Properties`, not a lambda. This source revision corrects that argument; the full Gradle build has not yet been rerun. |
 | NeoForge JAR content verification | NOT RUN | Runs after a successful Gradle build creates the JAR. |
 | Minecraft client and dedicated-server launch | NOT RUN | Requires a running Minecraft 1.21.2 NeoForge environment. |
 | Generator gameplay, crafting, storage, and persistence | NOT RUN | Requires in-game testing. |
