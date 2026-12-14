@@ -270,8 +270,19 @@ def main() -> None:
         for band in ("mc1_21_1", "mc1_21_2_1_21_5", "mc1_21_6_1_21_10", "mc1_21_11"):
             recipe_java = ROOT / loader / f"src/compat/{band}/java/dev/nexgens/{package}/recipe/NetheriteAutoGeneratorRecipe.java"
             check(recipe_java.is_file(), f"{loader} has a dedicated Netherite recipe adapter for {band}")
-        check(not (ROOT / loader / f"src/main/java/dev/nexgens/{package}/recipe/NetheriteAutoGeneratorRecipe.java").exists(),
-              f"{loader} has no version-sensitive Netherite recipe class in the shared main source set")
+        obsolete_recipe = ROOT / loader / f"src/main/java/dev/nexgens/{package}/recipe/NetheriteAutoGeneratorRecipe.java"
+        if obsolete_recipe.exists():
+            print(
+                f"DETAIL: obsolete shared recipe class found: {obsolete_recipe.relative_to(ROOT)}",
+                file=sys.stderr,
+            )
+            print(
+                "DETAIL: this class must exist only under src/compat/<version-band>/java. "
+                "Use a fresh extraction of the latest source ZIP or delete this stale file.",
+                file=sys.stderr,
+            )
+        check(not obsolete_recipe.exists(),
+              f"{loader} has no stale version-sensitive Netherite recipe class in src/main/java")
 
     # Compatibility adapters are kept thin; the production pools remain in the loader core.
     for loader, package in (("fabric", "fabric"), ("neoforge", "neoforge")):
