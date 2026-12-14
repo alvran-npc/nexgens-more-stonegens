@@ -128,7 +128,7 @@ public final class AutoGenBlockEntity extends BlockEntity implements WorldlyCont
 
     /** Generates the fixed resource pool belonging to the placed Auto Generator variant. */
     private void generateSpecializedPending(ServerLevel level, AutoGeneratorSettings config, AutoGeneratorType type) {
-        GeneratorDrop selected = type.chooseDrop(level.random);
+        GeneratorDrop selected = type.chooseDrop(new java.util.Random(level.random.nextLong()));
         if (selected == null) return;
         ResourceLocation id = ResourceLocation.tryParse(selected.itemId());
         if (id == null) return;
