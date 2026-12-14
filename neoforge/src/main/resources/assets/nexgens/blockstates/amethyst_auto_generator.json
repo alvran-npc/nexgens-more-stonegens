@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "nexgens:block/amethyst_auto_generator"
+    }
+  }
+}

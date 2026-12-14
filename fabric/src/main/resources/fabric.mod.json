@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "nexgens",
+  "version": "${version}",
+  "name": "NexGens",
+  "description": "A resource generator mod for Overworld, Nether, and portable automated generation.",
+  "authors": [
+    "NexGens Team"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.nexgens.fabric.NexGensFabric"
+    ],
+    "client": [
+      "dev.nexgens.fabric.client.NexGensFabricClient"
+    ]
+  },
+  "mixins": [
+    "nexgens.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_version}",
+    "fabric-api": ">=${fabric_api_version}",
+    "minecraft": "=${minecraft_version}",
+    "java": ">=21"
+  }
+}

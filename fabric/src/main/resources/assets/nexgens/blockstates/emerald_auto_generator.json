@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "nexgens:block/emerald_auto_generator"
+    }
+  }
+}

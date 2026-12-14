@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "dev.nexgens.fabric.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "nexgens.refmap.json",
+  "mixins": [
+    "LiquidBlockMixin",
+    "LavaFluidMixin",
+    "CraftingResultSlotMixin",
+    "CrafterBlockMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
