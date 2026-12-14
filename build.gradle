@@ -1,0 +1,19 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.80' apply false
+}
+
+allprojects {
+    group = 'dev.nexgens'
+    version = "${mod_version}+mc${minecraft_version}"
+
+    repositories {
+        mavenCentral()
+        maven { url = 'https://maven.neoforged.net/releases' }
+    }
+}
+
+tasks.register('buildAll') {
+    group = 'build'
+    description = 'Builds the shared logic and the NeoForge 1.21.2 artifact.'
+    dependsOn ':common:build', ':neoforge:build'
+}

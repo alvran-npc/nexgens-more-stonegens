@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All-Rights-Reserved"
+
+[[mods]]
+modId="nexgens"
+version="${mod_version}+mc${minecraft_version}"
+displayName="NexGens"
+authors="NexGens Team"
+description='''A resource generator mod for Overworld, Nether, and portable automated generation.'''
+
+[[mixins]]
+config="nexgens-neoforge.mixins.json"
+
+[[dependencies.nexgens]]
+modId="neoforge"
+type="required"
+versionRange="[21.2,21.3)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.nexgens]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.2,1.21.3)"
+ordering="NONE"
+side="BOTH"

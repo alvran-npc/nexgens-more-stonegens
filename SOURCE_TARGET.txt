@@ -1,0 +1,9 @@
+NexGens 0.0.2-BETA source target
+Branch: mc1.21.2
+Minecraft: 1.21.2 only
+Loader: NeoForge only
+Java: 21
+NeoForge target: 21.2.1-beta
+
+Do not use this source or its built JAR on Minecraft 1.21.1.
+The matching 1.21.1 source is supplied separately for branch main.
