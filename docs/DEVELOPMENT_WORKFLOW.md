@@ -1,52 +1,25 @@
-# NexGens Development Workflow
+# Development Workflow
 
-## 1. Target
+- Keep gameplay behavior and feature changes in `common` or the shared NeoForge core.
+- Add compatibility differences only under `neoforge/src/compat/<band>/java`.
+- Add version-dependent recipe data under `neoforge/src/compat/mc1_21_2_plus/resources` when the vanilla data format changes.
+- Run `./gradlew --no-daemon -Pmc_profile=mc1_21_1 :common:test :neoforge:build` for the baseline.
+- The GitHub Actions matrix builds all configured profiles and packages successful JARs into one ZIP with one folder per Minecraft version.
 
-This branch has one supported build target: Minecraft 1.21.1, NeoForge 21.1.x, and Java 21. A separate `mc1.21.2` branch uses the same features with the matching NeoForge/Minecraft APIs. Fabric is not supported.
 
-## 2. Requirements
+## Build and release packaging
 
-- Git
-- JDK 21
-- Internet access for Gradle and NeoForge dependency downloads
-- A Minecraft 1.21.1 NeoForge client and dedicated server for runtime testing
-
-## 3. Validate, test, and build
-
-```bash
-python scripts/validate-project.py
-sh scripts/verify-source.sh
-gradle --no-daemon :common:test
-gradle --no-daemon :neoforge:build
-sh scripts/verify-artifacts.sh
-```
-
-Expected artifact:
+- The repository has one `main` branch and one shared feature implementation.
+- Select an exact Minecraft patch with `-Pmc_profile=mc1_21_x`; the profile selects one NeoForge API adapter and the matching resource format.
+- CI builds and validates each of the eleven profiles independently.
+- The release job runs only after all eleven builds succeed. It creates one ZIP with this layout:
 
 ```text
-neoforge/build/libs/nexgens-neoforge-0.0.2-BETA+mc1.21.1.jar
+Minecraft-1.21.1/NexGens-0.0.2-BETA-MC1.21.1-NeoForge.jar
+Minecraft-1.21.2/NexGens-0.0.2-BETA-MC1.21.2-NeoForge.jar
+...
+Minecraft-1.21.11/NexGens-0.0.2-BETA-MC1.21.11-NeoForge.jar
 ```
 
-## 4. Run client and server
-
-```bash
-gradle --no-daemon :neoforge:runClient
-gradle --no-daemon :neoforge:runServer
-```
-
-## 5. Manual verification
-
-- Confirm all ten dedicated Auto Generator blocks render with the obsidian base, glass surround, and matching core.
-- Confirm item display scale in GUI, ground, first-person, and third-person views.
-- Test every Auto Generator output list and rarity-scaled production interval. Confirm specialized generators use their listed per-generator production time, while the legacy Auto Cobble Nether Gens follows the server configuration.
-- Test all nine ordinary recipes with each supported glass type.
-- Verify Netherite recipe counts, shift-click crafting, and disabled vanilla Crafter behavior.
-- Test Overworld Stone/Cobblestone and Nether Basalt fluid interactions with Survival, Creative, Spectator, and Hardcore players.
-- Preserve obsidian behavior and test level scaling, weighted tables, minimum levels, and deepslate variants.
-- Test storage, hopper/automation output, full-storage pause, owner/access behavior, Diamond Pickaxe breaking, save/reload, and singleplayer.
-
-Record results as PASS, FAIL, or NOT RUN for Minecraft 1.21.1 NeoForge.
-
-## 6. Build artifact
-
-`sh scripts/verify-artifacts.sh` checks the NeoForge JAR name, shared classes, generator assets and recipes, NeoForge metadata, and mixin entries.
+- `scripts/verify-release-package.sh` checks that the final ZIP has exactly eleven version folders and one correctly named JAR in each.
+- Do not treat a source-validation pass or a packaging simulation with placeholder files as proof that a real NeoForge JAR compiled. Only a successful version-specific CI build verifies that profile.

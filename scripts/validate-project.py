@@ -1,275 +1,293 @@
 #!/usr/bin/env python3
-"""Validate the single-target NexGens 0.0.2-BETA NeoForge project."""
+"""Source-only validation for the single-branch, NeoForge-only NexGens project."""
 from __future__ import annotations
+
 import json
-import pathlib
 import re
-import tomllib
+import sys
+import zipfile
+from collections import defaultdict
+from pathlib import Path
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-CHECKS = 0
-
-
-def check(condition: bool, message: str) -> None:
-    global CHECKS
-    CHECKS += 1
-    if not condition:
-        raise SystemExit(f"FAIL: {message}")
-    print(f"PASS: {message}")
+ROOT = Path(__file__).resolve().parents[1]
+PASS = 0
+FAIL = 0
 
 
-def properties(path: pathlib.Path) -> dict[str, str]:
-    values: dict[str, str] = {}
-    for raw in path.read_text(encoding="utf-8").splitlines():
-        line = raw.strip()
-        if line and not line.startswith(("#", "!")) and "=" in line:
-            key, value = line.split("=", 1)
-            values[key.strip()] = value.strip()
-    return values
+def check(condition: bool | str, message: str | bool) -> None:
+    global PASS, FAIL
+    # Accept both check(condition, message) and the historical message/condition order.
+    if isinstance(condition, str) and isinstance(message, bool):
+        condition, message = message, condition
+    ok = bool(condition)
+    label = str(message)
+    if ok:
+        PASS += 1
+        print(f"PASS: {label}")
+    else:
+        FAIL += 1
+        print(f"FAIL: {label}")
 
 
-def load_json(path: pathlib.Path):
-    return json.loads(path.read_text(encoding="utf-8"))
+def read_text(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError as exc:
+        check(False, f"read {path.relative_to(ROOT)} ({exc})")
+        return ""
 
 
-def main() -> None:
-    props = properties(ROOT / "gradle.properties")
-    check(props.get("mod_version") == "0.0.2-BETA", "release version is 0.0.2-BETA")
-    check(props.get("release_channel") == "beta", "release channel is beta")
-    check(props.get("minecraft_version") == "1.21.1", "Minecraft target is pinned to 1.21.1")
-    check(props.get("java_version") == "21", "Java target is 21")
-    check(props.get("neoforge_version") == "21.1.80", "NeoForge build dependency is pinned to 21.1.80")
-    check(not any(k.startswith("fabric_") for k in props), "no Fabric loader/API properties remain")
-
-    settings = (ROOT / "settings.gradle").read_text(encoding="utf-8")
-    check("include 'common', 'neoforge'" in settings, "Gradle includes only common and NeoForge modules")
-    check("fabric" not in settings.lower(), "settings contain no Fabric plugin repository or module")
-    root_build = (ROOT / "build.gradle").read_text(encoding="utf-8")
-    check("net.neoforged.moddev" in root_build and "fabric-loom" not in root_build,
-          "root build configures NeoForge ModDev only")
-    check("':common:build', ':neoforge:build'" in root_build,
-          "buildAll builds common logic and the NeoForge artifact only")
-    check(not (ROOT / "fabric").exists(), "Fabric module has been removed from the source project")
-
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    expected_sections = ["Mod Explanation", "Features", "Dependencies", "Recipes",
-                         "Supported Mods and Unsupported Mods", "Version"]
-    actual_sections = [line[3:] for line in readme.splitlines() if line.startswith("## ")]
-    check(actual_sections == expected_sections, "README has exactly the six required sections")
-    check("1.21.1" in readme and "only" in readme.lower(), "README states Minecraft 1.21.1 only")
-    check("NeoForge only" in readme, "README states NeoForge only")
-    check("Fabric" in readme and "Unsupported" in readme,
-          "README explicitly identifies Fabric as unsupported")
-
-    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    check(changelog.startswith("# Changelog\n\n## 0.0.2-BETA"), "CHANGELOG starts with 0.0.2-BETA")
-    check("Minecraft version update: this release targets Minecraft 1.21.1 only" in changelog,
-          "CHANGELOG explicitly records the Minecraft version target for this update")
-    check("Stone 1s, Coal 2s, Copper 3s, Iron 4s" in changelog and "Netherite 60s" in changelog,
-          "CHANGELOG lists the new rarity-based generator production times")
-    entries = re.split(r"(?m)^## ", changelog)[1:]
-    check(len(entries) >= 2 and entries[1].startswith("0.0.1\n"), "CHANGELOG retains 0.0.1 history")
-    for entry in entries:
-        headings = [line[4:] for line in entry.splitlines() if line.startswith("### ")]
-        check(headings == ["Mod Changes", "New Features", "New Recipes"],
-              f"CHANGELOG entry {entry.splitlines()[0]} has only the three user-facing sections")
-
-    json_files = sorted(ROOT.rglob("*.json"))
-    for path in json_files:
-        load_json(path)
-    check(bool(json_files), f"all {len(json_files)} JSON resources parse")
-
-    with (ROOT / "neoforge/src/main/resources/META-INF/neoforge.mods.toml").open("rb") as handle:
-        neo = tomllib.load(handle)
-    check(neo["mods"][0]["modId"] == "nexgens", "NeoForge mod ID is nexgens")
-    check(neo["mods"][0]["version"] == "${mod_version}+mc${minecraft_version}",
-          "NeoForge metadata version comes from Gradle properties")
-    deps = neo["dependencies"]["nexgens"]
-    mc_dep = next(d for d in deps if d["modId"] == "minecraft")
-    neo_dep = next(d for d in deps if d["modId"] == "neoforge")
-    check(mc_dep["versionRange"] == "[1.21.1,1.21.2)", "NeoForge metadata accepts Minecraft 1.21.1 only")
-    check(neo_dep["versionRange"] == "[21.1,21.2)", "NeoForge metadata requires the 21.1 loader line")
-    check(any(m.get("config") == "nexgens-neoforge.mixins.json" for m in neo.get("mixins", [])),
-          "NeoForge metadata registers the mixin config")
-
-    expected_types = {
-        "stone": ("stone_auto_generator", "minecraft:stone", {
-            "minecraft:stone", "minecraft:cobblestone", "minecraft:granite", "minecraft:andesite",
-            "minecraft:diorite", "minecraft:cobbled_deepslate", "minecraft:deepslate"}),
-        "coal": ("coal_auto_generator", "minecraft:coal_block", {"minecraft:coal"}),
-        "iron": ("iron_auto_generator", "minecraft:iron_block", {"minecraft:raw_iron", "minecraft:iron_nugget"}),
-        "copper": ("copper_auto_generator", "minecraft:copper_block", {"minecraft:raw_copper"}),
-        "gold": ("gold_auto_generator", "minecraft:gold_block", {"minecraft:raw_gold", "minecraft:gold_nugget"}),
-        "diamond": ("diamond_auto_generator", "minecraft:diamond_block", {"minecraft:diamond"}),
-        "emerald": ("emerald_auto_generator", "minecraft:emerald_block", {"minecraft:emerald"}),
-        "lapis": ("lapis_auto_generator", "minecraft:lapis_block", {"minecraft:lapis_lazuli"}),
-        "amethyst": ("amethyst_auto_generator", "minecraft:amethyst_block", {"minecraft:amethyst_shard"}),
-        "netherite": ("netherite_auto_generator", "minecraft:netherite_block", {
-            "minecraft:ancient_debris", "minecraft:netherite_scrap"}),
-    }
-    common_enum = (ROOT / "common/src/main/java/dev/nexgens/common/AutoGeneratorType.java").read_text(encoding="utf-8")
-    check("NETHERITE(" in common_enum and "0.0.2-BETA" in common_enum,
-          "common AutoGeneratorType contains the dedicated generator set")
-    production_times = {
-        "STONE": 20, "COAL": 40, "COPPER": 60, "IRON": 80, "LAPIS": 120,
-        "GOLD": 160, "AMETHYST": 200, "DIAMOND": 300, "EMERALD": 400, "NETHERITE": 1200
-    }
-    time_positions = []
-    for generator_name, expected_ticks in production_times.items():
-        match = re.search(rf"(?m)^    {generator_name}\([^\n]*, (\d+), List\.of\(", common_enum)
-        check(match is not None and int(match.group(1)) == expected_ticks,
-              f"{generator_name} generator production interval is {expected_ticks} ticks")
-        time_positions.append(expected_ticks)
-    check(all(left < right for left, right in zip(time_positions, time_positions[1:])),
-          "specialized generator intervals strictly increase by rarity tier")
-    check(re.search(r"LEGACY\([^\n]*, 0, List\.of\(\)\)", common_enum) is not None,
-          "legacy Auto Cobble Nether Gens keeps the server-configured interval")
-    assets = ROOT / "neoforge/src/main/resources/assets/nexgens"
-    recipes_dir = ROOT / "neoforge/src/main/resources/data/nexgens/recipe"
-
-    for name, (registry_id, core_id, expected_drops) in expected_types.items():
-        check(f'"{registry_id}"' in common_enum, f"common enum contains {name} generator ID")
-        enum_match = re.search(rf"(?ms)^    {name.upper()}\(.*?(?=^    [A-Z_]+\(|^    private final)", common_enum)
-        check(enum_match is not None, f"common enum has a complete {name} generator constant")
-        if enum_match:
-            actual_drops = set(re.findall(r'drop\("([^"]+)"', enum_match.group(0)))
-            check(actual_drops == expected_drops, f"{name} output pool matches the requested items")
-
-        blockstate = load_json(assets / f"blockstates/{registry_id}.json")
-        block_model = load_json(assets / f"models/block/{registry_id}.json")
-        item_model = load_json(assets / f"models/item/{registry_id}.json")
-        check(blockstate["variants"][""]["model"] == f"nexgens:block/{registry_id}",
-              f"NeoForge {name} blockstate points to its model")
-        check(block_model["textures"]["base"] == "minecraft:block/obsidian",
-              f"NeoForge {name} model has an obsidian base")
-        expected_glass = "minecraft:block/tinted_glass" if name == "netherite" else "minecraft:block/glass"
-        check(block_model["textures"]["glass"] == expected_glass,
-              f"NeoForge {name} model has the correct glass casing texture")
-        glass_faces = [face for element in block_model["elements"]
-                       for face in element.get("faces", {}).values() if face.get("texture") == "#glass"]
-        check(bool(glass_faces) and all(face.get("uv") == [0, 0, 16, 16] for face in glass_faces),
-              f"NeoForge {name} glass faces display the full glass texture")
-        check(block_model["textures"]["core"] == core_id.replace("minecraft:", "minecraft:block/"),
-              f"NeoForge {name} model core matches its material")
-        check(len(block_model["elements"]) >= 12, f"NeoForge {name} model is a multi-part 3D block")
-        check(item_model["parent"] == f"nexgens:block/{registry_id}",
-              f"NeoForge {name} item uses its block model")
-        check(item_model["display"]["gui"]["scale"][0] < 1.0
-              and item_model["display"]["firstperson_righthand"]["scale"][0] < 1.0,
-              f"NeoForge {name} item display is reduced in GUI and hand")
-
-        if name != "netherite":
-            recipe = load_json(recipes_dir / f"{registry_id}.json")
-            check(recipe.get("type") == "minecraft:crafting_shaped", f"NeoForge {name} uses a shaped recipe")
-            check(recipe.get("pattern") == ["XXX", "XOX", "DDD"], f"NeoForge {name} recipe pattern is correct")
-            check(recipe.get("key", {}).get("O", {}).get("item") == core_id,
-                  f"NeoForge {name} recipe uses its matching core block")
-            check(recipe.get("key", {}).get("D", {}).get("item") == "minecraft:obsidian",
-                  f"NeoForge {name} recipe uses obsidian")
-            check(recipe.get("key", {}).get("X", {}).get("tag") == "nexgens:auto_generator_glass",
-                  f"NeoForge {name} recipe uses the shared glass tag")
-            check(recipe.get("result", {}).get("id") == f"nexgens:{registry_id}",
-                  f"NeoForge {name} recipe outputs the correct generator")
-
-    legacy_type = re.search(r'(?m)^    LEGACY\("auto_cobble_nether_gens"', common_enum)
-    check(legacy_type is not None, "original Auto Cobble Nether Gens type remains registered")
-    legacy_recipe = load_json(recipes_dir / "auto_cobble_nether_gens.json")
-    check(legacy_recipe.get("result", {}).get("id") == "nexgens:auto_cobble_nether_gens",
-          "original Auto Cobble Nether Gens crafting recipe remains available")
-    check(legacy_recipe.get("pattern") == ["QQQ", "NUE", "OOO"],
-          "original Auto Cobble Nether Gens keeps its original crafting pattern")
-    legacy_blockstate = load_json(assets / "blockstates/auto_cobble_nether_gens.json")
-    legacy_block_model = load_json(assets / "models/block/auto_cobble_nether_gens.json")
-    legacy_item_model = load_json(assets / "models/item/auto_cobble_nether_gens.json")
-    check(legacy_blockstate["variants"][""]["model"] == "nexgens:block/auto_cobble_nether_gens",
-          "original Auto Cobble Nether Gens blockstate remains linked to its model")
-    check(bool(legacy_block_model.get("elements")) and legacy_item_model.get("parent") == "nexgens:block/auto_cobble_nether_gens",
-          "original Auto Cobble Nether Gens retains its 3D block and item models")
-    main_registration = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java").read_text(encoding="utf-8")
-    check(re.search(r'GENERATOR_ITEMS\s*=\s*List\.of\(AUTO_ITEM,', main_registration) is not None,
-          "original Auto Cobble Nether Gens item remains in the creative tab as a separate choice")
-    check("AUTO_BLOCK" in main_registration and "AUTO_ITEM" in main_registration,
-          "original Auto Cobble Nether Gens block and item remain registered")
-
-    glass_tag = load_json(ROOT / "neoforge/src/main/resources/data/nexgens/tags/item/auto_generator_glass.json")
-    check("minecraft:glass" in glass_tag["values"] and "minecraft:tinted_glass" in glass_tag["values"],
-          "glass tag includes regular and tinted glass")
-    colors = ("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
-              "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black")
-    check(all(f"minecraft:{color}_stained_glass" in glass_tag["values"] for color in colors),
-          "glass tag includes all stained-glass colors")
-
-    special_recipe = load_json(recipes_dir / "netherite_auto_generator.json")
-    check(special_recipe == {"type": "nexgens:netherite_auto_generator", "category": "misc"},
-          "Netherite recipe uses the registered special recipe serializer")
-    recipe_java = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/recipe/NetheriteAutoGeneratorRecipe.java").read_text(encoding="utf-8")
-    check("Items.TINTED_GLASS" in recipe_java, "Netherite recipe requires tinted glass")
-    check("Items.NETHERITE_BLOCK, 4" in recipe_java and "DIAMOND_ITEM" in recipe_java and ", 2)" in recipe_java,
-          "Netherite recipe checks four Netherite Blocks per side and two Diamond Auto Generators")
-
-    mixin_config = load_json(ROOT / "neoforge/src/main/resources/nexgens-neoforge.mixins.json")
-    check("refmap" in mixin_config, "NeoForge mixin config declares its refmap")
-    check("CraftingResultSlotMixin" in mixin_config["mixins"], "counted recipe ingredient-consumption mixin is registered")
-    check("CrafterBlockMixin" in mixin_config["mixins"], "vanilla Crafter protection mixin is registered")
-    result_mixin = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/mixin/CraftingResultSlotMixin.java").read_text(encoding="utf-8")
-    crafter_mixin = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/mixin/CrafterBlockMixin.java").read_text(encoding="utf-8")
-    check("consumeExtra(3, Items.NETHERITE_BLOCK, 3)" in result_mixin
-          and "consumeExtra(5, Items.NETHERITE_BLOCK, 3)" in result_mixin
-          and "consumeExtra(4," in result_mixin,
-          "crafting-table result consumes counted Netherite ingredients")
-    check("getPotentialResults" in crafter_mixin and "Optional.empty()" in crafter_mixin,
-          "vanilla Crafter cannot exploit the counted Netherite recipe")
-
-    neoforge_build = (ROOT / "neoforge/build.gradle").read_text(encoding="utf-8")
-    check("outRefMapFile" in neoforge_build and "org.spongepowered:mixin:0.8.7:processor" in neoforge_build,
-          "NeoForge build generates the Mixin refmap")
-    block_entity = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockEntity.java").read_text(encoding="utf-8")
-    check("generateSpecializedPending" in block_entity, "NeoForge block entity generates dedicated output pools")
-    check("type.productionIntervalTicks()" in block_entity and "config.intervalTicks()" in block_entity,
-          "NeoForge ticking applies per-type intervals and keeps the legacy config interval")
-    check("generator.intervalSeconds()" in block_entity,
-          "generator dashboard displays the active production time in seconds")
-    item_lore = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockItem.java").read_text(encoding="utf-8")
-    check('case NETHERITE -> "Produces Ancient Debris and Netherite Scrap."' in item_lore,
-          "Netherite Auto Generator lore matches its Ancient Debris and Netherite Scrap output")
-    check('case LEGACY -> "Switches between Overworld Cobble and Nether Basalt generation modes."' in item_lore,
-          "Auto Cobble Nether Gens lore describes the retained Cobble and Nether modes")
-    check("Production time: %.0f seconds per output." in item_lore,
-          "generator item lore displays the rarity-based production time")
-    main = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java").read_text(encoding="utf-8")
-    check("NETHERITE_RECIPE_SERIALIZER" in main and "GENERATOR_ITEMS" in main,
-          "NeoForge registers the special serializer and all generator items")
-    check("NexGens 0.0.2-BETA initialized." in main, "NeoForge startup log matches release version")
-    check("AUTO_ITEM" in main and "GENERATOR_ITEMS" in main,
-          "creative tab registration includes the legacy Auto Cobble Nether Gens item")
-
-    # Ensure the loader-only source package and configs do not contain Fabric code.
-    source_roots = [ROOT / "common/src", ROOT / "neoforge/src"]
-    fabric_refs = []
-    banned_terms = ("sellwand", "sell system", "sell-prices", "sell-player-multipliers", "EconomySavedData")
-    banned_hits = []
-    for base in source_roots:
-        for path in base.rglob("*"):
-            if not path.is_file() or path.suffix not in {".java", ".json", ".toml", ".properties"}:
-                continue
-            content = path.read_text(encoding="utf-8", errors="replace")
-            relative = str(path.relative_to(ROOT))
-            if "net.fabricmc" in content or "dev.nexgens.fabric" in content:
-                fabric_refs.append(relative)
-            lower = content.lower()
-            for banned in banned_terms:
-                if banned.lower() in lower:
-                    banned_hits.append(f"{relative}: {banned}")
-    check(not fabric_refs, "no Fabric imports or source references remain")
-    check(not banned_hits, "removed economy and selling systems are absent from source/resources")
-
-    workflow = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
-    check(":neoforge:build" in workflow and ":fabric:build" not in workflow,
-          "CI builds NeoForge only")
-    check("neoforge/build/libs/*.jar" in workflow and "fabric/build/libs" not in workflow,
-          "CI uploads NeoForge artifact only")
-    print(f"NexGens 0.0.2-BETA NeoForge-only validation passed: {CHECKS} checks.")
+def load_json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        check(False, f"JSON parses: {path.relative_to(ROOT)} ({exc})")
+        return None
 
 
-if __name__ == "__main__":
-    main()
+EXPECTED = {
+    "mc1_21_1": ("1.21.1", "21.1.244", "mc1_21_1"),
+    "mc1_21_2": ("1.21.2", "21.2.1-beta", "mc1_21_2_1_21_5"),
+    "mc1_21_3": ("1.21.3", "21.3.100", "mc1_21_2_1_21_5"),
+    "mc1_21_4": ("1.21.4", "21.4.161", "mc1_21_2_1_21_5"),
+    "mc1_21_5": ("1.21.5", "21.5.101", "mc1_21_2_1_21_5"),
+    "mc1_21_6": ("1.21.6", "21.6.20-beta", "mc1_21_6_1_21_8"),
+    "mc1_21_7": ("1.21.7", "21.7.25-beta", "mc1_21_6_1_21_8"),
+    "mc1_21_8": ("1.21.8", "21.8.57", "mc1_21_6_1_21_8"),
+    "mc1_21_9": ("1.21.9", "21.9.16-beta", "mc1_21_9_1_21_10"),
+    "mc1_21_10": ("1.21.10", "21.10.64", "mc1_21_9_1_21_10"),
+    "mc1_21_11": ("1.21.11", "21.11.48", "mc1_21_11"),
+}
+BANDS = {
+    "mc1_21_1",
+    "mc1_21_2_1_21_5",
+    "mc1_21_6_1_21_8",
+    "mc1_21_9_1_21_10",
+    "mc1_21_11",
+}
+REQUIRED_ADAPTERS = {
+    "AutoGenBlock.java",
+    "AutoGenBlockEntity.java",
+    "AutoGenBlockEntityTypeFactory.java",
+    "AutoGenBlockItem.java",
+    "NexGensIds.java",
+    "NexGensLevel.java",
+    "NexGensPermissions.java",
+    "NexGensRegistrations.java",
+    "client/NexGensNeoForgeClient.java",
+    "mixin/CrafterBlockMixin.java",
+    "recipe/NetheriteAutoGeneratorRecipe.java",
+}
+EXPECTED_GENERATORS = {
+    "stone": ("stone_auto_generator", "minecraft:stone", 20, {
+        "minecraft:stone", "minecraft:cobblestone", "minecraft:granite", "minecraft:andesite",
+        "minecraft:diorite", "minecraft:cobbled_deepslate", "minecraft:deepslate"}),
+    "coal": ("coal_auto_generator", "minecraft:coal_block", 40, {"minecraft:coal"}),
+    "copper": ("copper_auto_generator", "minecraft:copper_block", 60, {"minecraft:raw_copper"}),
+    "iron": ("iron_auto_generator", "minecraft:iron_block", 80, {"minecraft:raw_iron", "minecraft:iron_nugget"}),
+    "lapis": ("lapis_auto_generator", "minecraft:lapis_block", 120, {"minecraft:lapis_lazuli"}),
+    "gold": ("gold_auto_generator", "minecraft:gold_block", 160, {"minecraft:raw_gold", "minecraft:gold_nugget"}),
+    "amethyst": ("amethyst_auto_generator", "minecraft:amethyst_block", 200, {"minecraft:amethyst_shard"}),
+    "diamond": ("diamond_auto_generator", "minecraft:diamond_block", 300, {"minecraft:diamond"}),
+    "emerald": ("emerald_auto_generator", "minecraft:emerald_block", 400, {"minecraft:emerald"}),
+    "netherite": ("netherite_auto_generator", "minecraft:netherite_block", 1200, {"minecraft:ancient_debris", "minecraft:netherite_scrap"}),
+}
+
+# Project identity and loader scope.
+props = read_text(ROOT / "gradle.properties")
+settings = read_text(ROOT / "settings.gradle")
+root_build = read_text(ROOT / "build.gradle")
+neo_build = read_text(ROOT / "neoforge/build.gradle")
+check("mod version is 0.0.2-BETA", "mod_version=0.0.2-BETA" in props)
+check("default local profile is 1.21.1", "mc_profile=mc1_21_1" in props)
+check("one main branch is documented", "main (single source branch)" in read_text(ROOT / "SOURCE_TARGET.txt"))
+check("Gradle includes common and NeoForge only", "include 'common', 'neoforge'" in settings and "fabric" not in settings.lower())
+check("no Fabric module exists", not (ROOT / "fabric").exists())
+stale_main_sources = [
+    "AutoGenBlock.java", "AutoGenBlockEntity.java", "AutoGenBlockEntityTypeFactory.java", "AutoGenBlockItem.java",
+    "NexGensIds.java", "NexGensLevel.java", "NexGensPermissions.java", "NexGensRegistrations.java",
+    "client/NexGensNeoForgeClient.java", "mixin/CrafterBlockMixin.java", "recipe/NetheriteAutoGeneratorRecipe.java",
+]
+check(all(not (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge" / path).exists() for path in stale_main_sources),
+      "version-specific Java classes are not duplicated in main source")
+check(not (ROOT / "neoforge/src/main/resources/data/nexgens/recipe").exists()
+      and not (ROOT / "neoforge/src/main/resources/nexgens-neoforge.mixins.json").exists(),
+      "version-specific recipes and Mixin config exist only in selected resource overlays")
+check("NeoForge ModDev is used", "net.neoforged.moddev" in root_build and "net.neoforged.moddev" in neo_build)
+check("Gradle cleans stale version-specific files before compile/resources", "cleanStaleMainCompatibilityFiles" in neo_build)
+check("source set selects exactly one compatibility Java overlay", 'sourceSets.main.java.srcDir("src/compat/${compatibilityBand}/java")' in neo_build)
+check("source set selects compatibility resource overlay", 'sourceSets.main.resources.srcDir("src/compat/${compatibilityBand}/resources")' in neo_build)
+check("resource profile selects version-specific recipe data", 'sourceSets.main.resources.srcDir("src/compat/${resourceBand}/resources")' in neo_build)
+check("mixins and recipes are selected per profile without global exclusions", "exclude 'nexgens-neoforge.mixins.json'" not in neo_build and "exclude 'data/nexgens/recipe/*.json'" not in neo_build)
+check("JUnit Jupiter test dependency is pinned", "junit-jupiter:5.11.4" in read_text(ROOT / "common/build.gradle"))
+check("JUnit Platform launcher is present for Gradle test runtime", "junit-platform-launcher:1.11.4" in read_text(ROOT / "common/build.gradle"))
+check("NeoForge annotation processor/refmap is configured", "org.spongepowered:mixin:0.8.7:processor" in neo_build and "outRefMapFile" in neo_build)
+
+# Exact version profiles, one JAR per profile.
+profile_files = sorted((ROOT / "build-profiles").glob("mc1_21_*.properties"))
+check("there are exactly eleven profiles (1.21.1 through 1.21.11)", len(profile_files) == 11)
+check("all expected profile names exist", {p.stem for p in profile_files} == set(EXPECTED))
+for name, (mc, neo, band) in EXPECTED.items():
+    p = ROOT / "build-profiles" / f"{name}.properties"
+    values = {}
+    if p.exists():
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if line and not line.lstrip().startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                values[k] = v
+    check(values.get("minecraft_version") == mc, f"{name} targets exactly Minecraft {mc}")
+    check(values.get("java_version") == "21", f"{name} uses Java 21")
+    check(values.get("neoforge_version") == neo, f"{name} selects NeoForge {neo}")
+    check(values.get("compatibility_band") == band, f"{name} selects adapter band {band}")
+    check(values.get("minecraft_version_range") == f"[{mc},{mc.rsplit('.',1)[0]}.{int(mc.rsplit('.',1)[1])+1})",
+          f"{name} restricts metadata to its exact Minecraft patch")
+    check(values.get("resource_band") == ("mc1_21_1" if mc == "1.21.1" else "mc1_21_2_plus"),
+          f"{name} selects the correct data-resource format")
+    band_dir = ROOT / "neoforge/src/compat" / band / "java/dev/nexgens/neoforge"
+    for rel in REQUIRED_ADAPTERS:
+        check((band_dir / rel).is_file(), f"{name} has compatibility adapter {rel}")
+    mixin_file = ROOT / "neoforge/src/compat" / band / "resources/nexgens-neoforge.mixins.json"
+    mixin_data = load_json(mixin_file)
+    if mixin_data:
+        check("CraftingResultSlotMixin" in mixin_data.get("mixins", []), f"{name} registers counted crafting-table mixin")
+        check("CrafterBlockMixin" in mixin_data.get("mixins", []), f"{name} registers Crafter exploit protection")
+        is_modern_render = band in {"mc1_21_6_1_21_8", "mc1_21_9_1_21_10", "mc1_21_11"}
+        check(("ItemBlockRenderTypesAccessor" in mixin_data.get("client", [])) == is_modern_render,
+              f"{name} uses the matching glass render-layer mixin")
+
+# Check Java FQCN uniqueness for every one of the 11 selected source sets.
+main_java = ROOT / "neoforge/src/main/java"
+for name, (_, _, band) in EXPECTED.items():
+    selected = ROOT / "neoforge/src/compat" / band / "java"
+    fqcn_map: dict[str, list[str]] = defaultdict(list)
+    for base in (main_java, selected):
+        for java in base.rglob("*.java"):
+            text = java.read_text(encoding="utf-8")
+            pkg = re.search(r"(?m)^\s*package\s+([\w.]+)\s*;", text)
+            cls = re.search(r"(?m)^\s*(?:public\s+)?(?:final\s+|abstract\s+)?(?:class|interface|enum|record)\s+(\w+)", text)
+            if pkg and cls:
+                fqcn_map[f"{pkg.group(1)}.{cls.group(1)}"].append(str(java.relative_to(ROOT)))
+    duplicates = {k: v for k, v in fqcn_map.items() if len(v) > 1}
+    check(not duplicates, f"{name} main + selected overlay has no duplicate Java classes")
+    if duplicates:
+        for fqcn, paths in duplicates.items():
+            print(f"  DUPLICATE {fqcn}: {' | '.join(paths)}")
+    # No loose Java files should sit directly under compat/<band>/java or wrong package root.
+    check(not any(selected.glob("*.java")), f"{name} compatibility classes follow their package folder structure")
+
+# Required version adapter differences.
+check("1.21.1 uses legacy CustomData adapter", "CustomData" in read_text(ROOT / "neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/AutoGenBlock.java"))
+check("1.21.2-1.21.5 uses registerBlock ID/factory/properties signature", ".registerBlock(type.registryId()," in read_text(ROOT / "neoforge/src/compat/mc1_21_2_1_21_5/java/dev/nexgens/neoforge/NexGensRegistrations.java"))
+check("1.21.6-1.21.8 uses ValueInput persistence", "ValueInput" in read_text(ROOT / "neoforge/src/compat/mc1_21_6_1_21_8/java/dev/nexgens/neoforge/AutoGenBlockEntity.java"))
+check("1.21.6-1.21.8 retains ResourceLocation adapter", "ResourceLocation" in read_text(ROOT / "neoforge/src/compat/mc1_21_6_1_21_8/java/dev/nexgens/neoforge/NexGensIds.java"))
+check("1.21.9-1.21.10 uses TypedEntityData", "TypedEntityData" in read_text(ROOT / "neoforge/src/compat/mc1_21_9_1_21_10/java/dev/nexgens/neoforge/AutoGenBlock.java"))
+check("1.21.11 uses Identifier adapter", "net.minecraft.resources.Identifier" in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensIds.java"))
+check("1.21.11 uses permission-set API", "Permissions.COMMANDS_GAMEMASTER" in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensPermissions.java"))
+check("1.21.11 uses logical-side method API", "level.isClientSide()" in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensLevel.java"))
+check("1.21.11 no longer uses removed EventBusSubscriber.Bus value", "EventBusSubscriber.Bus" not in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/client/NexGensNeoForgeClient.java"))
+check("1.21.11 stores portable owner UUID as string", 'tag.putString("Owner", generator.ownerId().toString())' in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/AutoGenBlock.java"))
+
+# Shared generator logic, output pools and rarity intervals.
+enum_text = read_text(ROOT / "common/src/main/java/dev/nexgens/common/AutoGeneratorType.java")
+for key, (registry_id, core, ticks, drops) in EXPECTED_GENERATORS.items():
+    pat = rf"(?ms)^\s*{key.upper()}\(.*?(?=^\s*[A-Z_]+\(|^\s*private final)"
+    match = re.search(pat, enum_text)
+    check(bool(match), f"shared generator enum includes {key}")
+    if match:
+        body = match.group(0)
+        actual = set(re.findall(r'drop\("([^"]+)"', body))
+        check(actual == drops, f"{key} output pool matches its design")
+        check(re.search(rf",\s*{ticks}\s*,\s*List\.of\(", body) is not None,
+              f"{key} production interval is {ticks//20} seconds")
+        check(f'"{registry_id}"' in body, f"{key} has the correct registry ID")
+        check(f'"{core}"' in body, f"{key} has the correct crafting core block")
+legacy_match = re.search(r'(?m)^\s*LEGACY\("auto_cobble_nether_gens".*$', enum_text)
+check(legacy_match is not None, "Auto Cobble Nether Gens remains a separate legacy generator")
+core_text = read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockEntityCore.java")
+check("productionIntervalTicks(config)" in core_text, "production loop uses per-generator intervals")
+check("type.isSpecialized() ? type.productionIntervalTicks() : config.intervalTicks()" in core_text,
+      "legacy generator keeps server-config interval")
+check("intervalSeconds()" in core_text and "Production:" in core_text,
+      "generator dashboard displays the selected production interval")
+main_mod = read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java")
+check("AUTO_BLOCK = registerBlock(AutoGeneratorType.LEGACY)" in main_mod,
+      "Auto Cobble Nether block is registered separately")
+check("AUTO_ITEM = registerItem(AutoGeneratorType.LEGACY, AUTO_BLOCK)" in main_mod,
+      "Auto Cobble Nether item is registered separately")
+check("AUTO_ITEM" in main_mod.split("GENERATOR_ITEMS = List.of(",1)[-1].split(");",1)[0],
+      "Auto Cobble Nether remains visible in the Creative Tab with dedicated generators")
+
+# Recipe and resource checks.
+main_resources = ROOT / "neoforge/src/main/resources"
+compat_resources = ROOT / "neoforge/src/compat/mc1_21_2_plus/resources"
+json_files = list(main_resources.rglob("*.json"))
+for resource_band in BANDS | {"mc1_21_2_plus"}:
+    json_files.extend((ROOT / "neoforge/src/compat" / resource_band / "resources").rglob("*.json"))
+for path in json_files:
+    load_json(path)
+check(len(json_files) >= 40, "all main and version-overlay JSON resources are included")
+recipe_dir = ROOT / "neoforge/src/compat/mc1_21_1/resources/data/nexgens/recipe"
+recipe_names = {p.stem for p in recipe_dir.glob("*.json")}
+expected_recipe_names = {v[0] for v in EXPECTED_GENERATORS.values()} | {"auto_cobble_nether_gens"}
+check(recipe_names == expected_recipe_names, "1.21.1 resource band has one recipe per dedicated generator and legacy Auto Cobble Nether")
+recipe_dir_212 = compat_resources / "data/nexgens/recipe"
+check({p.stem for p in recipe_dir_212.glob("*.json")} == expected_recipe_names,
+      "1.21.2+ recipe overlay contains the same complete recipe set")
+for source_dir, label in [(recipe_dir, "1.21.1"), (recipe_dir_212, "1.21.2+")]:
+    for path in source_dir.glob("*.json"):
+        data = load_json(path)
+        if data and data.get("type") == "minecraft:crafting_shaped":
+            keys = data.get("key", {})
+            if label == "1.21.1":
+                check(all(isinstance(value, dict) for value in keys.values()), f"{label} recipe {path.name} uses object ingredient encoding")
+            else:
+                check(all(isinstance(value, str) for value in keys.values()), f"{label} recipe {path.name} uses string ingredient encoding")
+
+for gen in EXPECTED_GENERATORS:
+    registry_id = EXPECTED_GENERATORS[gen][0]
+    block_model = load_json(main_resources / f"assets/nexgens/models/block/{registry_id}.json")
+    if block_model:
+        expected_glass = "minecraft:block/tinted_glass" if gen == "netherite" else "minecraft:block/glass"
+        check(block_model.get("textures", {}).get("glass") == expected_glass,
+              f"{gen} model uses the correct glass texture")
+        check(len(block_model.get("elements", [])) >= 12,
+              f"{gen} model has the intended multi-part 3D casing")
+
+# Build/package workflow produces a single ZIP containing per-version directories.
+workflow = read_text(ROOT / ".github/workflows/build-all-versions.yml")
+for profile in EXPECTED:
+    check(profile in workflow, f"CI matrix includes {profile}")
+check("verify-source:" in workflow and "run: sh scripts/verify-source.sh" in workflow,
+      "CI validates the shared source before starting version builds")
+check("needs: verify-source" in workflow,
+      "all version builds depend on shared source validation")
+check("scripts/verify-artifacts.sh" in workflow,
+      "CI inspects each compiled NeoForge JAR before upload")
+check("needs: build" in workflow and "scripts/package-release.sh" in workflow,
+      "combined ZIP waits until every profile build succeeds")
+check("scripts/verify-release-package.sh" in workflow,
+      "CI verifies the final version-separated ZIP")
+package_script = read_text(ROOT / "scripts/package-release.sh")
+check('"$STAGING/Minecraft-$mc"' in package_script,
+      "release ZIP separates JARs into Minecraft-version folders")
+check('NexGens-${VERSION}-MC${mc}-NeoForge.jar' in package_script,
+      "release JAR filenames include exact Minecraft version and NeoForge")
+check('Expected exactly one compiled artifact named $expected' in package_script,
+      "release packager rejects missing or ambiguous version JARs")
+release_verifier = read_text(ROOT / "scripts/verify-release-package.sh")
+check("Minecraft-$version" in release_verifier and "expected_count=11" in release_verifier,
+      "release package verifier requires eleven separate Minecraft folders")
+
+# Public README/changelog requirements, including Minecraft version update section.
+readme = read_text(ROOT / "README.md")
+for section in ["## 1. Mod Explanation", "## 2. Features", "## 3. Dependencies", "## 4. Recipes", "## 5. Supported Mods and Unsupported Mods", "## 6. Version"]:
+    check(section in readme, f"README has required section {section}")
+check("NeoForge only" in readme and "1.21.1 through 1.21.11" in readme,
+      "README defines loader and Minecraft range")
+changelog = read_text(ROOT / "CHANGELOG.md")
+check("### Minecraft Version Updates" in changelog and "1.21.1 through 1.21.11" in changelog,
+      "CHANGELOG records the Minecraft version update range")
+check("## 0.0.2-BETA" in changelog, "CHANGELOG includes current release")
+
+print(f"\nValidation summary: {PASS} passed, {FAIL} failed.")
+sys.exit(1 if FAIL else 0)

@@ -48,13 +48,11 @@ public final class NexGensNeoForge {
             RECIPE_SERIALIZERS.register("netherite_auto_generator", () -> NetheriteAutoGeneratorRecipe.SERIALIZER);
 
     private static Supplier<AutoGenBlock> registerBlock(AutoGeneratorType type) {
-        return BLOCKS.register(type.registryId(), () -> new AutoGenBlock(
-                BlockBehaviour.Properties.of().strength(50.0F, 1200.0F)
-                        .sound(SoundType.METAL).pushReaction(PushReaction.BLOCK).noOcclusion(), type));
+        return NexGensRegistrations.registerBlock(type);
     }
 
     private static Supplier<Item> registerItem(AutoGeneratorType type, Supplier<AutoGenBlock> block) {
-        return ITEMS.register(type.registryId(), () -> new AutoGenBlockItem(block.get(), AutoGenBlockItem.createProperties(type)));
+        return NexGensRegistrations.registerItem(type, block);
     }
 
     public static final Supplier<AutoGenBlock> AUTO_BLOCK = registerBlock(AutoGeneratorType.LEGACY);
@@ -84,12 +82,12 @@ public final class NexGensNeoForge {
     public static final List<Supplier<AutoGenBlock>> ALL_BLOCKS = List.of(AUTO_BLOCK, STONE_BLOCK, COAL_BLOCK,
             IRON_BLOCK, COPPER_BLOCK, GOLD_BLOCK, DIAMOND_BLOCK, EMERALD_BLOCK, LAPIS_BLOCK,
             AMETHYST_BLOCK, NETHERITE_BLOCK);
-    public static final List<Supplier<Item>> GENERATOR_ITEMS = List.of(AUTO_ITEM, STONE_ITEM, COAL_ITEM, IRON_ITEM,
-            COPPER_ITEM, GOLD_ITEM, DIAMOND_ITEM, EMERALD_ITEM, LAPIS_ITEM, AMETHYST_ITEM, NETHERITE_ITEM);
+    public static final List<Supplier<Item>> GENERATOR_ITEMS = List.of(AUTO_ITEM, STONE_ITEM, COAL_ITEM, IRON_ITEM, COPPER_ITEM,
+            GOLD_ITEM, DIAMOND_ITEM, EMERALD_ITEM, LAPIS_ITEM, AMETHYST_ITEM, NETHERITE_ITEM);
 
     public static final Supplier<BlockEntityType<AutoGenBlockEntity>> AUTO_BE_TYPE = BLOCK_ENTITIES.register(
-            "auto_generator", () -> BlockEntityType.Builder.of(AutoGenBlockEntity::new,
-                    ALL_BLOCKS.stream().map(Supplier::get).toArray(Block[]::new)).build(null));
+            "auto_generator", () -> NexGensRegistrations.createBlockEntityType(
+                    ALL_BLOCKS.stream().map(Supplier::get).toArray(Block[]::new)));
     public static final Supplier<CreativeModeTab> CREATIVE_TAB = TABS.register("nexgens",
             () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.nexgens"))
                     .icon(() -> new ItemStack(STONE_ITEM.get()))
@@ -147,8 +145,7 @@ public final class NexGensNeoForge {
             event.setCanceled(true);
             return;
         }
-        boolean operator = player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
-                && serverPlayer.hasPermissions(2);
+        boolean operator = NexGensPermissions.isOperator(player);
         boolean privileged = player.isCreative() || operator;
         if (!privileged && !generator.canAccess(player)) {
             player.displayClientMessage(Component.literal("You cannot break this generator."), true);
@@ -160,7 +157,7 @@ public final class NexGensNeoForge {
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("nexgens").requires(source -> source.hasPermission(2))
+        event.getDispatcher().register(Commands.literal("nexgens").requires(NexGensPermissions.commandPermission())
                 .then(Commands.literal("reload").executes(context -> {
                     reloadAll();
                     context.getSource().sendSuccess(() -> Component.literal("NexGens configuration reloaded."), true);

@@ -1,9 +1,9 @@
-NexGens 0.0.2-BETA source target
-Branch: main
-Minecraft: 1.21.1 only
+Project: NexGens
+Mod ID: nexgens
+Release: 0.0.2-BETA
 Loader: NeoForge only
+Branch: main (single source branch)
+Minecraft profiles: 1.21.1 through 1.21.11 (one exact-version JAR per profile)
 Java: 21
-NeoForge target: 21.1.80
 
-Do not use this source or its built JAR on Minecraft 1.21.2.
-The matching 1.21.2 source is supplied separately for branch mc1.21.2.
+Gameplay/features are shared. Version-specific compatibility source is selected by -Pmc_profile. The CI workflow builds every profile and only creates the combined ZIP after all matrix jobs succeed. JARs are placed in separate Minecraft-<version> folders inside the ZIP.

@@ -7,7 +7,6 @@ import dev.nexgens.common.GeneratorSettings;
 import dev.nexgens.common.OreEntry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -43,7 +42,7 @@ public final class GeneratorHooks {
     private static List<OreEntry> validateTable(List<OreEntry> configured) {
         List<OreEntry> valid = new ArrayList<>(configured.size());
         for (OreEntry entry : configured) {
-            ResourceLocation id = ResourceLocation.tryParse(entry.blockId());
+            var id = NexGensIds.tryParse(entry.blockId());
             if (id == null || BuiltInRegistries.BLOCK.getOptional(id).isEmpty()) {
                 LOGGER.warning("Skipping unknown ore block ID '" + entry.blockId()
                         + "'. Check config/nexgens/generator.properties.");
@@ -81,7 +80,7 @@ public final class GeneratorHooks {
     }
 
     public static BlockState transform(Level level, BlockPos pos, BlockState originalState, BlockState proposedState) {
-        if (!(level instanceof ServerLevel serverLevel) || level.isClientSide) return proposedState;
+        if (!(level instanceof ServerLevel serverLevel) || NexGensLevel.isClientSide(level)) return proposedState;
 
         GeneratorKind kind;
         if (proposedState.is(Blocks.COBBLESTONE) || proposedState.is(Blocks.STONE)) {
@@ -103,10 +102,10 @@ public final class GeneratorHooks {
         );
         if (selected.isEmpty()) return proposedState;
 
-        ResourceLocation oreId = ResourceLocation.tryParse(selected.get().blockId());
+        var oreId = NexGensIds.tryParse(selected.get().blockId());
         if (oreId == null) return proposedState;
         if (kind == GeneratorKind.OVERWORLD && settings.useDeepslateVariants() && pos.getY() < 0) {
-            ResourceLocation deepId = ResourceLocation.fromNamespaceAndPath(
+            var deepId = NexGensIds.fromNamespaceAndPath(
                     oreId.getNamespace(), "deepslate_" + oreId.getPath()
             );
             if (BuiltInRegistries.BLOCK.getOptional(deepId).isPresent()) oreId = deepId;
