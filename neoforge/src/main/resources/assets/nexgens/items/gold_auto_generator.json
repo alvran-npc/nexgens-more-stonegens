@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "nexgens:item/gold_auto_generator"
+  }
+}

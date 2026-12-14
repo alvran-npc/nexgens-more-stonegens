@@ -88,8 +88,8 @@ public final class NexGensNeoForge {
             GOLD_ITEM, DIAMOND_ITEM, EMERALD_ITEM, LAPIS_ITEM, AMETHYST_ITEM, NETHERITE_ITEM);
 
     public static final Supplier<BlockEntityType<AutoGenBlockEntity>> AUTO_BE_TYPE = BLOCK_ENTITIES.register(
-            "auto_generator", () -> BlockEntityType.Builder.of(AutoGenBlockEntity::new,
-                    ALL_BLOCKS.stream().map(Supplier::get).toArray(Block[]::new)).build(null));
+            "auto_generator", () -> AutoGenBlockEntityTypeFactory.create(
+                    ALL_BLOCKS.stream().map(Supplier::get).toArray(Block[]::new)));
     public static final Supplier<CreativeModeTab> CREATIVE_TAB = TABS.register("nexgens",
             () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.nexgens"))
                     .icon(() -> new ItemStack(STONE_ITEM.get()))

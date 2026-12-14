@@ -1,43 +1,59 @@
-# Minecraft Version Support Plan
+# Minecraft Version Support
 
-## Current build profile
+## Build policy
 
-The root Gradle project currently builds the 1.21.1 target only:
+NexGens targets each Minecraft patch with a version-specific dependency profile and produces independent Fabric and NeoForge artifacts. The shared generator logic remains common; API differences are isolated in loader/version compatibility source overlays.
 
-| Component | 1.21.1 profile |
-|---|---|
-| Java | 21 |
-| Gradle wrapper | 8.10.2 |
-| Fabric Loom | 1.7.4 |
-| Fabric Loader | 0.16.10 |
-| Fabric API | 0.115.0+1.21.1 |
-| NeoForge | 21.1.80 |
+A configured build profile means the dependency versions and source overlay are selected. It does not mean an artifact has passed compilation or in-game testing. The GitHub Actions matrix compiles both loaders for every listed target and uploads each JAR independently.
 
-The loader metadata is intentionally pinned to Minecraft 1.21.1. It must not be widened just to make a single JAR appear compatible with unrelated Minecraft releases.
+## 1.21.x target matrix
 
-## Requested upper target: 26.3
+| Minecraft | Java | Fabric API | NeoForge | Source overlay | Status |
+|---|---:|---|---|---|---|
+| 1.21.1 | 21 | 0.116.12+1.21.1 | 21.1.244 | mc1_21_1 | Profile configured; CI build pending. |
+| 1.21.2 | 21 | 0.106.1+1.21.2 | 21.2.1-beta | mc1_21_2_1_21_5 | Port overlay added; CI build pending. |
+| 1.21.3 | 21 | 0.114.1+1.21.3 | 21.3.100 | mc1_21_2_1_21_5 | Port overlay added; CI build pending. |
+| 1.21.4 | 21 | 0.119.4+1.21.4 | 21.4.161 | mc1_21_2_1_21_5 | Port overlay added; CI build pending. |
+| 1.21.5 | 21 | 0.128.2+1.21.5 | 21.5.101 | mc1_21_2_1_21_5 | Port overlay added; CI build pending. |
+| 1.21.6 | 21 | 0.128.2+1.21.6 | 21.6.20-beta | mc1_21_6_1_21_10 + shared | Value I/O persistence overlay added; CI build pending. |
+| 1.21.7 | 21 | 0.129.0+1.21.7 | 21.7.25-beta | mc1_21_6_1_21_10 + shared | Value I/O persistence overlay added; CI build pending. |
+| 1.21.8 | 21 | 0.136.1+1.21.8 | 21.8.57 | mc1_21_6_1_21_10 + shared | Value I/O persistence overlay added; CI build pending. |
+| 1.21.9 | 21 | 0.134.1+1.21.9 | 21.9.16-beta | mc1_21_6_1_21_10 + shared | Value I/O persistence overlay added; CI build pending. |
+| 1.21.10 | 21 | 0.138.4+1.21.10 | 21.10.64 | mc1_21_6_1_21_10 + shared | Value I/O persistence overlay added; CI build pending. |
+| 1.21.11 | 21 | 0.141.7+1.21.11 | 21.11.48 | mc1_21_11 + shared 1.21.6+ overlay | Identifier and Value I/O adapters added; CI build pending. |
 
-Minecraft 26.3 needs a separate version-specific source/build profile and Java 25. The official Fabric example branch for 26.3 currently lists Fabric Loader 0.20.1, Fabric Loom 1.19-SNAPSHOT, and Fabric API 0.169.0+26.3. The NeoForge 26.3.x source uses ModDevGradle 2.0.148 and Java 25; the official 26.3 MDK currently lists NeoForge 26.3.0.119.
+NeoForge 1.21.2, 1.21.6, 1.21.7, and 1.21.9 profiles use beta loader releases. The build matrix intentionally does not hide that status.
 
-References:
+## Compatibility boundaries implemented in source
 
-- Fabric 26.3 example: https://github.com/FabricMC/fabric-example-mod/tree/26.3
-- Fabric 26.3 porting guide: https://github.com/FabricMC/fabric-docs/blob/main/develop/porting/index.md
-- NeoForge 26.3.x build properties: https://github.com/neoforged/NeoForge/blob/26.3.x/gradle.properties
-- NeoForge 26.3 MDK: https://github.com/NeoForgeMDKs/MDK-26.3-ModDevGradle
+- 1.21.1 keeps the original `ItemInteractionResult`, `InteractionResult.sidedSuccess`, and legacy Block Entity persistence methods.
+- 1.21.2–1.21.5 use the unified `InteractionResult` API and the updated Block Entity type creation APIs; CompoundTag/HolderLookup persistence remains available for this band. The counted-recipe Crafter mixin also switches to the `ServerLevel` method signature introduced in 1.21.2.
+- 1.21.6–1.21.10 use `ValueInput`/`ValueOutput` for Block Entity persistence and the modern ContainerHelper serialization methods. Fabric uses the relocated static `BlockRenderLayerMap` API with `ChunkSectionLayer.TRANSLUCENT`; NeoForge maps the blocks to `ChunkSectionLayer.TRANSLUCENT` through a client-only mixin accessor because the old `RenderType` setter no longer applies to chunk layers.
+- 1.21.11 reuses the 1.21.6–1.21.10 persistence and translucent chunk-layer adapters, but has its own identifier adapter because `ResourceLocation` was renamed to `Identifier`.
+- Fabric and NeoForge Block Entity type construction are handled separately because their loader APIs differ.
 
-## Support policy for the 1.21.1–26.3 range
+## Build profiles
 
-The requested range is not a single binary-compatible target. Minecraft updates change registries, menus, rendering, recipes, fluid hooks, loader APIs, mappings, and sometimes the Java baseline. Version-specific build profiles/branches are required. The root source is not automatically compatible with every intervening release.
+The default build is Minecraft 1.21.1. Select another patch with:
 
-Current status:
+```sh
+gradle --no-daemon -Pmc_profile=mc1_21_11 :fabric:build
+```
 
-- 1.21.1: configured source target; compile/runtime verification is required for this 0.0.2-BETA update.
-- 26.3: target identified; source port not implemented or compiled in this snapshot.
-- Intermediate releases between 1.21.1 and 26.3: not yet ported as separate build targets.
+Use `:neoforge:build` for the NeoForge artifact. Profiles live in `build-profiles/`. The Gradle wrapper targets 9.2.1, Fabric Loom uses the remapping plugin ID for obfuscated 1.21.x versions, and NeoForge uses ModDevGradle 2.0.150.
 
-Do not claim any version in the requested range as supported until its Fabric and NeoForge artifacts have compiled and its client/server behavior has been tested. The 26.3 port must include version-specific changes to both loader adapters and the Minecraft API usage in common code where necessary.
+## 26.x
+
+26.x is not part of this 1.21.x source pass. Starting with 26.1, Minecraft uses the non-obfuscated toolchain path and Fabric Loom requires the non-remapping plugin ID. It should remain a distinct compatibility build/source set (and may need additional source adapters), while still sharing loader-independent NexGens logic where practical.
+
+## Verification boundary
+
+- The shared `common` Java sources are checked with `javac --release 21`.
+- Static resource and profile validation runs without fetching Minecraft dependencies.
+- The source package is not marked as fully supported until all 22 loader/version build jobs pass and each resulting client/server JAR is tested in game.
+- This packaging environment has no installed Gradle executable, the included Gradle wrapper JAR is absent, and the Gradle distribution host is not reachable. Therefore loader compilation and JUnit execution could not be performed here.
+- Runtime tests still required: client and dedicated server launch, rendering, crafting consumption, Crafter exclusion, fluid interactions, storage, hopper output, and world persistence.
 
 ## Netherite counted recipe safety
 
-The Netherite Auto Generator recipe requires stack counts greater than one in occupied crafting slots. The crafting-table result-slot mixin consumes the additional ingredients after vanilla consumes one item per slot. The recipe is deliberately excluded from the vanilla Crafter block, which consumes only one item per occupied slot. Both protections must be retained when porting the recipe to newer Minecraft versions.
+The Netherite Auto Generator recipe requires stack counts greater than one in occupied crafting slots. The crafting-table result-slot mixin consumes additional ingredients after vanilla consumes one item per slot. The recipe is excluded from the vanilla Crafter block, which consumes only one item per occupied slot. Both protections must be retained and tested on every target.

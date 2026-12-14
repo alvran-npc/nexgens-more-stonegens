@@ -1,11 +1,27 @@
 plugins {
-    id 'fabric-loom' version '1.7.4' apply false
-    id 'net.neoforged.moddev' version '2.0.80' apply false
+    id 'net.fabricmc.fabric-loom-remap' version '1.14.6' apply false
+    id 'net.neoforged.moddev' version '2.0.150' apply false
 }
 
+// Each Minecraft patch has its own dependency lock and selects a small compatibility source overlay.
+def selectedProfile = providers.gradleProperty('mc_profile').getOrElse('mc1_21_1')
+def profileFile = file("build-profiles/${selectedProfile}.properties")
+if (!profileFile.isFile()) {
+    throw new GradleException("Unknown Minecraft profile '${selectedProfile}'. See build-profiles/.")
+}
+def profileValues = new Properties()
+profileFile.withInputStream { profileValues.load(it) }
+if (!profileValues.getProperty('minecraft_version') || !profileValues.getProperty('compatibility_band')) {
+    throw new GradleException("Minecraft profile '${selectedProfile}' is missing required fields.")
+}
+ext.mcProfileName = selectedProfile
+ext.mcProfile = profileValues
+
 allprojects {
+    ext.mcProfileName = rootProject.ext.mcProfileName
+    ext.mcProfile = rootProject.ext.mcProfile
     group = 'dev.nexgens'
-    version = "${mod_version}+mc${minecraft_version}"
+    version = "${rootProject.findProperty('mod_version')}+mc${rootProject.ext.mcProfile.getProperty('minecraft_version')}"
 
     repositories {
         mavenCentral()
@@ -16,6 +32,6 @@ allprojects {
 
 tasks.register('buildAll') {
     group = 'build'
-    description = 'Builds the common module and both loader artifacts.'
+    description = 'Builds the common module and both loader artifacts for the selected Minecraft profile.'
     dependsOn ':common:build', ':fabric:build', ':neoforge:build'
 }

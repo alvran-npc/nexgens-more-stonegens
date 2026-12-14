@@ -1,9 +1,9 @@
 # NexGens Implementation Status
 
 - Mod version: `0.0.2-BETA`
-- Configured Minecraft target: `1.21.1`
-- Java: `21`
-- Loaders: Fabric and NeoForge
+- Configured Minecraft profiles: `1.21.1` through `1.21.11`
+- Java compile target: `21`
+- Loaders: Fabric and NeoForge, separate artifacts for each profile
 
 ## Generator Features in This Update
 
@@ -20,15 +20,18 @@
 
 - Economy, Sell, Sellwand, and their plugin-inspired systems remain removed by project decision.
 
-## Version Support
+## Version Compatibility Source
 
-- The root Gradle profile is configured for Minecraft 1.21.1, Java 21, Fabric Loader 0.16.10 / Fabric API 0.115.0+1.21.1, and NeoForge 21.1.80.
-- Minecraft 26.3 has been identified as a future separate port target requiring Java 25 and current loader toolchains. It is not implemented or verified in this source snapshot.
-- Intermediate Minecraft releases also require separate version-specific builds and are not claimed as supported. See `VERSION_SUPPORT.md`.
+- `build-profiles/` contains one dependency profile for every Minecraft patch from 1.21.1 through 1.21.11.
+- Fabric and NeoForge use separate build configurations and upload separate artifacts in the 22-job CI matrix.
+- Version-sensitive code is isolated into source overlays: the 1.21.1 interaction/persistence path, the 1.21.2–1.21.5 interaction and Block Entity registration path, the 1.21.6+ ValueInput/ValueOutput persistence path, the 1.21.6+ translucent chunk-layer registration path, and the 1.21.11 Identifier path.
+- The Netherite recipe Crafter mixin has its own `Level` adapter for 1.21.1 and `ServerLevel` adapters for 1.21.2+.
+- Minecraft 26.x is not implemented in this update. Its non-obfuscated toolchain and Java 25 requirement call for a separate compatibility build, while common NexGens logic can still be shared.
 
 ## Verification Boundary
 
-- Shared `common` sources can be compiled with Java 21 directly.
-- Resource validation checks JSON, loader metadata, all ten generator models/items/recipes, the counted recipe and mixin declarations.
-- Gradle/JUnit and both loader builds must be run in CI or on a machine with Gradle distribution/dependency access.
-- Client/server runtime, rendering, crafting consumption, Crafter exclusion, fluid interactions, storage, hopper output, and world persistence still require in-game testing for this update.
+- `scripts/verify-source.sh` passed 1,535 static source/resource checks, compiled the `common` Java sources with Java 21, and validated the artifact verifier shell syntax.
+- All 117 JSON resources parse, and the CI workflow parses as YAML with 11 Minecraft profiles across two loaders.
+- The build profiles and source overlays are configured, but no Fabric or NeoForge loader build was completed in this packaging environment because Gradle 9.2.1 could not be downloaded.
+- CI must pass all 22 loader/version build jobs before these targets are marked build-verified.
+- Client/server runtime, rendering, crafting consumption, Crafter exclusion, fluid interactions, storage, hopper output, and world persistence still require in-game testing.

@@ -15,7 +15,7 @@ NexGens is a generator mod for Skyblock, OneBlock, and similar Minecraft worlds.
 ## Dependencies
 - **Fabric:** Fabric Loader and Fabric API.
 - **NeoForge:** NeoForge.
-- **Java:** Java 21 for the Minecraft 1.21.1 build target.
+- **Java:** Java 21 for Minecraft 1.21.1 through 1.21.11 profiles.
 - No additional mods are required.
 
 ## Recipes
@@ -54,8 +54,8 @@ The Netherite recipe is a counted special recipe; it is not supported by the van
 ## Version
 - **NexGens:** `0.0.2-BETA`.
 - **Release channel:** Beta.
-- **Configured Minecraft build target:** `1.21.1`.
-- **Configured loaders:** Fabric and NeoForge.
-- **Java:** 21 for Minecraft 1.21.1.
-- **Requested future target range:** `1.21.1` through `26.3`. The 26.3 port and intermediate version-specific targets are not complete or verified in this source snapshot; this release does not claim they are supported yet.
-- Build and runtime support must be verified separately for each Minecraft version and loader before it is advertised as supported.
+- **Configured Minecraft profiles:** `1.21.1` through `1.21.11`, with one selectable profile per patch version.
+- **Configured loaders:** Fabric and NeoForge, built as separate artifacts for every selected Minecraft profile.
+- **Java:** 21 for all Minecraft `1.21.x` profiles in this release.
+- **26.x:** Not included in this source pass. Minecraft 26.x uses a different non-obfuscated toolchain path and will be handled as a separate compatibility build while sharing common NexGens logic where practical.
+- A configured profile and CI job do not by themselves prove compatibility. Each loader/version combination must compile successfully and pass client/server runtime tests before it is advertised as fully supported.

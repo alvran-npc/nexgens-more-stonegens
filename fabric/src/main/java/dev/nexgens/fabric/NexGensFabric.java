@@ -15,7 +15,6 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -24,6 +23,7 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import dev.nexgens.fabric.recipe.NetheriteAutoGeneratorRecipe;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
 
@@ -64,21 +64,20 @@ public final class NexGensFabric implements ModInitializer {
             DIAMOND_ITEM, EMERALD_ITEM, LAPIS_ITEM, AMETHYST_ITEM, NETHERITE_ITEM);
 
     public static final RecipeSerializer<NetheriteAutoGeneratorRecipe> NETHERITE_RECIPE_SERIALIZER = Registry.register(
-            BuiltInRegistries.RECIPE_SERIALIZER, id("netherite_auto_generator"), NetheriteAutoGeneratorRecipe.SERIALIZER);
+            BuiltInRegistries.RECIPE_SERIALIZER, NexGensIds.fromNamespaceAndPath(MOD_ID, "netherite_auto_generator"), NetheriteAutoGeneratorRecipe.SERIALIZER);
 
     public static final BlockEntityType<AutoGenBlockEntity> AUTO_BE_TYPE = Registry.register(
-            BuiltInRegistries.BLOCK_ENTITY_TYPE, id("auto_generator"),
-            BlockEntityType.Builder.of(AutoGenBlockEntity::new, ALL_BLOCKS.toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
+            BuiltInRegistries.BLOCK_ENTITY_TYPE, NexGensIds.fromNamespaceAndPath(MOD_ID, "auto_generator"),
+            FabricBlockEntityTypeBuilder.create(AutoGenBlockEntity::new,
+                    ALL_BLOCKS.toArray(net.minecraft.world.level.block.Block[]::new)).build());
 
     public static final CreativeModeTab CREATIVE_TAB = Registry.register(
-            BuiltInRegistries.CREATIVE_MODE_TAB, id("nexgens"),
+            BuiltInRegistries.CREATIVE_MODE_TAB, NexGensIds.fromNamespaceAndPath(MOD_ID, "nexgens"),
             FabricItemGroup.builder().title(Component.translatable("itemGroup.nexgens"))
                     .icon(() -> new ItemStack(STONE_ITEM))
                     .displayItems((parameters, output) -> GENERATOR_ITEMS.forEach(output::accept)).build());
 
     public static volatile AutoGeneratorSettings AUTO_SETTINGS = AutoGeneratorSettings.defaults();
-
-    private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(MOD_ID, path); }
 
     private static BlockBehaviour.Properties blockProperties() {
         return BlockBehaviour.Properties.of().strength(50.0F, 1200.0F)
@@ -86,11 +85,11 @@ public final class NexGensFabric implements ModInitializer {
     }
 
     private static AutoGenBlock registerBlock(AutoGeneratorType type) {
-        return Registry.register(BuiltInRegistries.BLOCK, id(type.registryId()), new AutoGenBlock(blockProperties(), type));
+        return Registry.register(BuiltInRegistries.BLOCK, NexGensIds.fromNamespaceAndPath(MOD_ID, type.registryId()), new AutoGenBlock(blockProperties(), type));
     }
 
     private static Item registerItem(AutoGeneratorType type, AutoGenBlock block) {
-        return Registry.register(BuiltInRegistries.ITEM, id(type.registryId()),
+        return Registry.register(BuiltInRegistries.ITEM, NexGensIds.fromNamespaceAndPath(MOD_ID, type.registryId()),
                 new AutoGenBlockItem(block, AutoGenBlockItem.createProperties(type)));
     }
 
