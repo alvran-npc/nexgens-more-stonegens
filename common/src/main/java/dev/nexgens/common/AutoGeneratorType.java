@@ -27,9 +27,7 @@ public enum AutoGeneratorType {
     AMETHYST("amethyst_auto_generator", "Amethyst Auto Generator", "minecraft:amethyst_block", List.of(
             drop("minecraft:amethyst_shard"))),
     NETHERITE("netherite_auto_generator", "Netherite Auto Generator", "minecraft:netherite_block", List.of(
-            drop("minecraft:stone"), drop("minecraft:cobblestone"), drop("minecraft:granite"),
-            drop("minecraft:andesite"), drop("minecraft:diorite"), drop("minecraft:cobbled_deepslate"),
-            drop("minecraft:deepslate")));
+            drop("minecraft:ancient_debris"), drop("minecraft:netherite_scrap")));
 
     private final String registryId;
     private final String displayName;

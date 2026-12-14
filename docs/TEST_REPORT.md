@@ -11,11 +11,11 @@
 
 | Check | Result | Notes |
 |---|---|---|
-| Source and resource validation | PASS | `scripts/validate-project.py` completed 198 checks for the single-target NeoForge project. |
+| Source and resource validation | PASS | `scripts/validate-project.py` completed 219 checks for the single-target NeoForge project, including Netherite outputs, the retained Auto Cobble Nether Gens choice, and glass casing texture mapping. |
 | Shared Java compilation | PASS | `scripts/verify-source.sh` compiled all `common/src/main/java` sources with `javac --release 21`. |
 | JSON resources | PASS | All 47 JSON resources parsed successfully. |
 | NeoForge TOML | PASS | `neoforge.mods.toml` parsed and Minecraft/NeoForge dependency ranges were checked. |
-| Recipe and model validation | PASS | Ten dedicated generator resources, nine shaped recipes, and the counted Netherite recipe were checked. |
+| Recipe and model validation | PASS | Ten dedicated resource-generator sets, the original Auto Cobble Nether Gens recipe, ten standard shaped recipes, the counted Netherite recipe, and all glass casing UV mappings were checked. |
 | CI configuration | PASS | Workflow YAML parsed and builds/uploads only the NeoForge artifact. |
 | Shell script syntax | PASS | `scripts/verify-artifacts.sh` passed `sh -n`. |
 
@@ -23,8 +23,8 @@
 
 | Check | Result | Notes |
 |---|---|---|
-| Gradle JUnit suite (`:common:test`) | NOT RUN | Requires the configured Gradle distribution and Maven dependency access. |
-| NeoForge Gradle build (`:neoforge:build`) | NOT RUN | Requires Gradle and NeoForge dependency access. |
+| Gradle JUnit suite (`:common:test`) | NOT RUN | The configured Gradle distribution could not be downloaded because this environment could not resolve services.gradle.org. |
+| NeoForge Gradle build (`:neoforge:build`) | NOT RUN | Not run because the Gradle distribution download was blocked by DNS resolution failure for services.gradle.org. |
 | NeoForge JAR content verification | NOT RUN | Runs after a successful Gradle build creates the JAR. |
 | Minecraft client and dedicated-server launch | NOT RUN | Requires a running Minecraft 1.21.1 NeoForge environment. |
 | Generator gameplay, crafting, storage, and persistence | NOT RUN | Requires in-game testing. |

@@ -7,7 +7,8 @@ NexGens is a generator mod for Skyblock, OneBlock, and similar Minecraft worlds.
 - Level-based Overworld Stone and Cobblestone generation with configurable weighted ore selection.
 - Level-based Nether Basalt generation with a separate ore table, including Ancient Debris at its configured minimum level.
 - Player-level selection includes online Survival, Creative, and Spectator players. Hardcore worlds are included through their Survival game mode.
-- Ten dedicated Auto Generators: Stone, Coal, Iron, Copper, Gold, Diamond, Emerald, Lapis, Amethyst, and Netherite.
+- Ten dedicated resource Auto Generators: Stone, Coal, Iron, Copper, Gold, Diamond, Emerald, Lapis, Amethyst, and Netherite.
+- The original Auto Cobble Nether Gens remains available as a separate craftable generator, with selectable Cobble and Nether modes.
 - Auto Generators use an obsidian base, glass casing, and a visible core matching the generator type.
 - Auto Generator storage, configurable production interval, BLOCK or LOOT output, and automatic output to compatible containers below the block.
 - Configurable chances, minimum levels, weighted drops, player search radius, deepslate variants, and generator access.
@@ -19,7 +20,21 @@ NexGens is a generator mod for Skyblock, OneBlock, and similar Minecraft worlds.
 - No additional mods are required.
 
 ## Recipes
-All regular Auto Generators use the same pattern. Replace `O` with the block matching the generator type.
+Auto Cobble Nether Gens retains its original recipe and remains separate from the resource-specific generators.
+
+```text
+Q Q Q
+N U E
+O O O
+```
+
+- `Q` — Smooth Stone.
+- `N` — Lava Bucket.
+- `U` — Blue Ice.
+- `E` — Water Bucket.
+- `O` — Obsidian.
+
+All regular resource Auto Generators use the same pattern. Replace `O` with the block matching the generator type.
 
 ```text
 X X X
@@ -39,7 +54,7 @@ F O F
 D D D
 ```
 
-- `X` — Tinted Glass.
+- `X` — Tinted Glass. The Netherite Generator casing also uses the tinted-glass texture.
 - `F` — 4 Netherite Blocks in each slot (8 total).
 - `O` — 2 Diamond Auto Generators.
 - `D` — Obsidian.

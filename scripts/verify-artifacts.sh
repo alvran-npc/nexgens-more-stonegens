@@ -36,6 +36,10 @@ for name in stone coal iron copper gold diamond emerald lapis amethyst netherite
     require_entry "assets/nexgens/models/item/${name}_auto_generator.json"
     require_entry "data/nexgens/recipe/${name}_auto_generator.json"
 done
+require_entry 'assets/nexgens/blockstates/auto_cobble_nether_gens.json'
+require_entry 'assets/nexgens/models/block/auto_cobble_nether_gens.json'
+require_entry 'assets/nexgens/models/item/auto_cobble_nether_gens.json'
+require_entry 'data/nexgens/recipe/auto_cobble_nether_gens.json'
 
 if grep -Eiq '(^|/)(economy|sell|sellwand)(/|[^/]*\.class$)|Sellwand|NexGensSell|EconomySavedData' "$CONTENTS"; then
     echo "Unexpected economy/selling classes found in $ARTIFACT" >&2

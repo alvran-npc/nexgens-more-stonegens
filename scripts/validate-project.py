@@ -63,6 +63,8 @@ def main() -> None:
 
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     check(changelog.startswith("# Changelog\n\n## 0.0.2-BETA"), "CHANGELOG starts with 0.0.2-BETA")
+    check("Minecraft version update: this release targets Minecraft 1.21.1 only" in changelog,
+          "CHANGELOG explicitly records the Minecraft version target for this update")
     entries = re.split(r"(?m)^## ", changelog)[1:]
     check(len(entries) >= 2 and entries[1].startswith("0.0.1\n"), "CHANGELOG retains 0.0.1 history")
     for entry in entries:
@@ -101,8 +103,7 @@ def main() -> None:
         "lapis": ("lapis_auto_generator", "minecraft:lapis_block", {"minecraft:lapis_lazuli"}),
         "amethyst": ("amethyst_auto_generator", "minecraft:amethyst_block", {"minecraft:amethyst_shard"}),
         "netherite": ("netherite_auto_generator", "minecraft:netherite_block", {
-            "minecraft:stone", "minecraft:cobblestone", "minecraft:granite", "minecraft:andesite",
-            "minecraft:diorite", "minecraft:cobbled_deepslate", "minecraft:deepslate"}),
+            "minecraft:ancient_debris", "minecraft:netherite_scrap"}),
     }
     common_enum = (ROOT / "common/src/main/java/dev/nexgens/common/AutoGeneratorType.java").read_text(encoding="utf-8")
     check("NETHERITE(" in common_enum and "0.0.2-BETA" in common_enum,
@@ -125,8 +126,13 @@ def main() -> None:
               f"NeoForge {name} blockstate points to its model")
         check(block_model["textures"]["base"] == "minecraft:block/obsidian",
               f"NeoForge {name} model has an obsidian base")
-        check(block_model["textures"]["glass"] == "minecraft:block/glass",
-              f"NeoForge {name} model has a glass casing")
+        expected_glass = "minecraft:block/tinted_glass" if name == "netherite" else "minecraft:block/glass"
+        check(block_model["textures"]["glass"] == expected_glass,
+              f"NeoForge {name} model has the correct glass casing texture")
+        glass_faces = [face for element in block_model["elements"]
+                       for face in element.get("faces", {}).values() if face.get("texture") == "#glass"]
+        check(bool(glass_faces) and all(face.get("uv") == [0, 0, 16, 16] for face in glass_faces),
+              f"NeoForge {name} glass faces display the full glass texture")
         check(block_model["textures"]["core"] == core_id.replace("minecraft:", "minecraft:block/"),
               f"NeoForge {name} model core matches its material")
         check(len(block_model["elements"]) >= 12, f"NeoForge {name} model is a multi-part 3D block")
@@ -148,6 +154,26 @@ def main() -> None:
                   f"NeoForge {name} recipe uses the shared glass tag")
             check(recipe.get("result", {}).get("id") == f"nexgens:{registry_id}",
                   f"NeoForge {name} recipe outputs the correct generator")
+
+    legacy_type = re.search(r'(?m)^    LEGACY\("auto_cobble_nether_gens"', common_enum)
+    check(legacy_type is not None, "original Auto Cobble Nether Gens type remains registered")
+    legacy_recipe = load_json(recipes_dir / "auto_cobble_nether_gens.json")
+    check(legacy_recipe.get("result", {}).get("id") == "nexgens:auto_cobble_nether_gens",
+          "original Auto Cobble Nether Gens crafting recipe remains available")
+    check(legacy_recipe.get("pattern") == ["QQQ", "NUE", "OOO"],
+          "original Auto Cobble Nether Gens keeps its original crafting pattern")
+    legacy_blockstate = load_json(assets / "blockstates/auto_cobble_nether_gens.json")
+    legacy_block_model = load_json(assets / "models/block/auto_cobble_nether_gens.json")
+    legacy_item_model = load_json(assets / "models/item/auto_cobble_nether_gens.json")
+    check(legacy_blockstate["variants"][""]["model"] == "nexgens:block/auto_cobble_nether_gens",
+          "original Auto Cobble Nether Gens blockstate remains linked to its model")
+    check(bool(legacy_block_model.get("elements")) and legacy_item_model.get("parent") == "nexgens:block/auto_cobble_nether_gens",
+          "original Auto Cobble Nether Gens retains its 3D block and item models")
+    main_registration = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java").read_text(encoding="utf-8")
+    check(re.search(r'GENERATOR_ITEMS\s*=\s*List\.of\(AUTO_ITEM,', main_registration) is not None,
+          "original Auto Cobble Nether Gens item remains in the creative tab as a separate choice")
+    check("AUTO_BLOCK" in main_registration and "AUTO_ITEM" in main_registration,
+          "original Auto Cobble Nether Gens block and item remain registered")
 
     glass_tag = load_json(ROOT / "neoforge/src/main/resources/data/nexgens/tags/item/auto_generator_glass.json")
     check("minecraft:glass" in glass_tag["values"] and "minecraft:tinted_glass" in glass_tag["values"],
@@ -183,10 +209,17 @@ def main() -> None:
           "NeoForge build generates the Mixin refmap")
     block_entity = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockEntity.java").read_text(encoding="utf-8")
     check("generateSpecializedPending" in block_entity, "NeoForge block entity generates dedicated output pools")
+    item_lore = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockItem.java").read_text(encoding="utf-8")
+    check('case NETHERITE -> "Produces Ancient Debris and Netherite Scrap."' in item_lore,
+          "Netherite Auto Generator lore matches its Ancient Debris and Netherite Scrap output")
+    check('case LEGACY -> "Switches between Overworld Cobble and Nether Basalt generation modes."' in item_lore,
+          "Auto Cobble Nether Gens lore describes the retained Cobble and Nether modes")
     main = (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java").read_text(encoding="utf-8")
     check("NETHERITE_RECIPE_SERIALIZER" in main and "GENERATOR_ITEMS" in main,
           "NeoForge registers the special serializer and all generator items")
     check("NexGens 0.0.2-BETA initialized." in main, "NeoForge startup log matches release version")
+    check("AUTO_ITEM" in main and "GENERATOR_ITEMS" in main,
+          "creative tab registration includes the legacy Auto Cobble Nether Gens item")
 
     # Ensure the loader-only source package and configs do not contain Fabric code.
     source_roots = [ROOT / "common/src", ROOT / "neoforge/src"]

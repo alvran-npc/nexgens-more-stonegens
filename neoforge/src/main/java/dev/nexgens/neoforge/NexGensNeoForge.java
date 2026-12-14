@@ -84,8 +84,8 @@ public final class NexGensNeoForge {
     public static final List<Supplier<AutoGenBlock>> ALL_BLOCKS = List.of(AUTO_BLOCK, STONE_BLOCK, COAL_BLOCK,
             IRON_BLOCK, COPPER_BLOCK, GOLD_BLOCK, DIAMOND_BLOCK, EMERALD_BLOCK, LAPIS_BLOCK,
             AMETHYST_BLOCK, NETHERITE_BLOCK);
-    public static final List<Supplier<Item>> GENERATOR_ITEMS = List.of(STONE_ITEM, COAL_ITEM, IRON_ITEM, COPPER_ITEM,
-            GOLD_ITEM, DIAMOND_ITEM, EMERALD_ITEM, LAPIS_ITEM, AMETHYST_ITEM, NETHERITE_ITEM);
+    public static final List<Supplier<Item>> GENERATOR_ITEMS = List.of(AUTO_ITEM, STONE_ITEM, COAL_ITEM, IRON_ITEM,
+            COPPER_ITEM, GOLD_ITEM, DIAMOND_ITEM, EMERALD_ITEM, LAPIS_ITEM, AMETHYST_ITEM, NETHERITE_ITEM);
 
     public static final Supplier<BlockEntityType<AutoGenBlockEntity>> AUTO_BE_TYPE = BLOCK_ENTITIES.register(
             "auto_generator", () -> BlockEntityType.Builder.of(AutoGenBlockEntity::new,

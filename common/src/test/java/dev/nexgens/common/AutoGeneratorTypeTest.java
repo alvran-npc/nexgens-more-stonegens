@@ -9,16 +9,27 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AutoGeneratorTypeTest {
     @Test
-    void registersAllNineSpecializedGeneratorTypes() {
+    void registersAllTenSpecializedGeneratorTypes() {
         assertEquals(10, java.util.Arrays.stream(AutoGeneratorType.values()).filter(AutoGeneratorType::isSpecialized).count());
     }
 
     @Test
-    void stoneAndNetheriteGeneratorsUseTheRequestedStonePool() {
+    void stoneGeneratorUsesTheRequestedStonePool() {
         Set<String> expected = Set.of("minecraft:stone", "minecraft:cobblestone", "minecraft:granite",
                 "minecraft:andesite", "minecraft:diorite", "minecraft:cobbled_deepslate", "minecraft:deepslate");
         assertEquals(expected, ids(AutoGeneratorType.STONE));
-        assertEquals(expected, ids(AutoGeneratorType.NETHERITE));
+    }
+
+    @Test
+    void netheriteGeneratorProducesAncientDebrisAndNetheriteScrapOnly() {
+        assertEquals(Set.of("minecraft:ancient_debris", "minecraft:netherite_scrap"), ids(AutoGeneratorType.NETHERITE));
+    }
+
+    @Test
+    void legacyAutoCobbleNetherGeneratorRemainsASeparateSelectableType() {
+        assertEquals("auto_cobble_nether_gens", AutoGeneratorType.LEGACY.registryId());
+        assertFalse(AutoGeneratorType.LEGACY.isSpecialized());
+        assertTrue(AutoGeneratorType.LEGACY.drops().isEmpty());
     }
 
     @Test

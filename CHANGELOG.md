@@ -2,7 +2,11 @@
 
 ## 0.0.2-BETA
 ### Mod Changes
+- Minecraft version update: this release targets Minecraft 1.21.1 only, using NeoForge only. Future Minecraft targets will be documented in their own version-branch changelogs.
 - Restricted this release to Minecraft 1.21.1 with NeoForge only.
+- Corrected the Netherite Auto Generator output pool to Ancient Debris and Netherite Scrap.
+- Restored Auto Cobble Nether Gens as a separate craftable and creative-tab choice alongside the dedicated resource generators.
+- Improved glass casing texture mapping so the glass panels show the full glass texture; the Netherite casing now uses the tinted-glass texture.
 - Reworked portable Auto Generators into dedicated resource-specific generator types.
 - Auto Generator blocks now use an obsidian pedestal, glass casing, and a visible resource core.
 - Updated the generator item names and descriptions for the dedicated variants.
@@ -10,11 +14,12 @@
 ### New Features
 - Added Stone Auto Generator for Stone, Cobblestone, Granite, Andesite, Diorite, Cobbled Deepslate, and Deepslate.
 - Added Coal, Iron, Copper, Gold, Diamond, Emerald, Lapis, and Amethyst Auto Generators.
-- Added Netherite Auto Generator using the requested stone-variant output pool.
+- Added Netherite Auto Generator producing Ancient Debris and Netherite Scrap.
 - Added a counted Netherite Auto Generator crafting recipe requiring four Netherite Blocks in each side slot and two Diamond Auto Generators in the center.
 - Added recipe protection so the counted Netherite recipe cannot be exploited through the vanilla Crafter.
 
 ### New Recipes
+- Auto Cobble Nether Gens (retained as a separate choice).
 - Stone Auto Generator.
 - Coal Auto Generator.
 - Iron Auto Generator.

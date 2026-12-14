@@ -22,7 +22,7 @@ public final class AutoGenBlockItem extends BlockItem {
 
     public static Item.Properties createProperties(AutoGeneratorType type) {
         String line = switch (type) {
-            case LEGACY -> "Legacy portable cobble and Nether generator.";
+            case LEGACY -> "Switches between Overworld Cobble and Nether Basalt generation modes.";
             case STONE -> "Produces stone and common underground stone variants.";
             case COAL -> "Produces coal over time.";
             case IRON -> "Produces raw iron and iron nuggets.";
@@ -32,7 +32,7 @@ public final class AutoGenBlockItem extends BlockItem {
             case EMERALD -> "Produces emeralds over time.";
             case LAPIS -> "Produces lapis lazuli.";
             case AMETHYST -> "Produces amethyst shards.";
-            case NETHERITE -> "Produces stone and common underground stone variants.";
+            case NETHERITE -> "Produces Ancient Debris and Netherite Scrap.";
         };
         Component name = Component.literal(type.displayName())
                 .withStyle(style -> style.withColor(ChatFormatting.AQUA).withItalic(false).withBold(false));
