@@ -14,11 +14,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Consumes the extra 3+3 Netherite Blocks and one extra Diamond Auto Generator after vanilla's one-per-slot cost. */
-@Mixin(ResultSlot.class)
+@Mixin(value = ResultSlot.class, remap = false)
 public abstract class CraftingResultSlotMixin {
-    @Shadow @Final private CraftingContainer craftSlots;
+    @Shadow(remap = false) @Final private CraftingContainer craftSlots;
 
-    @Inject(method = "onTake", at = @At("TAIL"))
+    @Inject(method = "onTake", at = @At("TAIL"), remap = false)
     private void nexgens$consumeCountedNetheriteIngredients(Player player, ItemStack crafted, CallbackInfo ci) {
         if (!crafted.is(NexGensNeoForge.NETHERITE_ITEM.get()) || craftSlots.getContainerSize() != 9) return;
         consumeExtra(3, Items.NETHERITE_BLOCK, 3);

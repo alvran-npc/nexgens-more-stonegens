@@ -259,13 +259,15 @@ check("PlacementInfo.NOT_PLACEABLE" in recipe_12111_java and "isSpecial()" in re
 check("craftSlots.removeItem(slot, amount)" in result_slot_mixin
       and "stack.shrink" not in result_slot_mixin,
       "Netherite recipe consumes extra quantities through the crafting container API")
-check('@Inject(method = "onTake", at = @At("TAIL"))' in result_slot_mixin
-      and 'remap = false' not in result_slot_mixin,
-      "counted crafting result hook uses remapped vanilla method names")
+check('@Mixin(value = ResultSlot.class, remap = false)' in result_slot_mixin
+      and '@Shadow(remap = false)' in result_slot_mixin
+      and '@Inject(method = "onTake", at = @At("TAIL"), remap = false)' in result_slot_mixin,
+      "counted crafting result mixin targets Mojang-mapped NeoForge names without legacy SRG remapping")
 for band in BANDS:
     crafter_mixin = read_text(ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/mixin/CrafterBlockMixin.java")
-    check('remap = false' not in crafter_mixin and 'method = "getPotentialResults"' in crafter_mixin,
-          f"{band} Crafter protection targets the remapped vanilla method")
+    check('@Mixin(value = CrafterBlock.class, remap = false)' in crafter_mixin
+          and '@Inject(method = "getPotentialResults", at = @At("RETURN"), cancellable = true, remap = false)' in crafter_mixin,
+          f"{band} Crafter protection targets Mojang-mapped NeoForge names without legacy SRG remapping")
 check('versionRange="${neoforge_version_range}"' in mods_toml
       and 'versionRange="${minecraft_version_range}"' in mods_toml,
       "NeoForge mod metadata follows the selected profile, including Minecraft 1.21.11")
