@@ -54,6 +54,9 @@ def main() -> None:
           "common tests use the pinned JUnit Jupiter dependency")
     check("testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'" in common_build,
           "common test runtime includes the JUnit Platform launcher required by Gradle 9")
+    verify_script = (ROOT / "scripts/verify-source.sh").read_text(encoding="utf-8")
+    check('rm -f "$obsolete"' in verify_script and 'CLEANUP: removed obsolete source:' in verify_script,
+          "source verification removes only the known stale version-sensitive recipe files from older extractions")
 
     expected_versions = [f"1.21.{minor}" for minor in range(1, 12)]
     expected_profiles = [f"mc1_21_{minor}" for minor in range(1, 12)]

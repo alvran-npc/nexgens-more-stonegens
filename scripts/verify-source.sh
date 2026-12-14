@@ -5,14 +5,15 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 TMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR"' EXIT HUP INT TERM
 
-# Give a direct, actionable message when an older extracted project still contains
-# the pre-overlay recipe implementations. Do not delete user files automatically.
+# Older ZIPs placed the version-sensitive recipe under src/main/java. The current
+# project keeps that class only in the selected src/compat overlay. When a user
+# extracts an update over an older folder, remove only these exact obsolete files
+# so they cannot create duplicate classes during a later Gradle build.
 for loader in fabric neoforge; do
     obsolete="$ROOT/$loader/src/main/java/dev/nexgens/$loader/recipe/NetheriteAutoGeneratorRecipe.java"
     if [ -f "$obsolete" ]; then
-        echo "FAIL: stale version-sensitive recipe source found: ${obsolete#"$ROOT"/}" >&2
-        echo "Remove that stale file or extract the latest ZIP into a new, empty folder." >&2
-        exit 1
+        rm -f "$obsolete"
+        echo "CLEANUP: removed obsolete source: ${obsolete#"$ROOT"/}"
     fi
 done
 

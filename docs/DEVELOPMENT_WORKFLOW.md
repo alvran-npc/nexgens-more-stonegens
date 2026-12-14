@@ -24,6 +24,8 @@ sh scripts/verify-artifacts.sh all mc1_21_11
 
 Select any profile from `build-profiles/`, for example `mc1_21_2`, `mc1_21_6`, or `mc1_21_11`. For separate loader builds, replace the Gradle tasks with `:fabric:build` or `:neoforge:build` and pass the matching loader/profile to the artifact verifier.
 
+When updating an older extracted project in place, `verify-source.sh` automatically removes only the obsolete `NetheriteAutoGeneratorRecipe.java` files under `fabric/src/main/java/.../recipe/` and `neoforge/src/main/java/.../recipe/`. The active recipe implementations live in version-specific `src/compat` overlays. Other files are not removed by this cleanup.
+
 Expected artifact naming pattern:
 
 ```text
