@@ -1,0 +1,8 @@
+NexGens source target
+
+- Development: one main source branch (`main`).
+- Loader: NeoForge only.
+- Supported Minecraft versions in this source: 1.21.1 and 1.21.11 only.
+- Minecraft 1.21.2 through 1.21.10 are intentionally excluded from this build matrix.
+- Shared gameplay features are maintained once; selected compatibility overlays adapt each exact target.
+- Release package: one ZIP with separate Minecraft-1.21.1 and Minecraft-1.21.11 folders.

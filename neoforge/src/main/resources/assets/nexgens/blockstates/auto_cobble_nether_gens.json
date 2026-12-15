@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "nexgens:block/auto_cobble_nether_gens" }
+  }
+}

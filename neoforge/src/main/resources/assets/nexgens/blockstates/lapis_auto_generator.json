@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "nexgens:block/lapis_auto_generator"
+    }
+  }
+}

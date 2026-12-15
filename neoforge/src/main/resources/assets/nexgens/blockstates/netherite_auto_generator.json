@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "nexgens:block/netherite_auto_generator"
+    }
+  }
+}
