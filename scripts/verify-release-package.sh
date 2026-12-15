@@ -1,6 +1,8 @@
 #!/bin/sh
 set -eu
-ZIP_FILE=${1:-release-package/NexGens-0.0.2-BETA-MC1.21.1-and-1.21.11-NeoForge.zip}
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+VERSION=$(awk -F= '/^mod_version=/ {print $2; exit}' "$ROOT/gradle.properties")
+ZIP_FILE=${1:-"$ROOT/release-package/NexGens-${VERSION}-MC1.21.1-and-1.21.11-NeoForge.zip"}
 if [ ! -f "$ZIP_FILE" ]; then
     echo "Missing release ZIP: $ZIP_FILE" >&2
     exit 1
@@ -16,7 +18,7 @@ if [ "$actual_count" -ne "$expected_count" ]; then
 fi
 for version in 1.21.1 1.21.11; do
     folder="$TMP_DIR/Minecraft-$version"
-    expected="NexGens-0.0.2-BETA-MC${version}-NeoForge.jar"
+    expected="NexGens-${VERSION}-MC${version}-NeoForge.jar"
     if [ ! -d "$folder" ]; then
         echo "Missing version folder: Minecraft-$version" >&2
         exit 1

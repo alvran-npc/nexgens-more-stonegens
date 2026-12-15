@@ -3,7 +3,7 @@ package dev.nexgens.common;
 import java.util.List;
 import java.util.random.RandomGenerator;
 
-/** Fixed-purpose portable generator types introduced in NexGens 0.0.2-BETA. */
+/** Fixed-purpose portable generator types introduced in NexGens 0.0.2.1. */
 public enum AutoGeneratorType {
     // The legacy all-purpose generator continues to use the server's auto-generator.properties interval.
     LEGACY("auto_cobble_nether_gens", "Auto Cobble Nether Gens", "minecraft:stone", 0, List.of()),

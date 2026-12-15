@@ -101,7 +101,7 @@ public final class NexGensNeoForge {
         NeoForge.EVENT_BUS.addListener(this::onFluidPlace);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(this::onBreakBlock);
-        LOGGER.info("NexGens 0.0.2-BETA initialized.");
+        LOGGER.info("NexGens 0.0.2.1 initialized.");
     }
 
     public static Item itemFor(AutoGenBlock block) {

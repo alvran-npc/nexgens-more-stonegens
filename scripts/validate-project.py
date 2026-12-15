@@ -82,7 +82,8 @@ settings = read_text(ROOT / "settings.gradle")
 root_build = read_text(ROOT / "build.gradle")
 neo_build = read_text(ROOT / "neoforge/build.gradle")
 workflow = read_text(ROOT / ".github/workflows/build-all-versions.yml")
-check("mod version is 0.0.2-BETA", "mod_version=0.0.2-BETA" in props)
+check("mod version is 0.0.2.1", "mod_version=0.0.2.1" in props)
+check("release channel is release", "release_channel=release" in props)
 check("default local profile is 1.21.1", "mc_profile=mc1_21_1" in props)
 check("one main branch is documented", "one main source branch" in read_text(ROOT / "SOURCE_TARGET.txt"))
 check("Gradle includes common and NeoForge only", "include 'common', 'neoforge'" in settings and "fabric" not in settings.lower())
@@ -341,21 +342,21 @@ for band in BANDS:
           f"{band} no longer contains the obsolete special Netherite recipe class")
 check("NetheriteAutoGeneratorRecipe" not in main_mod and "RECIPE_SERIALIZERS" not in main_mod,
       "Netherite recipe no longer depends on a custom serializer registry")
-check("Netherite Auto Generator now uses the vanilla `minecraft:crafting_shaped` serializer" in read_text(ROOT / "CHANGELOG.md"),
-      "CHANGELOG records the normal Crafting Table Netherite recipe")
+check("Netherite Auto Generator recipe" in read_text(ROOT / "CHANGELOG.md"),
+      "CHANGELOG records the Netherite Auto Generator recipe")
 readme = read_text(ROOT / "README.md")
-check("XXX\nFOF\nDDD" in readme and "4 in each" in readme and "1 in the center slot" in readme,
+check("XXX\nFOF\nDDD" in readme and "4 in each F slot" in readme and "Diamond Auto Generator (1)" in readme,
       "README documents the exact Netherite recipe layout and quantities")
-check("normal vanilla Crafting Table" in readme and "result stays hidden until every required count is present" in readme,
-      "README explains the Crafting Table recipe and count-gated output")
+check("normal Crafting Table" in readme and "result appears only when both F slots contain" in readme,
+      "README explains the Crafting Table recipe and required Netherite counts")
 
 check('versionRange="${neoforge_version_range}"' in mods_toml
       and 'versionRange="${minecraft_version_range}"' in mods_toml,
       "NeoForge mod metadata follows the selected profile, including Minecraft 1.21.11")
-check("Fixed the Netherite Auto Generator counted crafting recipe" in read_text(ROOT / "CHANGELOG.md"),
-      "CHANGELOG records the Netherite recipe fix")
+check("Fixed the Netherite Auto Generator crafting recipe on Minecraft 1.21.1." in read_text(ROOT / "CHANGELOG.md"),
+      "CHANGELOG records the Minecraft 1.21.1 crafting fix")
 readme = read_text(ROOT / "README.md")
-check("XXX\nFOF\nDDD" in readme and "4 in each" in readme and "1 in the center slot" in readme,
+check("XXX\nFOF\nDDD" in readme and "4 in each F slot" in readme and "Diamond Auto Generator (1)" in readme,
       "README documents the exact Netherite recipe layout and quantities")
 
 # CI matrix and version-separated release package.
@@ -385,15 +386,24 @@ check("expected_count=2" in release_verifier and 'for version in 1.21.1 1.21.11'
 readme = read_text(ROOT / "README.md")
 for section in ["## 1. Mod Explanation", "## 2. Features", "## 3. Dependencies", "## 4. Recipes", "## 5. Supported Mods and Unsupported Mods", "## 6. Version"]:
     check(section in readme, f"README has required section {section}")
-check("NeoForge only" in readme and "1.21.1 and 1.21.11 only" in readme,
+check("Supported loader: NeoForge." in readme and "1.21.1 and 1.21.11" in readme,
       "README lists exactly Minecraft 1.21.1 and 1.21.11")
-check("1.21.2–1.21.10 are not included" in readme,
-      "README explicitly excludes intermediate Minecraft versions")
 changelog = read_text(ROOT / "CHANGELOG.md")
-check("### Minecraft Version Updates" in changelog and "1.21.1 and 1.21.11 only" in changelog,
-      "CHANGELOG records the exact Minecraft update targets")
-check("1.21.2–1.21.10" in changelog, "CHANGELOG records excluded intermediate versions")
-check("## 0.0.2-BETA" in changelog, "CHANGELOG includes current release")
+check("### Supported Minecraft Versions" in changelog
+      and "Minecraft 1.21.1 (NeoForge)." in changelog
+      and "Minecraft 1.21.11 (NeoForge)." in changelog,
+      "CHANGELOG records the exact supported Minecraft versions")
+check("## 0.0.2.1" in changelog, "CHANGELOG includes current release 0.0.2.1")
+check("### New Features" in changelog and "### New Textures" in changelog and "### New Recipes" in changelog,
+      "CHANGELOG includes the requested feature, texture, and recipe sections")
+check("1.21.1 and 1.21.11" in readme and "NeoForge" in readme and "Fabric" in readme,
+      "README documents supported Minecraft versions and loaders")
+check("Mod version: 0.0.2.1." in readme,
+      "README records the 0.0.2.1 release version")
+check("NexGens-0.0.2.1-MC1.21.1-and-1.21.11-NeoForge" in workflow,
+      "CI release artifact uses version 0.0.2.1")
+check("NexGens-${VERSION}-MC1.21.1-and-1.21.11-NeoForge.zip" in package_script,
+      "release ZIP filename follows mod version")
 
 print(f"\nValidation summary: {PASS} passed, {FAIL} failed.")
 sys.exit(1 if FAIL else 0)

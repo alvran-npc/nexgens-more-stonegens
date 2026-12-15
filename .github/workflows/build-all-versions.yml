@@ -68,11 +68,11 @@ jobs:
       - name: Assemble version-separated ZIP
         run: bash scripts/package-release.sh build-artifacts release-package
       - name: Verify version-separated release ZIP
-        run: sh scripts/verify-release-package.sh release-package/NexGens-0.0.2-BETA-MC1.21.1-and-1.21.11-NeoForge.zip
+        run: sh scripts/verify-release-package.sh release-package/NexGens-0.0.2.1-MC1.21.1-and-1.21.11-NeoForge.zip
       - name: Upload combined release ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: NexGens-0.0.2-BETA-MC1.21.1-and-1.21.11-NeoForge
-          path: release-package/NexGens-0.0.2-BETA-MC1.21.1-and-1.21.11-NeoForge.zip
+          name: NexGens-0.0.2.1-MC1.21.1-and-1.21.11-NeoForge
+          path: release-package/NexGens-0.0.2.1-MC1.21.1-and-1.21.11-NeoForge.zip
           if-no-files-found: error
           retention-days: 30
