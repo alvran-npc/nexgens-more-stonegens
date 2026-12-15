@@ -276,6 +276,8 @@ for label, data, ingredient_type, result_key in (
 
 main_mod = read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java")
 mods_toml = read_text(ROOT / "neoforge/src/main/resources/META-INF/neoforge.mods.toml")
+check(".getRecipeFor(" in main_mod and "getAllRecipesFor(" not in main_mod,
+      "startup recipe validation uses the cross-version RecipeManager getRecipeFor API")
 check("hasNetheriteCraftingCounts(Container matrix)" in main_mod,
       "shared code validates required Netherite crafting stack counts")
 for fragment in (

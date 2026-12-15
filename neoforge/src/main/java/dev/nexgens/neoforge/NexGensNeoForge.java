@@ -122,15 +122,16 @@ public final class NexGensNeoForge {
 
     private void onServerStarted(ServerStartedEvent event) {
         reloadAll();
+        net.minecraft.world.item.crafting.CraftingInput sample = createNetheriteRecipeTestInput();
         boolean recipeLoaded = event.getServer().getRecipeManager()
-                .getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING)
-                .stream()
-                .anyMatch(holder -> {
-                    net.minecraft.world.item.crafting.CraftingRecipe recipe = holder.value();
-                    net.minecraft.world.item.crafting.CraftingInput sample = createNetheriteRecipeTestInput();
-                    return recipe.matches(sample, event.getServer().overworld())
-                            && recipe.assemble(sample, event.getServer().registryAccess()).is(NETHERITE_ITEM.get());
-                });
+                .getRecipeFor(
+                        net.minecraft.world.item.crafting.RecipeType.CRAFTING,
+                        sample,
+                        event.getServer().overworld())
+                .map(holder -> holder.value()
+                        .assemble(sample, event.getServer().registryAccess())
+                        .is(NETHERITE_ITEM.get()))
+                .orElse(false);
         if (recipeLoaded) {
             LOGGER.info("Netherite Auto Generator recipe loaded as a vanilla Crafting Table recipe.");
         } else {
