@@ -26,10 +26,10 @@ DDD
 ```
 - `X` = Tinted Glass (1 per slot)
 - `F` = Netherite Block (4 in each of the two `F` slots; 8 total)
-- `O` = Diamond Auto Generator (2 in the center slot)
+- `O` = Diamond Auto Generator (1 in the center slot)
 - `D` = Obsidian (1 per slot; 3 total)
 
-This uses the normal vanilla Crafting Table Shaped Crafting recipe. Put the required stack sizes manually into the two F slots and the center O slot; the result stays hidden until every required count is present. The vanilla Crafter cannot craft this recipe. Auto Cobble Nether Gens retains its separate recipe.
+This uses the normal vanilla Crafting Table Shaped Crafting recipe. Put the required stack sizes manually into the two F slots; the center O slot uses one Diamond Auto Generator; the result stays hidden until every required count is present. The vanilla Crafter cannot craft this recipe. Auto Cobble Nether Gens retains its separate recipe.
 
 ## 5. Supported Mods and Unsupported Mods
 - Supported loader: NeoForge only.

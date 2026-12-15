@@ -145,7 +145,7 @@ public final class NexGensNeoForge {
                 new ItemStack(Items.TINTED_GLASS),
                 new ItemStack(Items.TINTED_GLASS),
                 new ItemStack(Items.NETHERITE_BLOCK, 4),
-                new ItemStack(DIAMOND_ITEM.get(), 2),
+                new ItemStack(DIAMOND_ITEM.get()),
                 new ItemStack(Items.NETHERITE_BLOCK, 4),
                 new ItemStack(Items.OBSIDIAN),
                 new ItemStack(Items.OBSIDIAN),
@@ -160,7 +160,7 @@ public final class NexGensNeoForge {
                 && matrix.getItem(1).is(Items.TINTED_GLASS)
                 && matrix.getItem(2).is(Items.TINTED_GLASS)
                 && isAtLeast(matrix.getItem(3), Items.NETHERITE_BLOCK, 4)
-                && isAtLeast(matrix.getItem(4), DIAMOND_ITEM.get(), 2)
+                && matrix.getItem(4).is(DIAMOND_ITEM.get())
                 && isAtLeast(matrix.getItem(5), Items.NETHERITE_BLOCK, 4)
                 && matrix.getItem(6).is(Items.OBSIDIAN)
                 && matrix.getItem(7).is(Items.OBSIDIAN)
@@ -181,7 +181,6 @@ public final class NexGensNeoForge {
         }
         matrix.removeItem(3, 3); // vanilla consumes the fourth Netherite Block after this event
         matrix.removeItem(5, 3);
-        matrix.removeItem(4, 1); // vanilla consumes the second Diamond Auto Generator after this event
     }
 
     private void registerCapabilities(RegisterCapabilitiesEvent event) {

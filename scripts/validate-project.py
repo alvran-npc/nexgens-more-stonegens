@@ -282,15 +282,18 @@ check("hasNetheriteCraftingCounts(Container matrix)" in main_mod,
       "shared code validates required Netherite crafting stack counts")
 for fragment in (
     "isAtLeast(matrix.getItem(3), Items.NETHERITE_BLOCK, 4)",
-    "isAtLeast(matrix.getItem(4), DIAMOND_ITEM.get(), 2)",
+    "matrix.getItem(4).is(DIAMOND_ITEM.get())",
     "isAtLeast(matrix.getItem(5), Items.NETHERITE_BLOCK, 4)",
 ):
     check(fragment in main_mod, f"shared Netherite count guard includes {fragment}")
+check("new ItemStack(DIAMOND_ITEM.get())," in main_mod
+      and "new ItemStack(DIAMOND_ITEM.get(), 2)" not in main_mod,
+      "Netherite recipe startup test requires exactly one Diamond Auto Generator")
 check("PlayerEvent.ItemCraftedEvent" in main_mod
       and "matrix.removeItem(3, 3)" in main_mod
       and "matrix.removeItem(5, 3)" in main_mod
-      and "matrix.removeItem(4, 1)" in main_mod,
-      "craft event consumes extra 3 Netherite Blocks per F slot and one extra Diamond Generator")
+      and "matrix.removeItem(4, 1)" not in main_mod,
+      "craft event consumes the required extra Netherite Blocks and exactly one Diamond Auto Generator")
 
 for band, level_type in (("mc1_21_1", "Level"), ("mc1_21_11", "ServerLevel")):
     menu_mixin = read_text(ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/mixin/NetheriteCraftingMenuMixin.java")
@@ -318,7 +321,7 @@ check("NetheriteAutoGeneratorRecipe" not in main_mod and "RECIPE_SERIALIZERS" no
 check("Netherite Auto Generator now uses the vanilla `minecraft:crafting_shaped` serializer" in read_text(ROOT / "CHANGELOG.md"),
       "CHANGELOG records the normal Crafting Table Netherite recipe")
 readme = read_text(ROOT / "README.md")
-check("XXX\nFOF\nDDD" in readme and "4 in each" in readme and "2 in the center slot" in readme,
+check("XXX\nFOF\nDDD" in readme and "4 in each" in readme and "1 in the center slot" in readme,
       "README documents the exact Netherite recipe layout and quantities")
 check("normal vanilla Crafting Table" in readme and "result stays hidden until every required count is present" in readme,
       "README explains the Crafting Table recipe and count-gated output")
@@ -329,7 +332,7 @@ check('versionRange="${neoforge_version_range}"' in mods_toml
 check("Fixed the Netherite Auto Generator counted crafting recipe" in read_text(ROOT / "CHANGELOG.md"),
       "CHANGELOG records the Netherite recipe fix")
 readme = read_text(ROOT / "README.md")
-check("XXX\nFOF\nDDD" in readme and "4 in each" in readme and "2 in the center slot" in readme,
+check("XXX\nFOF\nDDD" in readme and "4 in each" in readme and "1 in the center slot" in readme,
       "README documents the exact Netherite recipe layout and quantities")
 
 # CI matrix and version-separated release package.
