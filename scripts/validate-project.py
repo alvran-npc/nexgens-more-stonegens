@@ -94,6 +94,13 @@ check("CI repairs Gradle wrapper executable permission after checkout", workflow
 check("CI invokes Gradle wrapper through bash", "run: bash ./gradlew --no-daemon" in workflow)
 check("NeoForge ModDev is used", "net.neoforged.moddev" in root_build and "net.neoforged.moddev" in neo_build)
 check("Gradle cleans stale version-specific files before compile/resources", "cleanStaleMainCompatibilityFiles" in neo_build)
+cleanup_script = read_text(ROOT / "scripts/clean-stale-version-files.sh")
+check("source cleanup removes obsolete Netherite recipe classes from both compatibility overlays",
+      all(band in cleanup_script for band in ("mc1_21_1", "mc1_21_11"))
+      and "NetheriteAutoGeneratorRecipe.java" in cleanup_script)
+check("Gradle cleanup removes obsolete Netherite recipe classes from both compatibility overlays",
+      all(band in neo_build for band in ("mc1_21_1", "mc1_21_11"))
+      and "NetheriteAutoGeneratorRecipe.java" in neo_build)
 check("source set selects exactly one compatibility Java overlay", 'sourceSets.main.java.srcDir("src/compat/${compatibilityBand}/java")' in neo_build)
 check("source set selects compatibility resource overlay", 'sourceSets.main.resources.srcDir("src/compat/${compatibilityBand}/resources")' in neo_build)
 check("resource profile selects version-specific recipe data", 'sourceSets.main.resources.srcDir("src/compat/${resourceBand}/resources")' in neo_build)

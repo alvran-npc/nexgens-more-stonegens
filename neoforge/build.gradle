@@ -42,6 +42,13 @@ tasks.register('cleanStaleMainCompatibilityFiles') {
                 delete(stale)
             }
         }
+        ['mc1_21_1', 'mc1_21_11'].each { band ->
+            def staleNetheriteRecipe = file("src/compat/${band}/java/dev/nexgens/neoforge/recipe/NetheriteAutoGeneratorRecipe.java")
+            if (staleNetheriteRecipe.isFile()) {
+                logger.lifecycle("Removing obsolete Netherite recipe source: ${staleNetheriteRecipe}")
+                delete(staleNetheriteRecipe)
+            }
+        }
         def staleRecipes = file('src/main/resources/data/nexgens/recipe')
         if (staleRecipes.isDirectory()) delete(staleRecipes)
         def staleMixins = file('src/main/resources/nexgens-neoforge.mixins.json')

@@ -27,6 +27,16 @@ do
     fi
 done
 
+# Remove the retired custom Netherite recipe class from both old compatibility overlays.
+# The recipe now uses the vanilla minecraft:crafting_shaped serializer.
+for band in mc1_21_1 mc1_21_11; do
+    target="$ROOT/neoforge/src/compat/$band/java/dev/nexgens/neoforge/recipe/NetheriteAutoGeneratorRecipe.java"
+    if [ -f "$target" ]; then
+        echo "Removing obsolete Netherite recipe source: ${target#"$ROOT/"}"
+        rm -f "$target"
+    fi
+done
+
 # Recipe JSON and mixin configs are version-specific resources and live in overlays.
 if [ -d "$MAIN_RES/data/nexgens/recipe" ]; then
     echo "Removing stale main recipe resource directory."
