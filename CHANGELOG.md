@@ -2,6 +2,9 @@
 ## 0.0.2-BETA — Netherite Crafting Table Recipe Correction
 
 ### Mod Changes
+- Fixed the Netherite Auto Generator recipe so it is available in the Minecraft 1.21.1 Crafting Table.
+- Fixed missing generator item model/texture definitions in Minecraft 1.21.11.
+- Corrected the translucent glass casing render setup for dedicated generators on both supported versions.
 - Replaced the Netherite Auto Generator special recipe with a standard vanilla `minecraft:crafting_shaped` recipe for the normal Crafting Table.
 - Kept the exact `XXX / FOF / DDD` layout and required stack counts: 4 Netherite Blocks in each F slot, 1 Diamond Auto Generator in O, 3 Tinted Glass, and 3 Obsidian.
 - The Crafting Table result is hidden until all required stack counts are present.

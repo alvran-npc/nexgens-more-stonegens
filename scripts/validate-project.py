@@ -58,7 +58,6 @@ REQUIRED_ADAPTERS = {
     "NexGensPermissions.java",
     "NexGensRegistrations.java",
     "NexGensItemCapabilities.java",
-    "client/NexGensNeoForgeClient.java",
     "mixin/CrafterBlockMixin.java",
     "mixin/NetheriteCraftingMenuMixin.java",
 }
@@ -101,6 +100,12 @@ check("source cleanup removes obsolete Netherite recipe classes from both compat
 check("Gradle cleanup removes obsolete Netherite recipe classes from both compatibility overlays",
       all(band in neo_build for band in ("mc1_21_1", "mc1_21_11"))
       and "NetheriteAutoGeneratorRecipe.java" in neo_build)
+check("source cleanup removes obsolete glass render adapters from both overlays",
+      all(band in cleanup_script for band in ("mc1_21_1", "mc1_21_11"))
+      and "ItemBlockRenderTypesAccessor.java" in cleanup_script)
+check("Gradle cleanup removes obsolete glass render adapters from both overlays",
+      all(band in neo_build for band in ("mc1_21_1", "mc1_21_11"))
+      and "ItemBlockRenderTypesAccessor.java" in neo_build)
 check("source set selects exactly one compatibility Java overlay", 'sourceSets.main.java.srcDir("src/compat/${compatibilityBand}/java")' in neo_build)
 check("source set selects compatibility resource overlay", 'sourceSets.main.resources.srcDir("src/compat/${compatibilityBand}/resources")' in neo_build)
 check("resource profile selects version-specific recipe data", 'sourceSets.main.resources.srcDir("src/compat/${resourceBand}/resources")' in neo_build)
@@ -137,9 +142,8 @@ for name, (mc, neo, band) in EXPECTED.items():
     if mixin_data:
         check("NetheriteCraftingMenuMixin" in mixin_data.get("mixins", []), f"{name} registers Crafting Table output-count validation")
         check("CrafterBlockMixin" in mixin_data.get("mixins", []), f"{name} registers Crafter exploit protection")
-        is_modern_render = mc == "1.21.11"
-        check(("ItemBlockRenderTypesAccessor" in mixin_data.get("client", [])) == is_modern_render,
-              f"{name} uses the matching glass render-layer mixin")
+        check("ItemBlockRenderTypesAccessor" not in mixin_data.get("client", []),
+              f"{name} does not rely on obsolete imperative glass render-layer accessors")
 
 # Ensure exactly the selected adapter directories remain.
 compat_dirs = {p.name for p in (ROOT / "neoforge/src/compat").iterdir() if p.is_dir()}
@@ -183,7 +187,10 @@ check("1.21.1 retains legacy CustomData item adapter", "CustomData" in read_text
 check("1.21.11 uses Identifier adapter", "net.minecraft.resources.Identifier" in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensIds.java"))
 check("1.21.11 uses permission-set API", "Permissions.COMMANDS_GAMEMASTER" in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensPermissions.java"))
 check("1.21.11 uses logical-side method API", "level.isClientSide()" in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensLevel.java"))
-check("1.21.11 no longer uses removed EventBusSubscriber.Bus value", "EventBusSubscriber.Bus" not in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/client/NexGensNeoForgeClient.java"))
+check(not (ROOT / "neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/client/NexGensNeoForgeClient.java").exists()
+      and not (ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/client/NexGensNeoForgeClient.java").exists()
+      and not (ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/mixin/ItemBlockRenderTypesAccessor.java").exists(),
+      "glass render layers are declared in model resources instead of version-specific client accessors")
 check("1.21.11 stores portable owner UUID as string", 'tag.putString("Owner", generator.ownerId().toString())' in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/AutoGenBlock.java"))
 
 # Shared generator logic, output pools, and rarity intervals.
@@ -243,12 +250,28 @@ for gen in EXPECTED_GENERATORS:
         glass = "minecraft:block/tinted_glass" if gen == "netherite" else "minecraft:block/glass"
         check(block_model.get("textures", {}).get("glass") == glass, f"{gen} model uses correct glass texture")
         check(len(block_model.get("elements", [])) >= 12, f"{gen} model has multi-part 3D casing")
+        check(block_model.get("render_type") == "minecraft:translucent",
+              f"{gen} model declares translucent glass rendering for blocks and block items")
+
+# Minecraft 1.21.11 uses client item definitions under assets/<namespace>/items.
+modern_item_dir = ROOT / "neoforge/src/compat/mc1_21_11/resources/assets/nexgens/items"
+modern_item_ids = {"auto_cobble_nether_gens"} | {v[0] for v in EXPECTED_GENERATORS.values()}
+check({p.stem for p in modern_item_dir.glob("*.json")} == modern_item_ids,
+      "1.21.11 has client item definitions for every registered generator item")
+for item_id in sorted(modern_item_ids):
+    definition = load_json(modern_item_dir / f"{item_id}.json")
+    expected_model = f"nexgens:item/{item_id}"
+    check(bool(definition) and definition.get("model", {}).get("type") == "minecraft:model"
+          and definition.get("model", {}).get("model") == expected_model,
+          f"1.21.11 client item {item_id} points to its 3D item model")
+    check((main_resources / f"assets/nexgens/models/item/{item_id}.json").is_file(),
+          f"1.21.11 client item {item_id} has its referenced item model")
 
 # Netherite recipe must be a normal vanilla Shaped Crafting recipe used in a Crafting Table.
 recipe_1211_json = load_json(ROOT / "neoforge/src/compat/mc1_21_1/resources/data/nexgens/recipe/netherite_auto_generator.json")
 recipe_12111_json = load_json(ROOT / "neoforge/src/compat/mc1_21_11/resources/data/nexgens/recipe/netherite_auto_generator.json")
 for label, data, ingredient_type, result_key in (
-    ("1.21.1", recipe_1211_json, dict, "item"),
+    ("1.21.1", recipe_1211_json, dict, "id"),
     ("1.21.11", recipe_12111_json, str, "id"),
 ):
     check(bool(data) and data.get("type") == "minecraft:crafting_shaped",

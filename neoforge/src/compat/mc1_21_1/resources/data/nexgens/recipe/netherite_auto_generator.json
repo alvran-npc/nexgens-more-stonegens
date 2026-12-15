@@ -21,7 +21,7 @@
     }
   },
   "result": {
-    "item": "nexgens:netherite_auto_generator",
+    "id": "nexgens:netherite_auto_generator",
     "count": 1
   }
 }

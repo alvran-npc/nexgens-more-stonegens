@@ -10,8 +10,5 @@
   "injectors": {
     "defaultRequire": 1
   },
-  "refmap": "nexgens-neoforge.refmap.json",
-  "client": [
-    "ItemBlockRenderTypesAccessor"
-  ]
+  "refmap": "nexgens-neoforge.refmap.json"
 }

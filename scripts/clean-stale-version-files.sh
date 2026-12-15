@@ -37,6 +37,21 @@ for band in mc1_21_1 mc1_21_11; do
     fi
 done
 
+# The glass render layer is now declared in model JSON; remove obsolete client hooks
+# from earlier source ZIPs so stale classes cannot re-enter compilation.
+for band in mc1_21_1 mc1_21_11; do
+    for relative in \
+        client/NexGensNeoForgeClient.java \
+        mixin/ItemBlockRenderTypesAccessor.java
+    do
+        target="$ROOT/neoforge/src/compat/$band/java/dev/nexgens/neoforge/$relative"
+        if [ -f "$target" ]; then
+            echo "Removing obsolete render-layer adapter: ${target#"$ROOT/"}"
+            rm -f "$target"
+        fi
+    done
+done
+
 # Recipe JSON and mixin configs are version-specific resources and live in overlays.
 if [ -d "$MAIN_RES/data/nexgens/recipe" ]; then
     echo "Removing stale main recipe resource directory."

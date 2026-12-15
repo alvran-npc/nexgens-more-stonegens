@@ -49,6 +49,18 @@ tasks.register('cleanStaleMainCompatibilityFiles') {
                 delete(staleNetheriteRecipe)
             }
         }
+        ['mc1_21_1', 'mc1_21_11'].each { band ->
+            [
+                'client/NexGensNeoForgeClient.java',
+                'mixin/ItemBlockRenderTypesAccessor.java'
+            ].each { relative ->
+                def staleRenderAdapter = file("src/compat/${band}/java/dev/nexgens/neoforge/${relative}")
+                if (staleRenderAdapter.isFile()) {
+                    logger.lifecycle("Removing obsolete render-layer adapter: ${staleRenderAdapter}")
+                    delete(staleRenderAdapter)
+                }
+            }
+        }
         def staleRecipes = file('src/main/resources/data/nexgens/recipe')
         if (staleRecipes.isDirectory()) delete(staleRecipes)
         def staleMixins = file('src/main/resources/nexgens-neoforge.mixins.json')
