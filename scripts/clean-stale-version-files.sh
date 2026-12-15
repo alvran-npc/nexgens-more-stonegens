@@ -18,8 +18,7 @@ for relative in \
     client/NexGensNeoForgeClient.java \
     mixin/CrafterBlockMixin.java \
     mixin/CraftingResultSlotMixin.java \
-    mixin/NetheriteCraftingMenuMixin.java \
-    recipe/NetheriteAutoGeneratorRecipe.java
+    mixin/NetheriteCraftingMenuMixin.java
 do
     target="$MAIN_JAVA/$relative"
     if [ -f "$target" ]; then
