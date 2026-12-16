@@ -1,10 +1,9 @@
 # Implementation Status
 
-- Shared Auto Generator logic, rarity-based intervals, Netherite output pool, and retained Auto Cobble Nether Gens are included.
-- NeoForge is the only supported loader.
-- The single `main` source tree currently targets exactly Minecraft 1.21.1 and 1.21.11.
-- Version-specific item capability adapters bridge the legacy `IItemHandler` API in 1.21.1 and the `ResourceHandler<ItemResource>` capability API in 1.21.11.
-- Source validation and common Java compilation can be run locally without downloading Minecraft artifacts.
-- Netherite counted crafting recipe fix is included for both profiles: exact stack-count checks, proper extra-item consumption through the crafting container, and Mojang-mapped vanilla Mixin targets configured with `remap = false` to avoid missing legacy SRG mappings in the NeoForge annotation processor.
-- The 1.21.11 mod metadata version ranges now expand from the selected build profile.
-- Full NeoForge compilation and in-game recipe testing must be verified by the two-profile build matrix. Do not mark an exact version verified until its job succeeds.
+- The existing specialized Auto Generators and legacy Auto Cobble Nether Gens remain in the project, including their production logic, GUI, storage, hopper extraction, modes, owner/access rules, and recipes.
+- Implemented for 0.0.3: Iron-tier-or-higher pickaxe breaking for the legacy generator, Netherite Silk Touch spawner collection and re-placement with mob type preserved, and staged anvil restoration.
+- New feature settings are loaded from `config/nexgens/features.properties`; missing keys are appended without overwriting user settings and invalid values fall back to safe defaults.
+- NeoForge is the only loader present in this source tree. No Fabric module or Fabric artifacts were supplied.
+- The supplied source archive contains no identifiable economy module/source. No economy implementation was removed or rewritten as part of this update.
+- NeoForge compatibility profiles are configured for Minecraft 1.21.1 and 1.21.11, but neither 0.0.3 target has been confirmed by a full Gradle build or in-game testing in this environment.
+- Power Core/Linker, durability and repair, Netherite Auto Cobble Nether Gens, generator overheating, Smart Spawner, and the associated recipes and GUIs remain unimplemented.

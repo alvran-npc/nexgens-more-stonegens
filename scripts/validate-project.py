@@ -58,6 +58,8 @@ REQUIRED_ADAPTERS = {
     "NexGensPermissions.java",
     "NexGensRegistrations.java",
     "NexGensItemCapabilities.java",
+    "NexGensSpawnerItemData.java",
+    "NexGensItems.java",
     "mixin/CrafterBlockMixin.java",
     "mixin/NetheriteCraftingMenuMixin.java",
 }
@@ -82,7 +84,7 @@ settings = read_text(ROOT / "settings.gradle")
 root_build = read_text(ROOT / "build.gradle")
 neo_build = read_text(ROOT / "neoforge/build.gradle")
 workflow = read_text(ROOT / ".github/workflows/build-all-versions.yml")
-check("mod version is 0.0.2.1", "mod_version=0.0.2.1" in props)
+check("mod version is 0.0.3", "mod_version=0.0.3" in props)
 check("release channel is release", "release_channel=release" in props)
 check("default local profile is 1.21.1", "mc_profile=mc1_21_1" in props)
 check("one main branch is documented", "one main source branch" in read_text(ROOT / "SOURCE_TARGET.txt"))
@@ -384,26 +386,77 @@ check("expected_count=2" in release_verifier and 'for version in 1.21.1 1.21.11'
 
 # README and changelog must state exact selected versions, not a continuous range.
 readme = read_text(ROOT / "README.md")
-for section in ["## 1. Mod Explanation", "## 2. Features", "## 3. Dependencies", "## 4. Recipes", "## 5. Supported Mods and Unsupported Mods", "## 6. Version"]:
+for section in ["## 1. Mod Description", "## 2. Features", "## 3. Dependencies", "## 4. Recipes", "## 5. Supported Mods and Unsupported Mods", "## 6. Version"]:
     check(section in readme, f"README has required section {section}")
-check("Supported loader: NeoForge." in readme and "1.21.1 and 1.21.11" in readme,
+check("Loader included in this source: NeoForge." in readme and "1.21.1" in readme and "1.21.11" in readme,
       "README lists exactly Minecraft 1.21.1 and 1.21.11")
 changelog = read_text(ROOT / "CHANGELOG.md")
 check("### Supported Minecraft Versions" in changelog
       and "Minecraft 1.21.1 (NeoForge)." in changelog
       and "Minecraft 1.21.11 (NeoForge)." in changelog,
       "CHANGELOG records the exact supported Minecraft versions")
-check("## 0.0.2.1" in changelog, "CHANGELOG includes current release 0.0.2.1")
+check(changelog.startswith("# Changelog\n\n## 0.0.3"), "CHANGELOG records 0.0.3 at the top and preserves earlier releases")
 check("### New Features" in changelog and "### New Textures" in changelog and "### New Recipes" in changelog,
       "CHANGELOG includes the requested feature, texture, and recipe sections")
 check("1.21.1 and 1.21.11" in readme and "NeoForge" in readme and "Fabric" in readme,
       "README documents supported Minecraft versions and loaders")
-check("Mod version: 0.0.2.1." in readme,
-      "README records the 0.0.2.1 release version")
-check("NexGens-0.0.2.1-MC1.21.1-and-1.21.11-NeoForge" in workflow,
-      "CI release artifact uses version 0.0.2.1")
+check("Mod version: `0.0.3`." in readme,
+      "README records the 0.0.3 release version")
+check("NexGens-0.0.3-MC1.21.1-and-1.21.11-NeoForge" in workflow,
+      "CI release artifact uses version 0.0.3")
 check("NexGens-${VERSION}-MC1.21.1-and-1.21.11-NeoForge.zip" in package_script,
       "release ZIP filename follows mod version")
+
+# 0.0.3 world-interaction features and truthful scope checks.
+feature_settings = read_text(ROOT / "common/src/main/java/dev/nexgens/common/NexGensFeatureSettings.java")
+feature_loader = read_text(ROOT / "common/src/main/java/dev/nexgens/common/NexGensFeatureSettingsLoader.java")
+break_rules = read_text(ROOT / "common/src/main/java/dev/nexgens/common/AutoGeneratorBreakRules.java")
+check("0.0.3 feature config includes silk-touch and anvil settings", all(k in feature_loader for k in (
+    "silk-touch-spawners", "silk-touch-spawners-drop-experience", "anvil-restore.enabled",
+    "anvil-restore.repair-item", "anvil-restore.items-consumed-per-stage")))
+check("0.0.3 feature config preserves existing user values when adding missing keys",
+      "createOrAppendMissingKeys" in feature_loader and "StandardOpenOption.APPEND" in feature_loader)
+check("0.0.3 feature config documents every setting in English",
+      all(comment in feature_loader for comment in (
+          "Allow a Netherite Pickaxe with Silk Touch", "Keep the vanilla experience drop",
+          "Allow damaged and chipped anvils", "Item identifier required to repair an anvil",
+          "Number of repair items consumed for each anvil restoration stage")))
+check("0.0.3 feature config validates repair item ID and stage cost",
+      'matches("[a-z0-9_.-]+:[a-z0-9/._-]+")' in feature_loader and "anvilItemsConsumedPerStage" in feature_settings)
+check("legacy Auto Cobble Nether Gens allows iron, diamond and netherite pickaxes",
+      all(v in break_rules for v in ("minecraft:iron_pickaxe", "minecraft:diamond_pickaxe", "minecraft:netherite_pickaxe")))
+check("legacy generator break rule is applied only to the legacy generator", "generator.generatorType() == AutoGeneratorType.LEGACY" in main_mod)
+check("spawner silk touch requires a Netherite Pickaxe and Silk Touch", "tool.is(Items.NETHERITE_PICKAXE)" in main_mod and "Enchantments.SILK_TOUCH" in main_mod)
+check("spawner drop preserves custom block entity data through per-version adapters", "spawner.saveCustomOnly" in main_mod and "NexGensSpawnerItemData.set" in main_mod)
+check("spawner Silk Touch uses the resolved enchantment holder and NeoForge item-stack API",
+      "lookupOrThrow(Registries.ENCHANTMENT)" in main_mod
+      and "tool.getEnchantmentLevel(silkTouch)" in main_mod
+      and "EnchantmentHelper.getItemEnchantmentLevel" not in main_mod)
+check("non-operator players can place collected spawners with their mob type preserved",
+      "onSpawnerPlaced" in main_mod and "BlockEvent.EntityPlaceEvent" in main_mod
+      and "findSpawnerWithMobData" in main_mod and "placedSpawner.setEntityId" in main_mod)
+check("spawner placement handler only applies mob type data instead of arbitrary NBT",
+      "setEntityId(mobType" in main_mod and "load(" not in main_mod.split("private void onSpawnerPlaced", 1)[-1].split("private void onSpawnerTooltip", 1)[0])
+check("unknown spawner item mob IDs fall back safely to a pig with a warning",
+      "unknown mob type" in main_mod and "EntityType.PIG" in main_mod)
+check("silk-touched spawner experience is configurable", "setDroppedExperience(0)" in main_mod and "silkTouchSpawnerExperience" in main_mod)
+check("spawner item tooltip displays its mob type", "tooltip.nexgens.spawner_mob" in main_mod)
+check("anvil restoration intercepts right-click before vanilla interaction", "PlayerInteractEvent.RightClickBlock" in main_mod and "setCancellationResult" in main_mod)
+check("anvil restoration preserves facing and consumes configured repair item", "AnvilBlock.FACING" in main_mod and "repairStack.shrink(required)" in main_mod)
+check("anvil restoration has vanilla sound and particles", "SoundEvents.ANVIL_USE" in main_mod and "ParticleTypes.CRIT" in main_mod)
+check("unknown configured anvil repair items are reported without crashing", "Unknown anvil repair item" in main_mod and "resolveOrAir" in main_mod)
+check("0.0.3 config loader and break rules have focused unit tests",
+      (ROOT / "common/src/test/java/dev/nexgens/common/NexGensFeatureSettingsLoaderTest.java").is_file()
+      and (ROOT / "common/src/test/java/dev/nexgens/common/AutoGeneratorBreakRulesTest.java").is_file())
+features_section = readme.split("## 2. Features", 1)[-1].split("## 3. Dependencies", 1)[0]
+current_changelog_entry = changelog.split("## 0.0.3", 1)[-1].split("## 0.0.2.1", 1)[0]
+check("README and current changelog do not list unimplemented Power Core or Smart Spawner", "Power Core" not in features_section and "Smart Spawner" not in features_section
+      and "Power Core" not in current_changelog_entry and "Smart Spawner" not in current_changelog_entry)
+recipe_section = readme.split("## 4. Recipes", 1)[-1].split("## 5. Supported Mods and Unsupported Mods", 1)[0]
+check("README recipes list only recipes actually included in this update",
+      all(name not in recipe_section for name in ("Power Core", "Power Linker", "Netherite Auto Cobble Nether Gens", "Smart Spawner")))
+check("Fabric is not represented as built or verified", not (ROOT / "fabric").exists()
+      and "Fabric is not included in this source package." in readme)
 
 print(f"\nValidation summary: {PASS} passed, {FAIL} failed.")
 sys.exit(1 if FAIL else 0)

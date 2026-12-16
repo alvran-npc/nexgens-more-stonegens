@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.0.3
+
+### Mod Changes
+- Auto Cobble Nether Gens can now be broken with an Iron Pickaxe or better. Creative mode and operators keep their existing bypass.
+
+### New Features
+- Vanilla spawners can be collected using a Netherite Pickaxe with Silk Touch, then placed again with the same mob type preserved.
+- The spawner item tooltip displays its mob type.
+- Chipped and Damaged Anvils can be repaired one stage at a time using the configured repair item. The anvil facing is preserved.
+
+### New Recipes
+- No new recipes are included in this update.
+
 ## 0.0.2.1
 
 ### Fixes

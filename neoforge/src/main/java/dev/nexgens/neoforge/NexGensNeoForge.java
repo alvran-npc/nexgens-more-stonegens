@@ -1,22 +1,40 @@
 package dev.nexgens.neoforge;
 
 import dev.nexgens.common.AutoGeneratorConfigLoader;
+import dev.nexgens.common.AutoGeneratorBreakRules;
 import dev.nexgens.common.AutoGeneratorSettings;
 import dev.nexgens.common.AutoGeneratorType;
+import dev.nexgens.common.NexGensFeatureSettings;
+import dev.nexgens.common.NexGensFeatureSettingsLoader;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.AnvilBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.Container;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
+import net.minecraft.world.entity.EntityType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
@@ -24,7 +42,10 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -89,6 +110,7 @@ public final class NexGensNeoForge {
                     .displayItems((parameters, output) -> GENERATOR_ITEMS.forEach(item -> output.accept(item.get()))).build());
 
     public static volatile AutoGeneratorSettings AUTO_SETTINGS = AutoGeneratorSettings.defaults();
+    public static volatile NexGensFeatureSettings FEATURE_SETTINGS = NexGensFeatureSettings.defaults();
 
     public NexGensNeoForge(IEventBus modEventBus) {
         BLOCKS.register(modEventBus);
@@ -101,7 +123,11 @@ public final class NexGensNeoForge {
         NeoForge.EVENT_BUS.addListener(this::onFluidPlace);
         NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(this::onBreakBlock);
-        LOGGER.info("NexGens 0.0.2.1 initialized.");
+        NeoForge.EVENT_BUS.addListener(this::onBlockDrops);
+        NeoForge.EVENT_BUS.addListener(this::onSpawnerPlaced);
+        NeoForge.EVENT_BUS.addListener(this::onSpawnerTooltip);
+        NeoForge.EVENT_BUS.addListener(this::onRightClickBlock);
+        LOGGER.info("NexGens 0.0.3 initialized.");
     }
 
     public static Item itemFor(AutoGenBlock block) {
@@ -205,10 +231,122 @@ public final class NexGensNeoForge {
         if (!privileged && !generator.canAccess(player)) {
             player.displayClientMessage(Component.literal("You cannot break this generator."), true);
             event.setCanceled(true);
-        } else if (!privileged && !player.getMainHandItem().is(Items.DIAMOND_PICKAXE)) {
+        } else if (!privileged && generator.generatorType() == AutoGeneratorType.LEGACY
+                && !AutoGeneratorBreakRules.canBreakWith(
+                        net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(
+                                player.getMainHandItem().getItem()).toString())) {
+            player.displayClientMessage(Component.literal("Requires an Iron Pickaxe or better."), true);
+            event.setCanceled(true);
+        } else if (!privileged && generator.generatorType() != AutoGeneratorType.LEGACY
+                && !player.getMainHandItem().is(Items.DIAMOND_PICKAXE)) {
             player.displayClientMessage(Component.literal("Requires a Diamond Pickaxe."), true);
             event.setCanceled(true);
         }
+    }
+
+    private void onBlockDrops(BlockDropsEvent event) {
+        NexGensFeatureSettings settings = FEATURE_SETTINGS;
+        if (!settings.silkTouchSpawners() || !event.getState().is(Blocks.SPAWNER)) return;
+        if (!(event.getBlockEntity() instanceof SpawnerBlockEntity spawner)) return;
+        if (!(event.getBreaker() instanceof Player)) return;
+        ItemStack tool = event.getTool();
+        if (!tool.is(Items.NETHERITE_PICKAXE)) return;
+        var silkTouch = event.getLevel().registryAccess()
+                .lookupOrThrow(Registries.ENCHANTMENT)
+                .getOrThrow(Enchantments.SILK_TOUCH);
+        if (tool.getEnchantmentLevel(silkTouch) <= 0) return;
+
+        CompoundTag data = spawner.saveCustomOnly(event.getLevel().registryAccess());
+        ItemStack spawnerItem = new ItemStack(Items.SPAWNER);
+        NexGensSpawnerItemData.set(spawnerItem, data);
+        // Replace only a vanilla spawner item drop, if another drop hook inserted one.
+        event.getDrops().removeIf(drop -> drop.getItem().is(Items.SPAWNER));
+        event.getDrops().add(new ItemEntity(event.getLevel(), event.getPos().getX() + 0.5,
+                event.getPos().getY() + 0.5, event.getPos().getZ() + 0.5, spawnerItem));
+        if (!settings.silkTouchSpawnerExperience()) event.setDroppedExperience(0);
+    }
+
+    /**
+     * Vanilla only copies spawner block-entity data from an item for operators.
+     * Reapply only the validated entity type after normal placement so collected
+     * spawners work for ordinary players without allowing arbitrary NBT injection.
+     */
+    private void onSpawnerPlaced(BlockEvent.EntityPlaceEvent event) {
+        if (NexGensLevel.isClientSide(event.getLevel()) || !event.getPlacedBlock().is(Blocks.SPAWNER)) return;
+        if (!(event.getEntity() instanceof Player player)) return;
+
+        ItemStack heldSpawner = findSpawnerWithMobData(player);
+        if (heldSpawner.isEmpty()) return;
+
+        String mobId = NexGensSpawnerItemData.mobId(heldSpawner);
+        EntityType<?> mobType = EntityType.byString(mobId).orElse(null);
+        if (mobType == null) {
+            LOGGER.warning("Spawner item contained unknown mob type '" + mobId + "'; using minecraft:pig.");
+            mobType = EntityType.PIG;
+        }
+
+        if (event.getLevel().getBlockEntity(event.getPos()) instanceof SpawnerBlockEntity placedSpawner) {
+            placedSpawner.setEntityId(mobType, event.getLevel().getRandom());
+            placedSpawner.setChanged();
+            event.getLevel().sendBlockUpdated(event.getPos(), event.getPlacedBlock(),
+                    event.getPlacedBlock(), Block.UPDATE_ALL);
+        }
+    }
+
+    private static ItemStack findSpawnerWithMobData(Player player) {
+        ItemStack mainHand = player.getMainHandItem();
+        if (mainHand.is(Items.SPAWNER) && mainHand.has(DataComponents.BLOCK_ENTITY_DATA)) return mainHand;
+        ItemStack offHand = player.getOffhandItem();
+        if (offHand.is(Items.SPAWNER) && offHand.has(DataComponents.BLOCK_ENTITY_DATA)) return offHand;
+        return ItemStack.EMPTY;
+    }
+
+    private void onSpawnerTooltip(ItemTooltipEvent event) {
+        ItemStack stack = event.getItemStack();
+        if (!stack.is(Items.SPAWNER) || !stack.has(DataComponents.BLOCK_ENTITY_DATA)) return;
+        String mobId = NexGensSpawnerItemData.mobId(stack);
+        Component mobName = EntityType.byString(mobId)
+                .<Component>map(EntityType::getDescription)
+                .orElseGet(() -> Component.literal(mobId));
+        event.getToolTip().add(Component.translatable("tooltip.nexgens.spawner_mob", mobName));
+    }
+
+    private void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        NexGensFeatureSettings settings = FEATURE_SETTINGS;
+        if (!settings.anvilRestoreEnabled()) return;
+        Level level = event.getLevel();
+        BlockPos pos = event.getPos();
+        var currentState = level.getBlockState(pos);
+        boolean damaged = currentState.is(Blocks.DAMAGED_ANVIL);
+        boolean chipped = currentState.is(Blocks.CHIPPED_ANVIL);
+        if (!damaged && !chipped) return; // An undamaged anvil keeps vanilla behavior.
+
+        Item repairItem = NexGensItems.resolveOrAir(settings.anvilRepairItem());
+        if (repairItem == Items.AIR || !event.getItemStack().is(repairItem)) return;
+
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.sidedSuccess(NexGensLevel.isClientSide(level)));
+        if (NexGensLevel.isClientSide(level)) return;
+
+        Player player = event.getEntity();
+        ItemStack repairStack = event.getItemStack();
+        int required = settings.anvilItemsConsumedPerStage();
+        if (!player.isCreative() && repairStack.getCount() < required) {
+            player.displayClientMessage(Component.translatable("message.nexgens.anvil_restore_missing_item",
+                    required, Component.translatable(repairItem.getDescriptionId())), true);
+            return;
+        }
+
+        Block repairedBlock = damaged ? Blocks.CHIPPED_ANVIL : Blocks.ANVIL;
+        var facing = currentState.getValue(AnvilBlock.FACING);
+        level.setBlock(pos, repairedBlock.defaultBlockState().setValue(AnvilBlock.FACING, facing), Block.UPDATE_ALL);
+        if (!player.isCreative()) repairStack.shrink(required);
+        level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        if (level instanceof ServerLevel serverLevel) {
+            serverLevel.sendParticles(ParticleTypes.CRIT, pos.getX() + 0.5, pos.getY() + 0.9,
+                    pos.getZ() + 0.5, 8, 0.25, 0.15, 0.25, 0.04);
+        }
+        player.displayClientMessage(Component.translatable("message.nexgens.anvil_restored"), true);
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {
@@ -223,5 +361,10 @@ public final class NexGensNeoForge {
     public static void reloadAll() {
         GeneratorHooks.reload(FMLPaths.CONFIGDIR.get());
         AUTO_SETTINGS = AutoGeneratorConfigLoader.load(FMLPaths.CONFIGDIR.get(), LOGGER::warning);
+        FEATURE_SETTINGS = NexGensFeatureSettingsLoader.load(FMLPaths.CONFIGDIR.get(), LOGGER::warning);
+        if (NexGensItems.resolveOrAir(FEATURE_SETTINGS.anvilRepairItem()) == Items.AIR) {
+            LOGGER.warning("Unknown anvil repair item '" + FEATURE_SETTINGS.anvilRepairItem()
+                    + "'. Anvil restoration is inactive until the config item ID is corrected.");
+        }
     }
 }

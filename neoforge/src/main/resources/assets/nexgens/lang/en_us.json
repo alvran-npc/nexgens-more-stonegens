@@ -23,5 +23,8 @@
   "block.nexgens.amethyst_auto_generator": "Amethyst Auto Generator",
   "item.nexgens.amethyst_auto_generator": "Amethyst Auto Generator",
   "block.nexgens.netherite_auto_generator": "Netherite Auto Generator",
-  "item.nexgens.netherite_auto_generator": "Netherite Auto Generator"
+  "item.nexgens.netherite_auto_generator": "Netherite Auto Generator",
+  "tooltip.nexgens.spawner_mob": "Mob Type: %s",
+  "message.nexgens.anvil_restored": "Anvil repaired.",
+  "message.nexgens.anvil_restore_missing_item": "Requires %s of %s."
 }

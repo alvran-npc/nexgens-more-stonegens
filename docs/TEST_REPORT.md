@@ -1,16 +1,33 @@
 # Test Report
 
-## Netherite Auto Generator recipe fix
+## NexGens 0.0.3 source validation
 
-- Both supported compatibility adapters validate the exact 3x3 layout: three Tinted Glass, four Netherite Blocks in each of the two `F` slots, two Diamond Auto Generators in the center `O` slot, and three Obsidian.
-- Minecraft 1.21.1 now supplies a non-empty ingredient list for the custom recipe.
-- Minecraft 1.21.11 explicitly marks the stack-count recipe as not auto-placeable because ordinary recipe placement cannot express the extra stack quantities.
-- The extra six Netherite Blocks and one Diamond Auto Generator are removed through `CraftingContainer.removeItem`, allowing inventory change notifications and synchronization.
-- Vanilla-target Mixin annotations (`ResultSlot.onTake` and `CrafterBlock.getPotentialResults`) explicitly use `remap = false`, because NeoForge ModDev compiles/runs against Mojang-mapped names while the bundled legacy Mixin AP only advertises SRG/Notch obfuscation services. This prevents the annotation processor from failing on unavailable legacy mapping entries.
-- NeoForge and Minecraft dependency ranges in `neoforge.mods.toml` expand from the selected build profile, so the 1.21.11 JAR is not declared as 1.21.1-only.
+- `sh scripts/verify-source.sh`: passed 309 source, profile, configuration, recipe, resource, documentation, and release-structure checks.
+- Common Java production sources compile with Java 21 through the source-verification script.
+- A Java 21 smoke test passed for feature-setting defaults, English comments, config migration without overwriting user values, invalid-value fallbacks, and Iron-tier pickaxe break rules.
+- `scripts/verify-artifacts.sh` shell syntax check passed.
+- Artifact-verification logic passed against synthetic test JARs for the 1.21.1 and 1.21.11 resource/class-entry lists. These were test archives, not compiled mod JARs.
 
-## Validation
+## NeoForge build status
 
-`sh scripts/verify-source.sh` passes 223 source/profile/recipe checks, compiles all shared Java sources with Java 21, and validates the artifact verification script syntax.
+- An actual Gradle build was attempted with `-Pmc_profile=mc1_21_1 :common:test :neoforge:build`.
+- The build did not reach project compilation because the environment could not resolve `services.gradle.org` while downloading Gradle 9.2.1.
+- The Minecraft 1.21.11 Gradle build has not been verified in this environment.
+- No NeoForge JAR was produced or verified here. No in-game tests were run.
 
-The updated source validation passes after the Mixin remapping change. A full NeoForge Gradle build and in-game crafting test have not been completed in this environment: the Gradle 9.2.1 distribution download is blocked because `services.gradle.org` cannot be resolved. CI must confirm that the annotation-processor errors are gone before either JAR or the in-game recipe is considered verified.
+## Implemented in this source update
+
+- The legacy Auto Cobble Nether Gens break rule now accepts Iron, Diamond, and Netherite Pickaxes; the existing Creative/operator bypass remains.
+- Vanilla spawners can be collected using a Netherite Pickaxe with Silk Touch. The mob type is stored on the vanilla spawner item, displayed in its tooltip, and reapplied when the item is placed by a non-operator. Unknown mob IDs fall back to Pig with a warning.
+- Chipped and Damaged Anvils can be restored one stage per interaction using a configurable item and item count. Facing is preserved; Creative players do not consume repair items.
+- Feature settings are added to `config/nexgens/features.properties`, missing keys are appended without replacing existing edits, and values are validated.
+
+## Not implemented in this source update
+
+- Power Core and Power Linker, demand-driven generator power, link persistence, and linked-generator GUI/status changes.
+- Auto Generator durability, repair item workflow, Netherite Auto Cobble Nether Gens smithing upgrade, and overheating.
+- Smart Spawner block/item, virtual loot and experience production, stacking, storage GUI, filtering, automation extraction, and custom mob renderer.
+- Fabric loader module and Fabric artifacts.
+- Economy modules mentioned in the update brief were not present in the supplied 0.0.2.1 source archive, so no economy code was available to preserve or update.
+
+Configured NeoForge profiles are not considered verified until their exact JARs compile and pass in-game testing.

@@ -17,8 +17,8 @@
 - The release job runs only after both builds succeed. It creates one ZIP with this layout:
 
 ```text
-Minecraft-1.21.1/NexGens-0.0.2.1-MC1.21.1-NeoForge.jar
-Minecraft-1.21.11/NexGens-0.0.2.1-MC1.21.11-NeoForge.jar
+Minecraft-1.21.1/NexGens-0.0.3-MC1.21.1-NeoForge.jar
+Minecraft-1.21.11/NexGens-0.0.3-MC1.21.11-NeoForge.jar
 ```
 
 - `scripts/verify-release-package.sh` checks that the final ZIP has exactly these two version folders and one correctly named JAR in each.

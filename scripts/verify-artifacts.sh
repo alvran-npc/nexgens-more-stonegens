@@ -39,11 +39,17 @@ require_entry() {
 }
 
 require_entry 'dev/nexgens/common/AutoGeneratorType.class'
+require_entry 'dev/nexgens/common/AutoGeneratorBreakRules.class'
+require_entry 'dev/nexgens/common/NexGensFeatureSettings.class'
+require_entry 'dev/nexgens/common/NexGensFeatureSettingsLoader.class'
 require_entry 'dev/nexgens/neoforge/NexGensNeoForge.class'
 require_entry 'dev/nexgens/neoforge/AutoGenBlockEntityCore.class'
+require_entry 'dev/nexgens/neoforge/NexGensSpawnerItemData.class'
+require_entry 'dev/nexgens/neoforge/NexGensItems.class'
 require_entry 'META-INF/neoforge.mods.toml'
 require_entry 'nexgens-neoforge.mixins.json'
 require_entry 'nexgens-neoforge.refmap.json'
+require_entry 'assets/nexgens/lang/en_us.json'
 require_entry 'dev/nexgens/neoforge/mixin/CrafterBlockMixin.class'
 require_entry 'dev/nexgens/neoforge/mixin/NetheriteCraftingMenuMixin.class'
 
