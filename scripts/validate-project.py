@@ -196,6 +196,25 @@ check("1.21.1 retains legacy CustomData item adapter", "CustomData" in read_text
 check("1.21.11 uses Identifier adapter", "net.minecraft.resources.Identifier" in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensIds.java"))
 check("1.21.11 uses permission-set API", "Permissions.COMMANDS_GAMEMASTER" in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensPermissions.java"))
 check("1.21.11 uses logical-side method API", "level.isClientSide()" in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensLevel.java"))
+check("main NeoForge entrypoint imports shared machine settings and loader", all(
+    item in main_mod for item in (
+        "import dev.nexgens.common.NexGensMachineSettings;",
+        "import dev.nexgens.common.NexGensMachineSettingsLoader;"
+    )))
+check("shared Smart Spawner core delegates entity identifier parsing to version adapter",
+      "NexGensIds.canonicalEntityTypeId(id)" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/SmartSpawnerBlockEntityCore.java")
+      and "ResourceLocation" not in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/SmartSpawnerBlockEntityCore.java"))
+check("1.21.1 identifier adapter validates mob IDs", "canonicalEntityTypeId" in read_text(ROOT / "neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/NexGensIds.java"))
+check("1.21.11 identifier adapter validates mob IDs", "canonicalEntityTypeId" in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensIds.java"))
+check("1.21.11 Smart Spawner loot uses Identifier and unwraps registry holder",
+      "net.minecraft.resources.Identifier" in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensSmartSpawnerLoot.java")
+      and "getOptional(id).orElse(null)" in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensSmartSpawnerLoot.java")
+      and "Holder.Reference" not in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensSmartSpawnerLoot.java"))
+check("1.21.11 Smart Spawner renderer imports ModelFeatureRenderer from feature package",
+      "net.minecraft.client.renderer.feature.ModelFeatureRenderer" in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/client/NexGensSmartSpawnerRenderer.java"))
+check("1.21.11 client renderer subscriber relies on automatic mod-bus inference",
+      "@EventBusSubscriber(modid = NexGensNeoForge.MOD_ID, value = Dist.CLIENT)" in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/client/NexGensClientRenderRegistration.java")
+      and "EventBusSubscriber.Bus" not in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/client/NexGensClientRenderRegistration.java"))
 check("logical-side adapter accepts LevelAccessor for placement events", all(
     "isClientSide(LevelAccessor level)" in read_text(ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/NexGensLevel.java")
     and "level.isClientSide()" in read_text(ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/NexGensLevel.java")

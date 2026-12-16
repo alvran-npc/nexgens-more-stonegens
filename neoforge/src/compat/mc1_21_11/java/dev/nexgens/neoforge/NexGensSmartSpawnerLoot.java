@@ -2,7 +2,7 @@ package dev.nexgens.neoforge;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -23,7 +23,7 @@ final class NexGensSmartSpawnerLoot {
     }
 
     private static Optional<MobData> lookup(String mobId) {
-        ResourceLocation id = ResourceLocation.tryParse(mobId);
+        Identifier id = Identifier.tryParse(mobId);
         if (id == null) return Optional.empty();
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
         if (type == null) return Optional.empty();

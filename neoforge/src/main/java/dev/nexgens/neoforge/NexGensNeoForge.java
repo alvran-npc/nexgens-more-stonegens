@@ -6,6 +6,8 @@ import dev.nexgens.common.AutoGeneratorSettings;
 import dev.nexgens.common.AutoGeneratorType;
 import dev.nexgens.common.NexGensFeatureSettings;
 import dev.nexgens.common.NexGensFeatureSettingsLoader;
+import dev.nexgens.common.NexGensMachineSettings;
+import dev.nexgens.common.NexGensMachineSettingsLoader;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import com.mojang.brigadier.arguments.StringArgumentType;

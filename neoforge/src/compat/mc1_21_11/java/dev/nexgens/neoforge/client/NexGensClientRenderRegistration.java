@@ -7,7 +7,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 /** Client-only renderer registration; this class is never loaded on a dedicated server. */
-@EventBusSubscriber(modid = NexGensNeoForge.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = NexGensNeoForge.MOD_ID, value = Dist.CLIENT)
 public final class NexGensClientRenderRegistration {
     private NexGensClientRenderRegistration() { }
 

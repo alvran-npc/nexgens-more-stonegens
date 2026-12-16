@@ -2,7 +2,7 @@ package dev.nexgens.neoforge.client;
 
 import dev.nexgens.neoforge.SmartSpawnerBlockEntity;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.block.ModelFeatureRenderer;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.SpawnerRenderer;

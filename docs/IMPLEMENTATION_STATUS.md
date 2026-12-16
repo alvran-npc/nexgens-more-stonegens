@@ -1,9 +1,27 @@
 # Implementation Status
 
-- The existing specialized Auto Generators and legacy Auto Cobble Nether Gens remain in the project, including their production logic, GUI, storage, hopper extraction, modes, owner/access rules, and recipes.
-- Implemented for 0.0.3: Iron-tier-or-higher pickaxe breaking for the legacy generator, Netherite Silk Touch spawner collection and re-placement with mob type preserved, and staged anvil restoration.
-- New feature settings are loaded from `config/nexgens/features.properties`; missing keys are appended without overwriting user settings and invalid values fall back to safe defaults.
-- NeoForge is the only loader present in this source tree. No Fabric module or Fabric artifacts were supplied.
-- The supplied source archive contains no identifiable economy module/source. No economy implementation was removed or rewritten as part of this update.
-- NeoForge compatibility profiles are configured for Minecraft 1.21.1 and 1.21.11, but neither 0.0.3 target has been confirmed by a full Gradle build or in-game testing in this environment.
-- Power Core/Linker, durability and repair, Netherite Auto Cobble Nether Gens, generator overheating, Smart Spawner, and the associated recipes and GUIs remain unimplemented.
+## Implemented in source for 0.0.3
+
+- Existing specialized Auto Generators and legacy Auto Cobble Nether Gens are retained, including production logic, GUI, storage, hopper extraction, modes, owner/access rules, and existing recipes.
+- Power Core with demand-driven fuel conversion, power buffering, hopper fuel insertion, and persisted core state.
+- Power Linker with selection, linking, replacement, removal, distance/dimension checks, and persisted generator links.
+- Generator durability, portable durability data, repair-item handling, overheating, cooldown, and passive cooling.
+- Netherite Auto Cobble Nether Gens smithing upgrade with preserved portable generator data and durability immunity.
+- Iron-tier-or-higher pickaxe breaking for the legacy Auto Cobble Nether Gens.
+- Netherite Pickaxe + Silk Touch collection of vanilla spawners with mob type preservation and non-operator placement.
+- One-stage restoration of Chipped and Damaged Anvils.
+- Smart Spawner virtual loot and experience production, mob blacklist, bounded loot rolls, stacking, portable contents, paginated storage, filtering, automation extraction, and client mob preview.
+- Machine settings are loaded from `config/nexgens/machines.properties`; missing keys are appended without overwriting existing edits and values are validated.
+- Auto Generator hardness has been reduced below obsidian.
+
+## Build and compatibility status
+
+- The source tree contains NeoForge profiles for Minecraft 1.21.1 and 1.21.11.
+- The source tree does not contain a Fabric module or Fabric artifacts.
+- Latest source validation: 355 checks passed; common Java production sources compile with Java 21.
+- The latest user-supplied NeoForge build logs showed API/import compilation errors. Source corrections for those diagnostics are included in the current source, but a fresh NeoForge build after those corrections has not yet been confirmed.
+- No current-version in-game tests have been completed.
+
+## Project input limitation
+
+- The supplied 0.0.2.1 source archive did not contain an identifiable economy module/source. No economy implementation was available to preserve or update.

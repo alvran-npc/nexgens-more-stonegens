@@ -33,7 +33,6 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.ChatFormatting;
 
 import java.util.ArrayList;
@@ -266,11 +265,11 @@ public abstract class SmartSpawnerBlockEntityCore extends BlockEntity implements
     public Set<String> allowedItemIds() { return Set.copyOf(allowedItemIds); }
 
     public void setMobId(String id) {
-        ResourceLocation parsed = ResourceLocation.tryParse(id);
-        if (parsed == null || BuiltInRegistries.ENTITY_TYPE.getOptional(parsed).isEmpty()) {
+        String canonicalId = NexGensIds.canonicalEntityTypeId(id);
+        if (canonicalId == null) {
             NexGensNeoForge.LOGGER.warning("Invalid Smart Spawner mob ID '" + id + "'; using minecraft:pig.");
             mobId = "minecraft:pig";
-        } else mobId = parsed.toString();
+        } else mobId = canonicalId;
         setChanged();
     }
 
