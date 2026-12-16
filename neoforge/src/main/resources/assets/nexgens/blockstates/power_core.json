@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "lit=false": { "model": "nexgens:block/power_core" },
+    "lit=true": { "model": "nexgens:block/power_core_lit" }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "XXX",
+    "XOX",
+    "DDD"
+  ],
+  "key": {
+    "X": {
+      "tag": "nexgens:auto_generator_glass"
+    },
+    "O": {
+      "item": "minecraft:stone"
+    },
+    "D": {
+      "item": "minecraft:obsidian"
+    }
+  },
+  "result": {
+    "id": "nexgens:stone_auto_generator",
+    "count": 1
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "QQQ",
+    "NUE",
+    "OOO"
+  ],
+  "key": {
+    "Q": "minecraft:smooth_stone",
+    "N": "minecraft:lava_bucket",
+    "U": "minecraft:blue_ice",
+    "E": "minecraft:water_bucket",
+    "O": "minecraft:obsidian"
+  },
+  "result": {
+    "id": "nexgens:auto_cobble_nether_gens",
+    "count": 1
+  }
+}
