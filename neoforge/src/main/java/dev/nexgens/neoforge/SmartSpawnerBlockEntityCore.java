@@ -417,7 +417,7 @@ public abstract class SmartSpawnerBlockEntityCore extends BlockEntity implements
                 Component.literal(title).withStyle(style -> style.withItalic(false).withBold(false)));
         stack.set(net.minecraft.core.component.DataComponents.LORE,
                 new net.minecraft.world.item.component.ItemLore(java.util.Arrays.stream(lore)
-                        .map(line -> Component.literal(line).withStyle(style -> style.withItalic(false).withBold(false))).toList()));
+                        .<Component>map(line -> Component.literal(line).withStyle(style -> style.withItalic(false).withBold(false))).toList()));
         return stack;
     }
 

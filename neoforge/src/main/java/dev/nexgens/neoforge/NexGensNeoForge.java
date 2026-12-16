@@ -398,21 +398,18 @@ public final class NexGensNeoForge {
                     .withStyle(net.minecraft.ChatFormatting.AQUA));
         }
         if (stack.is(AUTO_ITEM.get()) || stack.is(NETHERITE_AUTO_ITEM.get())) {
-            net.minecraft.world.item.component.CustomData portable = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+            CompoundTag portable = NexGensGeneratorItemData.get(stack);
             if (stack.is(NETHERITE_AUTO_ITEM.get())) {
                 event.getToolTip().add(Component.literal("Durability: Infinite").withStyle(net.minecraft.ChatFormatting.GREEN));
             } else {
-                int current = portable == null ? MACHINE_SETTINGS.maxGeneratorDurability()
-                        : Math.max(0, portable.copyTag().getInt("Durability"));
+                int current = Math.max(0, NexGensGeneratorItemData.getIntOr(portable, "Durability",
+                        MACHINE_SETTINGS.maxGeneratorDurability()));
                 event.getToolTip().add(Component.literal("Durability: " + current + " / "
                         + MACHINE_SETTINGS.maxGeneratorDurability()).withStyle(net.minecraft.ChatFormatting.YELLOW));
             }
-            if (portable != null) {
-                CompoundTag tag = portable.copyTag();
-                if (tag.contains("PowerCoreDimension")) {
-                    event.getToolTip().add(Component.literal("Power Core link saved")
-                            .withStyle(net.minecraft.ChatFormatting.AQUA));
-                }
+            if (portable.contains("PowerCoreDimension")) {
+                event.getToolTip().add(Component.literal("Power Core link saved")
+                        .withStyle(net.minecraft.ChatFormatting.AQUA));
             }
         }
         if (stack.is(SMART_SPAWNER_ITEM.get())) {

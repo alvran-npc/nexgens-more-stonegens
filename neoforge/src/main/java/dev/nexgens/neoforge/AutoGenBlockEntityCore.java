@@ -6,6 +6,7 @@ import dev.nexgens.common.GeneratorDrop;
 import dev.nexgens.common.GeneratorDecisionEngine;
 import dev.nexgens.common.GeneratorKind;
 import dev.nexgens.common.GeneratorSettings;
+import dev.nexgens.common.NexGensMachineSettings;
 import dev.nexgens.common.OreEntry;
 import dev.nexgens.common.ResourceDropResolver;
 import net.minecraft.core.BlockPos;

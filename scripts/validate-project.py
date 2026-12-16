@@ -60,6 +60,7 @@ REQUIRED_ADAPTERS = {
     "NexGensRegistrations.java",
     "NexGensItemCapabilities.java",
     "NexGensSpawnerItemData.java",
+    "NexGensGeneratorItemData.java",
     "NexGensItems.java",
     "mixin/CrafterBlockMixin.java",
     "mixin/NetheriteCraftingMenuMixin.java",
@@ -477,6 +478,21 @@ check("1.21.11 spawner data adapter safely handles blank or missing mob IDs",
       and '.orElse("minecraft:pig")' in spawner_item_data_2111)
 check("1.21.11 item registry adapter unwraps Optional registry references",
       'BuiltInRegistries.ITEM.get(parsed).map(reference -> reference.value()).orElse(Items.AIR)' in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensItems.java"))
+check("shared generator core imports machine settings record",
+      "import dev.nexgens.common.NexGensMachineSettings;" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockEntityCore.java"))
+check("Smart Spawner lore explicitly produces Component values",
+      ".<Component>map(line -> Component.literal(line)" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/SmartSpawnerBlockEntityCore.java"))
+check("generator portable tooltip reads through version adapter",
+      "NexGensGeneratorItemData.get(stack)" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java")
+      and "NexGensGeneratorItemData.getIntOr" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java"))
+generator_data_211 = read_text(ROOT / "neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/NexGensGeneratorItemData.java")
+generator_data_2111 = read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensGeneratorItemData.java")
+check("1.21.1 generator data adapter reads CustomData and legacy int values",
+      "CustomData data = stack.get(DataComponents.BLOCK_ENTITY_DATA)" in generator_data_211
+      and "tag.getInt(key)" in generator_data_211)
+check("1.21.11 generator data adapter reads TypedEntityData and Optional int values",
+      "TypedEntityData<?> data = stack.get(DataComponents.BLOCK_ENTITY_DATA)" in generator_data_2111
+      and "tag.getIntOr(key, fallback)" in generator_data_2111)
 check("spawner Silk Touch uses the resolved enchantment holder and NeoForge item-stack API",
       "lookupOrThrow(Registries.ENCHANTMENT)" in main_mod
       and "tool.getEnchantmentLevel(silkTouch)" in main_mod
