@@ -1,7 +1,7 @@
 package dev.nexgens.neoforge.client;
 
 import dev.nexgens.neoforge.NexGensNeoForge;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
@@ -32,7 +32,7 @@ public final class NexGensChestScreen extends AbstractContainerScreen<ChestMenu>
     }
 
     @Override
-    protected void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.blit(RenderPipelines.GUI_TEXTURED, this.background, this.leftPos, this.topPos,
                 0, 0, this.imageWidth, this.imageHeight, 256, 256);
     }

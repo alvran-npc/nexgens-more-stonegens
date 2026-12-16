@@ -211,6 +211,12 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
                 && powerCoreDimension.equals(dimension);
     }
 
+    /** Current stored heat used by the generator dashboard and portable item state. */
+    public double heat() { return heat; }
+
+    /** Remaining overheat cooldown in server ticks. */
+    public int overheatTicksRemaining() { return overheatTicksRemaining; }
+
     public BlockPos powerCorePos() { return powerCorePos; }
     public String powerCoreDimension() { return powerCoreDimension; }
     public boolean noPower() { return noPower; }
