@@ -2,8 +2,8 @@
 
 ## NexGens 0.0.3 source validation — latest source revision
 
-- `sh scripts/verify-source.sh`: the project validator reported 367 passed checks and 0 failed checks.
-- The same script then ran 16 additional focused V8 compatibility regression guards; all 16 passed.
+- `sh scripts/verify-source.sh`: the project validator reported 374 passed checks and 0 failed checks.
+- The same script then ran focused compatibility and custom-GUI regression guards; all passed.
 - Common Java production sources compile with Java 21 through the source-verification script.
 - Artifact-verification shell syntax passed.
 - Artifact-verification logic has previously been exercised against synthetic test JARs. Those archives are not compiled mod JARs.
@@ -23,12 +23,12 @@
 - Vanilla spawner items store their block-entity payload as `TypedEntityData.of(BlockEntityType.MOB_SPAWNER, ...)`, rather than the old `CustomData` component type. Legacy NexGens mob IDs are still read once during migration before the item is normalized.
 - The Smart Spawner loot adapter imports the 1.21.11 `EntitySpawnReason` enum.
 - The 1.21.11 block-entity renderer uses the record accessor `BlockEntityRendererProvider.Context.entityRenderer()`.
-- The 1.21.11 fuel adapter uses NeoForge `IItemStackExtension.getCraftingRemainder()`.
+- Both fuel adapters reject every item except Coal; Coal is consumed on demand and has no container remainder.
 
 ## Build and runtime verification status
 
-- A local attempt to run the NeoForge 1.21.1 Gradle build could not start because this environment could not resolve `services.gradle.org` while downloading Gradle 9.2.1 (`curl: (6) Could not resolve host`).
-- Neither NeoForge JAR has been confirmed to compile after the latest V8 source corrections. Run the exact `:common:test :neoforge:build` task for both configured profiles in GitHub Actions.
+- A fresh local NeoForge build could not start because this environment could not resolve `services.gradle.org` while downloading Gradle 9.2.1 (`curl: (6) Could not resolve host`).
+- Neither NeoForge JAR has been confirmed to compile after the latest V9 source changes. Run the exact `:common:test :neoforge:build` task for both configured profiles in GitHub Actions.
 - No in-game testing has been performed for this source revision.
 - Deprecated `IItemHandler` API warnings remain in the shared generator output path; they were warnings, not the compilation errors in the supplied logs.
 
@@ -37,8 +37,8 @@
 - The legacy Auto Cobble Nether Gens break rule accepts Iron, Diamond, and Netherite Pickaxes; the existing Creative/operator bypass remains.
 - Vanilla spawners can be collected using a Netherite Pickaxe with Silk Touch. The dropped item remains `minecraft:spawner`, keeps its mob type, removes legacy duplicate Mob Type tooltip data, and can be placed by a non-operator. Unknown mob IDs fall back to Pig with a warning.
 - Chipped and Damaged Anvils can be restored one stage per interaction using a configurable item and item count. Facing is preserved; Creative players do not consume repair items.
-- Power Core and Power Linker source includes demand-driven fuel conversion, link validation/persistence, and generator power requests.
-- Auto Generator source includes durability, repair, Netherite-tier durability immunity, heat, and overheat cooldown logic.
+- Power Core and Power Linker source includes coal-only demand-driven fuel conversion, link validation/persistence, and generator power requests.
+- Power Core, generator dashboard/storage, and Smart Spawner main/storage screens use original textured industrial backgrounds on both compatibility profiles.
 - Smart Spawner source includes virtual loot/experience production, roll caps, stack count, portable contents, paginated storage, filtering, automation extraction, and client-side mob rendering.
 - Auto Generator hardness is lower than obsidian; the source validation checks the configured value for both profiles.
 - Machine settings are loaded from the common settings loader; absent keys are appended and existing user values are preserved.

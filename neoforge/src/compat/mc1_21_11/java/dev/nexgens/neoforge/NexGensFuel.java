@@ -8,9 +8,11 @@ import net.neoforged.neoforge.common.extensions.IItemStackExtension;
 final class NexGensFuel {
     private NexGensFuel() { }
     static int burnTime(ItemStack stack, net.minecraft.server.level.ServerLevel level) {
+        if (stack == null || !stack.is(net.minecraft.world.item.Items.COAL)) return 0;
         return ((IItemStackExtension) (Object) stack).getBurnTime(RecipeType.SMELTING, level.fuelValues());
     }
     static ItemStack remainder(ItemStack oneFuel) {
-        return ((IItemStackExtension) (Object) oneFuel).getCraftingRemainder();
+        // Coal is the only accepted fuel and has no container remainder.
+        return ItemStack.EMPTY;
     }
 }

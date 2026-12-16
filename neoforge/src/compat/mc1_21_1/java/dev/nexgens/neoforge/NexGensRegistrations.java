@@ -40,19 +40,10 @@ public final class NexGensRegistrations {
     public static Supplier<Item> registerPowerLinkerItem() {
         return NexGensNeoForge.ITEMS.register("power_linker", () -> new Item(new Item.Properties().stacksTo(1)));
     }
-    public static Supplier<AutoGenBlock> registerNetheriteLegacyBlock() {
-        return NexGensNeoForge.BLOCKS.register("netherite_auto_cobble_nether_gens", () -> new AutoGenBlock(
-                BlockBehaviour.Properties.of().strength(1.5F, 6.0F).sound(SoundType.METAL)
-                        .pushReaction(PushReaction.BLOCK).noOcclusion(), AutoGeneratorType.LEGACY, true));
-    }
-    public static Supplier<Item> registerNetheriteLegacyItem(Supplier<AutoGenBlock> block) {
-        return NexGensNeoForge.ITEMS.register("netherite_auto_cobble_nether_gens", () -> new AutoGenBlockItem(
-                block.get(), AutoGenBlockItem.createNetheriteProperties()));
-    }
 
     public static Supplier<SmartSpawnerBlock> registerSmartSpawnerBlock() {
         return NexGensNeoForge.BLOCKS.register("smart_spawner", () -> new SmartSpawnerBlock(
-                BlockBehaviour.Properties.of().strength(3.0F, 1200.0F).sound(SoundType.METAL)
+                BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.METAL)
                         .pushReaction(PushReaction.BLOCK).noOcclusion()));
     }
     public static Supplier<Item> registerSmartSpawnerItem(Supplier<SmartSpawnerBlock> block) {

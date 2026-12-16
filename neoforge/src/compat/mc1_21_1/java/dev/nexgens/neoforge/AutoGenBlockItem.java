@@ -19,15 +19,6 @@ import java.util.List;
 /** Named generator item with player-facing descriptions and production-time lore. */
 public final class AutoGenBlockItem extends BlockItem {
     public AutoGenBlockItem(AutoGenBlock block, Item.Properties properties) { super(block, properties); }
-    public static Item.Properties createNetheriteProperties() {
-        Component name = Component.literal("Netherite Auto Cobble Nether Gens")
-                .withStyle(style -> style.withColor(ChatFormatting.LIGHT_PURPLE).withItalic(false).withBold(false));
-        ItemLore lore = new ItemLore(List.of(
-                Component.literal("An upgraded Auto Cobble Nether Gens.").withStyle(style -> style.withItalic(false).withBold(false)),
-                Component.literal("Never loses durability.").withStyle(style -> style.withColor(ChatFormatting.GREEN).withItalic(false).withBold(false)),
-                Component.literal("Still requires Power Core energy when power is enabled.").withStyle(style -> style.withColor(ChatFormatting.GRAY).withItalic(false).withBold(false))));
-        return new Item.Properties().component(DataComponents.CUSTOM_NAME, name).component(DataComponents.LORE, lore);
-    }
 
     public static Item.Properties createProperties(AutoGeneratorType type) {
         String line = switch (type) {
@@ -67,12 +58,11 @@ public final class AutoGenBlockItem extends BlockItem {
             String mode = tag.getString("Mode");
             String ownerId = tag.hasUUID("Owner") ? tag.getUUID("Owner").toString() : tag.getString("Owner");
             String ownerName = tag.getString("OwnerName");
-            int durability = tag.contains("Durability") ? tag.getInt("Durability") : NexGensNeoForge.MACHINE_SETTINGS.maxGeneratorDurability();
             double heat = tag.contains("Heat") ? tag.getDouble("Heat") : 0.0;
             int overheat = tag.contains("OverheatTicks") ? tag.getInt("OverheatTicks") : 0;
             String corePos = tag.contains("PowerCorePos") ? Long.toString(tag.getLong("PowerCorePos")) : "";
             String coreDimension = tag.getString("PowerCoreDimension");
-            generator.applyPortableData(mode, ownerId, ownerName, durability, heat, overheat, corePos, coreDimension);
+            generator.applyPortableData(mode, ownerId, ownerName, heat, overheat, corePos, coreDimension);
             return true;
         }
         return vanillaResult;

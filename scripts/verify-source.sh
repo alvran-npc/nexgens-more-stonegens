@@ -24,7 +24,7 @@ sh -n "$ROOT/scripts/verify-artifacts.sh"
 echo "PASS: artifact verification script syntax"
 
 
-# V8 compatibility regression guards: keep APIs behind the correct version adapters.
+# V9 compatibility and GUI regression guards: keep APIs behind the correct version adapters.
 assert_contains() {
     file=$1
     pattern=$2
@@ -72,4 +72,12 @@ assert_contains "$V1211_SPAWNER" "TypedEntityData.of(BlockEntityType.MOB_SPAWNER
 assert_contains "$V1211_SPAWNER" "legacy.copyTag().getString(LEGACY_MOB_ID)" "1.21.11 spawner item migrates legacy mob IDs"
 assert_contains "$V1211_LOOT" "import net.minecraft.world.entity.EntitySpawnReason;" "1.21.11 Smart Spawner loot imports the spawn reason enum"
 assert_contains "$V1211_RENDERER" "context.entityRenderer()" "1.21.11 renderer uses the record context accessor"
-assert_contains "$V1211/NexGensFuel.java" "getCraftingRemainder()" "1.21.11 fuel adapter uses the supported crafting remainder API"
+assert_contains "$V1211/NexGensFuel.java" "Items.COAL" "1.21.11 Power Core accepts Coal only"
+assert_contains "$V1211/NexGensFuel.java" "return ItemStack.EMPTY" "1.21.11 coal has no fuel container remainder"
+assert_contains "$MAIN/PowerCoreBlockEntityCore.java" "isGeneratorLinked(ServerLevel level, BlockPos generatorPos)" "Power Core verifies both sides of each generator link"
+
+# V9 custom GUI and menu wiring guards.
+assert_contains "$ROOT/neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java" "MENUS.register(modEventBus)" "custom NexGens menu types are registered"
+assert_contains "$ROOT/neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/client/NexGensClientRenderRegistration.java" "NexGensChestScreen::new" "1.21.1 registers custom textured container screens"
+assert_contains "$ROOT/neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/client/NexGensChestScreen.java" "RenderPipelines.GUI_TEXTURED" "1.21.11 renders custom GUI textures using the GUI pipeline"
+assert_contains "$ROOT/neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/client/NexGensChestScreen.java" "renderBg(GuiGraphics graphics" "1.21.1 uses the textured screen background hook"

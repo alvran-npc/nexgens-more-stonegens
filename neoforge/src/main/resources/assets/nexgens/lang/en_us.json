@@ -29,8 +29,6 @@
   "block.nexgens.power_core": "Power Core",
   "item.nexgens.power_core": "Power Core",
   "item.nexgens.power_linker": "Power Linker",
-  "block.nexgens.netherite_auto_cobble_nether_gens": "Netherite Auto Cobble Nether Gens",
-  "item.nexgens.netherite_auto_cobble_nether_gens": "Netherite Auto Cobble Nether Gens",
   "message.nexgens.power_core_selected": "Power Core selected.",
   "message.nexgens.power_linked": "Generator linked to Power Core.",
   "message.nexgens.power_link_removed": "Power Core link removed.",

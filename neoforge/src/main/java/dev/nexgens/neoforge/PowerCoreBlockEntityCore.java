@@ -85,7 +85,8 @@ public abstract class PowerCoreBlockEntityCore extends BlockEntity implements Wo
     }
 
     public boolean canAcceptFuel(ItemStack stack) {
-        if (stack == null || stack.isEmpty() || level == null || !(level instanceof ServerLevel serverLevel)) return false;
+        if (stack == null || stack.isEmpty() || !stack.is(Items.COAL)
+                || level == null || !(level instanceof ServerLevel serverLevel)) return false;
         return NexGensFuel.burnTime(stack, serverLevel) > 0;
     }
 
@@ -146,6 +147,13 @@ public abstract class PowerCoreBlockEntityCore extends BlockEntity implements Wo
         return linkedGenerators.size();
     }
 
+    /** True only when both the Core reverse index and the generator endpoint agree. */
+    public boolean isGeneratorLinked(ServerLevel level, BlockPos generatorPos) {
+        if (!level.hasChunkAt(generatorPos) || !linkedGenerators.contains(generatorPos.asLong())) return false;
+        return level.getBlockEntity(generatorPos) instanceof AutoGenBlockEntity generator
+                && generator.isLinkedTo(worldPosition, NexGensLevel.dimensionId(level));
+    }
+
     private void pruneLinks(ServerLevel serverLevel) {
         linkedGenerators.removeIf(key -> {
             BlockPos pos = BlockPos.of(key);
@@ -173,9 +181,13 @@ public abstract class PowerCoreBlockEntityCore extends BlockEntity implements Wo
                 Component.literal("Power Core")));
     }
 
-    private static final class PowerCoreMenu extends ChestMenu {
-        PowerCoreMenu(int id, Inventory inventory, Container container) {
-            super(MenuType.GENERIC_9x1, id, inventory, container, 1);
+    public static PowerCoreMenu createClientMenu(int id, Inventory inventory) {
+        return new PowerCoreMenu(id, inventory, new net.minecraft.world.SimpleContainer(9));
+    }
+
+    public static final class PowerCoreMenu extends ChestMenu {
+        public PowerCoreMenu(int id, Inventory inventory, Container container) {
+            super(NexGensNeoForge.POWER_CORE_MENU_TYPE.get(), id, inventory, container, 1);
         }
         @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
         @Override public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) { return false; }
@@ -190,10 +202,10 @@ public abstract class PowerCoreBlockEntityCore extends BlockEntity implements Wo
         @Override public ItemStack getItem(int slot) {
             return switch (slot) {
                 case 0 -> core.fuelStack();
-                case 4 -> named(Items.REDSTONE, "Stored power: " + core.powerBuffer(), "Power is consumed only when a linked generator requests it.");
-                case 7 -> named(Items.LIME_DYE, core.powerBuffer() > 0 ? "Status: Powered" : "Status: Waiting for fuel or demand",
-                        core.powerBuffer() > 0 ? "The buffer contains usable power." : "Fuel is consumed only when a linked generator requests power.");
-                case 8 -> named(Items.COMPARATOR, "Linked generators: " + (core.level instanceof ServerLevel s ? core.linkedCount(s) : core.linkedGenerators.size()), "Maximum: " + NexGensNeoForge.MACHINE_SETTINGS.maxGeneratorsPerCore());
+                case 4 -> named(NexGensNeoForge.POWER_CORE_ITEM.get(), "Stored power: " + core.powerBuffer(), "Power is consumed only when a linked generator requests it.");
+                case 7 -> named(core.powerBuffer() > 0 ? Items.LIME_DYE : Items.COAL, core.powerBuffer() > 0 ? "Status: Powered" : "Status: Waiting for coal or demand",
+                        core.powerBuffer() > 0 ? "The buffer contains usable power." : "Coal is consumed only when a linked generator requests power.");
+                case 8 -> named(NexGensNeoForge.POWER_LINKER_ITEM.get(), "Linked generators: " + (core.level instanceof ServerLevel s ? core.linkedCount(s) : core.linkedGenerators.size()), "Maximum: " + NexGensNeoForge.MACHINE_SETTINGS.maxGeneratorsPerCore());
                 default -> ItemStack.EMPTY;
             };
         }
@@ -223,5 +235,6 @@ public abstract class PowerCoreBlockEntityCore extends BlockEntity implements Wo
         @Override public boolean stillValid(Player player) { return !core.isRemoved() && core.canAccess(player) && Container.stillValidBlockEntity(core, player); }
         @Override public void clearContent() { core.fuelInventory.set(0, ItemStack.EMPTY); core.setChanged(); }
         @Override public boolean canPlaceItem(int slot, ItemStack stack) { return slot == 0 && core.canAcceptFuel(stack); }
+        @Override public boolean canTakeItem(Container target, int slot, ItemStack stack) { return slot == 0; }
     }
 }

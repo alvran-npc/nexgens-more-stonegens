@@ -2,15 +2,13 @@ package dev.nexgens.common;
 
 import java.util.Set;
 
-/** Validated power, durability, overheating and Smart Spawner settings. */
+/** Validated power, overheating and Smart Spawner settings. */
 public record NexGensMachineSettings(
         boolean powerRequired,
         int powerPerCycle,
         int powerMultiplier,
         int maxLinkDistance,
         int maxGeneratorsPerCore,
-        int maxGeneratorDurability,
-        String generatorRepairItem,
         double heatPerCycle,
         double maxHeat,
         int overheatTicks,
@@ -33,8 +31,6 @@ public record NexGensMachineSettings(
     public NexGensMachineSettings {
         if (powerPerCycle < 1 || powerMultiplier < 1 || maxLinkDistance < 1 || maxGeneratorsPerCore < 1)
             throw new IllegalArgumentException("Invalid Power Core settings");
-        if (maxGeneratorDurability < 1 || generatorRepairItem == null || generatorRepairItem.isBlank())
-            throw new IllegalArgumentException("Invalid generator durability settings");
         if (!Double.isFinite(heatPerCycle) || heatPerCycle < 0 || !Double.isFinite(maxHeat) || maxHeat < 1
                 || overheatTicks < 1 || !Double.isFinite(idleCoolingPerTick) || idleCoolingPerTick < 0)
             throw new IllegalArgumentException("Invalid generator heat settings");
@@ -50,8 +46,8 @@ public record NexGensMachineSettings(
     }
 
     public static NexGensMachineSettings defaults() {
-        return new NexGensMachineSettings(true, 20, 1, 32, 8, 10_000,
-                "nexgens:auto_cobble_nether_gens", 1.0, 100.0, 200, 0.1,
+        return new NexGensMachineSettings(true, 20, 1, 32, 8,
+                1.0, 100.0, 200, 0.1,
                 true, true, 400, 1, 4, 64, 1000, 2, 100_000,
                 true, 0, true, "KEEP_IN_ITEM",
                 Set.of("minecraft:ender_dragon", "minecraft:wither", "minecraft:warden", "minecraft:player"));

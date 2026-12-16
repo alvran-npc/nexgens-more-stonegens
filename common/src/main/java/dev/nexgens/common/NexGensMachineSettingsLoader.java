@@ -41,8 +41,6 @@ public final class NexGensMachineSettingsLoader {
                 integer(p, "power-multiplier", d.powerMultiplier(), 1, 1_000_000, warnings),
                 integer(p, "power-link-max-distance", d.maxLinkDistance(), 1, 256, warnings),
                 integer(p, "power-link-max-generators", d.maxGeneratorsPerCore(), 1, 1024, warnings),
-                integer(p, "generator-max-durability", d.maxGeneratorDurability(), 1, 10_000_000, warnings),
-                id(p, "generator-repair-item", d.generatorRepairItem(), warnings),
                 decimal(p, "generator-heat-per-cycle", d.heatPerCycle(), 0, 1000, warnings),
                 decimal(p, "generator-max-heat", d.maxHeat(), 1, 1_000_000, warnings),
                 integer(p, "generator-overheat-seconds", d.overheatTicks() / 20, 1, 86_400, warnings) * 20,
@@ -88,8 +86,6 @@ public final class NexGensMachineSettingsLoader {
             case "power-multiplier" -> "Multiply furnace fuel burn ticks by this value to create power units.";
             case "power-link-max-distance" -> "Maximum block distance between a Power Core and linked generator.";
             case "power-link-max-generators" -> "Maximum number of generators linked to one Power Core.";
-            case "generator-max-durability" -> "Maximum durability for regular Auto Generators.";
-            case "generator-repair-item" -> "Item identifier consumed to fully repair a damaged generator.";
             case "generator-heat-per-cycle" -> "Heat added after each successful generator production cycle.";
             case "generator-max-heat" -> "Heat threshold that starts an overheat cooldown.";
             case "generator-overheat-seconds" -> "How many seconds an overheated generator remains paused.";
@@ -124,7 +120,7 @@ public final class NexGensMachineSettingsLoader {
     private static Map<String,String> defaults(){
         Map<String,String> m=new LinkedHashMap<>();
         m.put("power-required","true");m.put("power-per-cycle","20");m.put("power-multiplier","1");m.put("power-link-max-distance","32");m.put("power-link-max-generators","8");
-        m.put("generator-max-durability","10000");m.put("generator-repair-item","nexgens:auto_cobble_nether_gens");m.put("generator-heat-per-cycle","1.0");m.put("generator-max-heat","100.0");m.put("generator-overheat-seconds","10");m.put("generator-idle-cooling-per-second","2.0");m.put("generator-overheating-normal-tier","true");m.put("generator-overheating-netherite-tier","true");
+        m.put("generator-heat-per-cycle","1.0");m.put("generator-max-heat","100.0");m.put("generator-overheat-seconds","10");m.put("generator-idle-cooling-per-second","2.0");m.put("generator-overheating-normal-tier","true");m.put("generator-overheating-netherite-tier","true");
         m.put("smart-spawner-cycle-ticks","400");m.put("smart-spawner-min-kills","1");m.put("smart-spawner-max-kills","4");m.put("smart-spawner-max-loot-rolls","64");m.put("smart-spawner-max-stack","1000");m.put("smart-spawner-storage-pages","2");m.put("smart-spawner-max-experience","100000");m.put("smart-spawner-simulate-player-kill","true");m.put("smart-spawner-looting-level","0");m.put("smart-spawner-allow-automation-extract","true");m.put("smart-spawner-drop-contents-mode","KEEP_IN_ITEM");m.put("smart-spawner-mob-blacklist","minecraft:ender_dragon,minecraft:wither,minecraft:warden,minecraft:player");
         return Map.copyOf(m);
     }

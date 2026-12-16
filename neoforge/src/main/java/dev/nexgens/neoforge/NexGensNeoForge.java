@@ -16,6 +16,8 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -71,6 +73,34 @@ public final class NexGensNeoForge {
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID);
     public static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
+    public static final DeferredRegister<MenuType<?>> MENUS =
+            DeferredRegister.create(Registries.MENU, MOD_ID);
+    public static final Supplier<MenuType<net.minecraft.world.inventory.ChestMenu>> POWER_CORE_MENU_TYPE =
+            MENUS.register("power_core_menu", () -> new MenuType<>((id, inventory) ->
+                    new net.minecraft.world.inventory.ChestMenu(resolvePowerCoreMenuType(), id, inventory,
+                            new net.minecraft.world.SimpleContainer(9), 1), FeatureFlags.DEFAULT_FLAGS));
+    public static final Supplier<MenuType<net.minecraft.world.inventory.ChestMenu>> GENERATOR_DASHBOARD_MENU_TYPE =
+            MENUS.register("generator_dashboard", () -> new MenuType<>((id, inventory) ->
+                    new net.minecraft.world.inventory.ChestMenu(resolveGeneratorDashboardMenuType(), id, inventory,
+                            new net.minecraft.world.SimpleContainer(54), 6), FeatureFlags.DEFAULT_FLAGS));
+    public static final Supplier<MenuType<net.minecraft.world.inventory.ChestMenu>> GENERATOR_STORAGE_MENU_TYPE =
+            MENUS.register("generator_storage", () -> new MenuType<>((id, inventory) ->
+                    new net.minecraft.world.inventory.ChestMenu(resolveGeneratorStorageMenuType(), id, inventory,
+                            new net.minecraft.world.SimpleContainer(36), 4), FeatureFlags.DEFAULT_FLAGS));
+    public static final Supplier<MenuType<net.minecraft.world.inventory.ChestMenu>> SMART_SPAWNER_MAIN_MENU_TYPE =
+            MENUS.register("smart_spawner_main", () -> new MenuType<>((id, inventory) ->
+                    new net.minecraft.world.inventory.ChestMenu(resolveSmartSpawnerMainMenuType(), id, inventory,
+                            new net.minecraft.world.SimpleContainer(27), 3), FeatureFlags.DEFAULT_FLAGS));
+    public static final Supplier<MenuType<net.minecraft.world.inventory.ChestMenu>> SMART_SPAWNER_STORAGE_MENU_TYPE =
+            MENUS.register("smart_spawner_storage", () -> new MenuType<>((id, inventory) ->
+                    new net.minecraft.world.inventory.ChestMenu(resolveSmartSpawnerStorageMenuType(), id, inventory,
+                            new net.minecraft.world.SimpleContainer(54), 6), FeatureFlags.DEFAULT_FLAGS));
+    private static MenuType<net.minecraft.world.inventory.ChestMenu> resolvePowerCoreMenuType() { return POWER_CORE_MENU_TYPE.get(); }
+    private static MenuType<net.minecraft.world.inventory.ChestMenu> resolveGeneratorDashboardMenuType() { return GENERATOR_DASHBOARD_MENU_TYPE.get(); }
+    private static MenuType<net.minecraft.world.inventory.ChestMenu> resolveGeneratorStorageMenuType() { return GENERATOR_STORAGE_MENU_TYPE.get(); }
+    private static MenuType<net.minecraft.world.inventory.ChestMenu> resolveSmartSpawnerMainMenuType() { return SMART_SPAWNER_MAIN_MENU_TYPE.get(); }
+    private static MenuType<net.minecraft.world.inventory.ChestMenu> resolveSmartSpawnerStorageMenuType() { return SMART_SPAWNER_STORAGE_MENU_TYPE.get(); }
+
     private static Supplier<AutoGenBlock> registerBlock(AutoGeneratorType type) {
         return NexGensRegistrations.registerBlock(type);
     }
@@ -90,7 +120,6 @@ public final class NexGensNeoForge {
     public static final Supplier<AutoGenBlock> LAPIS_BLOCK = registerBlock(AutoGeneratorType.LAPIS);
     public static final Supplier<AutoGenBlock> AMETHYST_BLOCK = registerBlock(AutoGeneratorType.AMETHYST);
     public static final Supplier<AutoGenBlock> NETHERITE_BLOCK = registerBlock(AutoGeneratorType.NETHERITE);
-    public static final Supplier<AutoGenBlock> NETHERITE_AUTO_BLOCK = NexGensRegistrations.registerNetheriteLegacyBlock();
     public static final Supplier<PowerCoreBlock> POWER_CORE_BLOCK = NexGensRegistrations.registerPowerCoreBlock();
     public static final Supplier<SmartSpawnerBlock> SMART_SPAWNER_BLOCK = NexGensRegistrations.registerSmartSpawnerBlock();
 
@@ -105,16 +134,15 @@ public final class NexGensNeoForge {
     public static final Supplier<Item> LAPIS_ITEM = registerItem(AutoGeneratorType.LAPIS, LAPIS_BLOCK);
     public static final Supplier<Item> AMETHYST_ITEM = registerItem(AutoGeneratorType.AMETHYST, AMETHYST_BLOCK);
     public static final Supplier<Item> NETHERITE_ITEM = registerItem(AutoGeneratorType.NETHERITE, NETHERITE_BLOCK);
-    public static final Supplier<Item> NETHERITE_AUTO_ITEM = NexGensRegistrations.registerNetheriteLegacyItem(NETHERITE_AUTO_BLOCK);
     public static final Supplier<Item> POWER_CORE_ITEM = NexGensRegistrations.registerPowerCoreItem(POWER_CORE_BLOCK);
     public static final Supplier<Item> POWER_LINKER_ITEM = NexGensRegistrations.registerPowerLinkerItem();
     public static final Supplier<Item> SMART_SPAWNER_ITEM = NexGensRegistrations.registerSmartSpawnerItem(SMART_SPAWNER_BLOCK);
 
     public static final List<Supplier<AutoGenBlock>> ALL_BLOCKS = List.of(AUTO_BLOCK, STONE_BLOCK, COAL_BLOCK,
             IRON_BLOCK, COPPER_BLOCK, GOLD_BLOCK, DIAMOND_BLOCK, EMERALD_BLOCK, LAPIS_BLOCK,
-            AMETHYST_BLOCK, NETHERITE_BLOCK, NETHERITE_AUTO_BLOCK);
+            AMETHYST_BLOCK, NETHERITE_BLOCK);
     public static final List<Supplier<Item>> GENERATOR_ITEMS = List.of(AUTO_ITEM, STONE_ITEM, COAL_ITEM, IRON_ITEM, COPPER_ITEM,
-            GOLD_ITEM, DIAMOND_ITEM, EMERALD_ITEM, LAPIS_ITEM, AMETHYST_ITEM, NETHERITE_ITEM, NETHERITE_AUTO_ITEM);
+            GOLD_ITEM, DIAMOND_ITEM, EMERALD_ITEM, LAPIS_ITEM, AMETHYST_ITEM, NETHERITE_ITEM);
 
     public static final Supplier<BlockEntityType<AutoGenBlockEntity>> AUTO_BE_TYPE = BLOCK_ENTITIES.register(
             "auto_generator", () -> NexGensRegistrations.createBlockEntityType(
@@ -142,6 +170,7 @@ public final class NexGensNeoForge {
         ITEMS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
         TABS.register(modEventBus);
+        MENUS.register(modEventBus);
         modEventBus.addListener(this::registerCapabilities);
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
         NeoForge.EVENT_BUS.addListener(this::onItemCrafted);
@@ -157,7 +186,6 @@ public final class NexGensNeoForge {
     }
 
     public static Item itemFor(AutoGenBlock block) {
-        if (block.isNetheriteVariant()) return NETHERITE_AUTO_ITEM.get();
         return switch (block.generatorType()) {
             case LEGACY -> AUTO_ITEM.get();
             case STONE -> STONE_ITEM.get();
@@ -397,19 +425,14 @@ public final class NexGensNeoForge {
             else event.getToolTip().add(Component.literal("Power Core: " + selection.pos().getX() + ", " + selection.pos().getY() + ", " + selection.pos().getZ())
                     .withStyle(net.minecraft.ChatFormatting.AQUA));
         }
-        if (stack.is(AUTO_ITEM.get()) || stack.is(NETHERITE_AUTO_ITEM.get())) {
+        if (stack.is(AUTO_ITEM.get())) {
             CompoundTag portable = NexGensGeneratorItemData.get(stack);
-            if (stack.is(NETHERITE_AUTO_ITEM.get())) {
-                event.getToolTip().add(Component.literal("Durability: Infinite").withStyle(net.minecraft.ChatFormatting.GREEN));
-            } else {
-                int current = Math.max(0, NexGensGeneratorItemData.getIntOr(portable, "Durability",
-                        MACHINE_SETTINGS.maxGeneratorDurability()));
-                event.getToolTip().add(Component.literal("Durability: " + current + " / "
-                        + MACHINE_SETTINGS.maxGeneratorDurability()).withStyle(net.minecraft.ChatFormatting.YELLOW));
-            }
             if (portable.contains("PowerCoreDimension")) {
                 event.getToolTip().add(Component.literal("Power Core link saved")
                         .withStyle(net.minecraft.ChatFormatting.AQUA));
+            } else {
+                event.getToolTip().add(Component.literal("Power: Not linked")
+                        .withStyle(net.minecraft.ChatFormatting.GRAY));
             }
         }
         if (stack.is(SMART_SPAWNER_ITEM.get())) {
@@ -543,30 +566,9 @@ public final class NexGensNeoForge {
         }
     }
 
-    private boolean handleGeneratorRepair(PlayerInteractEvent.RightClickBlock event) {
-        if (!(event.getLevel().getBlockEntity(event.getPos()) instanceof AutoGenBlockEntity generator)) return false;
-        NexGensMachineSettings settings = MACHINE_SETTINGS;
-        Item repairItem = NexGensItems.resolveOrAir(settings.generatorRepairItem());
-        ItemStack held = event.getItemStack();
-        if (repairItem == Items.AIR || !held.is(repairItem) || generator.isNetheriteVariant()) return false;
-        Player player = event.getEntity();
-        if (!generator.canAccess(player)) return false;
-        event.setCanceled(true);
-        event.setCancellationResult(NexGensInteractionResults.sidedSuccess(event.getLevel().isClientSide()));
-        if (event.getLevel().isClientSide()) return true;
-        if (!generator.repairToFull()) {
-            player.displayClientMessage(Component.literal("Generator durability is already full."), true);
-            return true;
-        }
-        if (!player.isCreative()) held.shrink(1);
-        player.displayClientMessage(Component.literal("Generator repaired to full durability."), true);
-        return true;
-    }
-
     private void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (handleSmartSpawnerStack(event)) return;
         if (handlePowerLinker(event)) return;
-        if (handleGeneratorRepair(event)) return;
         NexGensFeatureSettings settings = FEATURE_SETTINGS;
         if (!settings.anvilRestoreEnabled()) return;
         Level level = event.getLevel();
@@ -615,7 +617,7 @@ public final class NexGensNeoForge {
                         .then(Commands.argument("player", EntityArgument.player())
                                 .then(Commands.argument("item", StringArgumentType.word())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(
-                                                List.of("power_core", "power_linker", "netherite_autogen", "smart_spawner"), builder))
+                                                List.of("power_core", "power_linker", "smart_spawner"), builder))
                                         .executes(context -> giveAdminItem(
                                                 EntityArgument.getPlayer(context, "player"),
                                                 StringArgumentType.getString(context, "item"), "minecraft:pig", 1,
@@ -641,7 +643,6 @@ public final class NexGensNeoForge {
         switch (key) {
             case "power_core" -> stack = new ItemStack(POWER_CORE_ITEM.get());
             case "power_linker" -> stack = new ItemStack(POWER_LINKER_ITEM.get());
-            case "netherite_autogen" -> stack = new ItemStack(NETHERITE_AUTO_ITEM.get());
             case "smart_spawner" -> {
                 stack = new ItemStack(SMART_SPAWNER_ITEM.get());
                 EntityType<?> type = EntityType.byString(mobId).orElse(null);
@@ -651,7 +652,7 @@ public final class NexGensNeoForge {
                 if (type == null) source.sendFailure(Component.literal("Unknown mob '" + mobId + "'; gave a Pig Smart Spawner instead."));
             }
             default -> {
-                source.sendFailure(Component.literal("Unknown NexGens item. Use power_core, power_linker, netherite_autogen, or smart_spawner."));
+                source.sendFailure(Component.literal("Unknown NexGens item. Use power_core, power_linker, or smart_spawner."));
                 return 0;
             }
         }

@@ -272,7 +272,7 @@ for band in BANDS:
 for path in json_files:
     load_json(path)
 check(len(json_files) >= 40, "all shared assets and selected version-overlay JSON resources are included")
-expected_recipe_names = {v[0] for v in EXPECTED_GENERATORS.values()} | {"auto_cobble_nether_gens", "power_core", "power_linker", "netherite_auto_cobble_nether_gens", "smart_spawner"}
+expected_recipe_names = {v[0] for v in EXPECTED_GENERATORS.values()} | {"auto_cobble_nether_gens", "power_core", "power_linker", "smart_spawner"}
 check({p.stem for p in recipe_1211.glob("*.json")} == expected_recipe_names,
       "1.21.1 recipe overlay contains every dedicated generator and Auto Cobble Nether")
 check({p.stem for p in recipe_12111.glob("*.json")} == expected_recipe_names,
@@ -296,7 +296,7 @@ for gen in EXPECTED_GENERATORS:
 
 # Minecraft 1.21.11 uses client item definitions under assets/<namespace>/items.
 modern_item_dir = ROOT / "neoforge/src/compat/mc1_21_11/resources/assets/nexgens/items"
-modern_item_ids = {"auto_cobble_nether_gens", "netherite_auto_cobble_nether_gens", "power_core", "power_linker", "smart_spawner"} | {v[0] for v in EXPECTED_GENERATORS.values()}
+modern_item_ids = {"auto_cobble_nether_gens", "power_core", "power_linker", "smart_spawner"} | {v[0] for v in EXPECTED_GENERATORS.values()}
 check({p.stem for p in modern_item_dir.glob("*.json")} == modern_item_ids,
       "1.21.11 has client item definitions for every registered generator item")
 for item_id in sorted(modern_item_ids):
@@ -495,12 +495,12 @@ check("1.21.11 NBT adapter unwraps Optional String and int values",
 check("shared Smart Spawner tooltip uses versioned NBT access",
       "NexGensNbtAccess.getString(smartData, \"MobId\", \"minecraft:pig\")" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java")
       and "NexGensNbtAccess.getInt(smartData, \"StackCount\", 1)" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java"))
-check("1.21.11 fuel adapter uses getCraftingRemainder API",
-      "getCraftingRemainder()" in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensFuel.java")
-      and "getCraftingRemainingItem()" not in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensFuel.java"))
-check("generator portable tooltip reads through version adapter",
+check("both fuel adapters accept coal only and return no container remainder",
+      all("Items.COAL" in read_text(ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/NexGensFuel.java")
+          and "return ItemStack.EMPTY" in read_text(ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/NexGensFuel.java") for band in BANDS))
+check("generator portable tooltip reads saved Power Core link through version adapter",
       "NexGensGeneratorItemData.get(stack)" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java")
-      and "NexGensGeneratorItemData.getIntOr" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java"))
+      and "Power Core link saved" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java"))
 generator_data_211 = read_text(ROOT / "neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/NexGensGeneratorItemData.java")
 generator_data_2111 = read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensGeneratorItemData.java")
 check("1.21.1 generator data adapter reads CustomData and legacy int values",
@@ -537,7 +537,25 @@ smart_core = read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/Smart
 check("Power Core consumes fuel only on a generator power request", "supplyPower(ServerLevel serverLevel, int demand)" in machine_core and "NexGensFuel.burnTime" in machine_core and "requestPower(serverLevel)" in auto_core)
 check("Power Core fuel inventory permits hopper insertion but not extraction", "canPlaceItemThroughFace" in machine_core and "canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return false; }" in machine_core)
 check("Power Core links persist and do not force-load remote chunks", "linkedGenerators" in machine_core and "serverLevel.hasChunkAt(pos)" in machine_core and "Never force-load" in machine_core)
-check("generator durability, repair, Netherite immunity and heat are implemented", "durability = Math.max(0, durability - 1)" in auto_core and "repairToFull()" in auto_core and "isNetheriteVariant()" in auto_core and "overheatTicksRemaining" in auto_core)
+check("Auto Generators have no durability or repair system", "durability" not in auto_core.lower() and "repairToFull" not in auto_core and "maxGeneratorDurability" not in auto_core)
+check("Power Core accepts only coal and consumes it on demand", "stack.is(Items.COAL)" in machine_core and "supplyPower(ServerLevel serverLevel, int demand)" in machine_core)
+check("Power Linker establishes both generator and Core endpoints", "powerCorePos = corePos.immutable()" in auto_core and "core.addGenerator(serverLevel, worldPosition)" in auto_core and "isGeneratorLinked" in machine_core)
+check("obsolete Netherite Auto Cobble Nether Gens variant is not registered", "NETHERITE_AUTO_BLOCK" not in main_mod and "NETHERITE_AUTO_ITEM" not in main_mod)
+check("Power Core and Smart Spawner have original texture assets", all((main_resources / f"assets/nexgens/textures/block/{name}.png").is_file() for name in ("power_core_side", "power_core_front", "power_core_front_lit", "power_core_top", "smart_spawner_frame", "smart_spawner_base", "smart_spawner_core")))
+smart_model = load_json(main_resources / "assets/nexgens/models/block/smart_spawner.json")
+check("Smart Spawner cage model has visible internal faces", bool(smart_model) and all("cullface" not in face for element in smart_model.get("elements", []) for face in element.get("faces", {}).values()))
+check("Power Linker has an original item texture", (main_resources / "assets/nexgens/textures/item/power_linker.png").is_file())
+check("all five NexGens menus use registered custom MenuTypes", all(token in main_mod for token in (
+    "POWER_CORE_MENU_TYPE", "GENERATOR_DASHBOARD_MENU_TYPE", "GENERATOR_STORAGE_MENU_TYPE",
+    "SMART_SPAWNER_MAIN_MENU_TYPE", "SMART_SPAWNER_STORAGE_MENU_TYPE")))
+check("Power Core, generator and Smart Spawner screens use original GUI textures", all(
+    (main_resources / f"assets/nexgens/textures/gui/{name}").is_file() for name in (
+        "power_core.png", "generator_dashboard.png", "generator_storage.png",
+        "smart_spawner_main.png", "smart_spawner_storage.png")))
+check("both compatibility profiles register the custom NexGens GUI screens", all(
+    "NexGensChestScreen::new" in read_text(ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/client/NexGensClientRenderRegistration.java")
+    for band in BANDS))
+
 check("Power Linker supports selection, linking and clearing", "handlePowerLinker" in main_mod and "PowerLinkerData.set" in main_mod and "PowerLinkerData.clear" in main_mod)
 check("Smart Spawner runs virtual loot rolls without adding probe entities to the level", "getRandomItems(builder.create(LootContextParamSets.ENTITY))" in smart_core and "addFreshEntity" not in smart_core and "FakePlayerFactory.getMinecraft" in smart_core)
 check("Smart Spawner caps loot rolls, scales drops and caps experience", "smartSpawnerMaxLootRolls" in smart_core and "randomized" not in smart_core and "smartSpawnerMaxExperience" in smart_core and "long baseScale" in smart_core)
@@ -546,13 +564,13 @@ check("Smart Spawner portable contents restore when placed", "loadPortableData" 
 check("Smart Spawner stacking merges carried loot and experience without loss", "mergePortableContents" in main_mod and "canMergePortableContents" in main_mod and "remainingStackCapacity" in main_mod)
 check("Smart Spawner has client-side mob renderers on both profiles", all((ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/client/NexGensSmartSpawnerRenderer.java").is_file() and (ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/client/NexGensClientRenderRegistration.java").is_file() for band in BANDS))
 check("Auto Generator hardness is far below obsidian on both profiles", all(".strength(1.5F, 6.0F)" in read_text(ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/NexGensRegistrations.java") for band in BANDS))
-check("Smart Spawner remains explosion-resistant without obsidian hardness", all(".strength(3.0F, 1200.0F)" in read_text(ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/NexGensRegistrations.java") for band in BANDS))
+check("Smart Spawner hardness is mineable and its blast resistance is modest", all(".strength(3.0F, 6.0F)" in read_text(ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/NexGensRegistrations.java") for band in BANDS))
 features_section = readme.split("## 2. Features", 1)[-1].split("## 3. Dependencies", 1)[0]
 current_changelog_entry = changelog.split("## 0.0.3", 1)[-1].split("## 0.0.2.1", 1)[0]
-check("README documents Power Core, Power Linker, generator durability and overheating", all(name in features_section for name in ("Power Core", "Power Linker", "durability", "overheating")))
-check("README documents Netherite Auto Cobble Nether Gens and Smart Spawner", "Netherite Auto Cobble Nether Gens" in features_section and "Smart Spawner" in features_section)
+check("README documents Power Core, Power Linker, coal fuel and overheating", all(name in features_section for name in ("Power Core", "Power Linker", "Coal", "overheating")))
+check("README documents Smart Spawner and removes durability mechanics", "Smart Spawner" in features_section and "no durability or repair" in features_section.lower())
 recipe_section = readme.split("## 4. Recipes", 1)[-1].split("## 5. Supported Mods and Unsupported Mods", 1)[0]
-check("README lists all new 0.0.3 recipes", all(name in recipe_section for name in ("Power Core", "Power Linker", "Netherite Auto Cobble Nether Gens", "Smart Spawner")))
+check("README lists shipped 0.0.3 recipes", all(name in recipe_section for name in ("Power Core", "Power Linker", "Smart Spawner")) and "Netherite Auto Cobble Nether Gens" not in recipe_section)
 check("Fabric is not represented as built or verified", not (ROOT / "fabric").exists()
       and "Fabric is not included in this source package." in readme)
 

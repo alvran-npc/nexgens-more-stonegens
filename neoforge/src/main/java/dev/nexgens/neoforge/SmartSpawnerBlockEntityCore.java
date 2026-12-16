@@ -427,7 +427,7 @@ public abstract class SmartSpawnerBlockEntityCore extends BlockEntity implements
     }
 
     private static final class MainMenu extends ChestMenu {
-        MainMenu(int id, Inventory inventory, Container container) { super(MenuType.GENERIC_9x3, id, inventory, container, 3); }
+        MainMenu(int id, Inventory inventory, Container container) { super(NexGensNeoForge.SMART_SPAWNER_MAIN_MENU_TYPE.get(), id, inventory, container, 3); }
         @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
         @Override public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) { return false; }
     }
@@ -469,7 +469,7 @@ public abstract class SmartSpawnerBlockEntityCore extends BlockEntity implements
     private static final class StorageMenu extends ChestMenu {
         private final StorageMenuContainer backing;
         StorageMenu(int id, Inventory inventory, StorageMenuContainer container) {
-            super(MenuType.GENERIC_9x6, id, inventory, container, 6);
+            super(NexGensNeoForge.SMART_SPAWNER_STORAGE_MENU_TYPE.get(), id, inventory, container, 6);
             this.backing = container;
         }
         @Override public ItemStack quickMoveStack(Player player, int index) {

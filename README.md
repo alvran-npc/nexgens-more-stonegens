@@ -5,16 +5,15 @@ NexGens adds automated resource generators and configurable machine systems for 
 
 ## 2. Features
 - Ten dedicated resource generators with individual output pools and production intervals.
-- Auto Cobble Nether Gens with Cobblestone and Basalt modes, a management GUI, Generator Storage, owner/access rules, and hopper output.
-- Power Core fuel storage and a Power Linker. Linked Auto Cobble Nether Gens consume power only when a production cycle is requested.
-- Configurable power buffer, link distance, maximum linked generators, fuel multiplier, and per-cycle power cost.
-- Generator durability, repair using a configurable repair item, and a Netherite Auto Cobble Nether Gens upgrade that does not lose durability.
-- Configurable generator overheating, cooldown, smoke effects, passive cooling, and a heat display.
+- Auto Cobble Nether Gens with Cobblestone and Basalt modes, management GUI, Generator Storage, owner/access rules, and hopper output.
+- Coal-powered Power Core with demand-based energy conversion, a stored power buffer, and a Power Linker for connecting Auto Cobble Nether Gens.
+- Textured industrial GUIs for the Power Core, generator dashboard and storage, and Smart Spawner menus.
+- Configurable power cost, fuel multiplier, link distance, generator limit, overheating, cooldown, passive cooling, smoke effects, and heat display.
+- All Auto Generators have no durability or repair requirement.
 - Auto Cobble Nether Gens can be broken with an Iron Pickaxe or better. Creative mode and operators keep their bypass.
 - Vanilla spawners can be collected using a Netherite Pickaxe with Silk Touch. The dropped item remains `minecraft:spawner` and keeps its mob type.
 - Chipped and Damaged Anvils can be restored one stage at a time using the configured repair item.
-- Smart Spawner simulates mob kills without spawning entities. It stores the mob's loot and experience, supports stacking, paginated storage, item filtering, and hopper extraction.
-- Smart Spawner storage, stack count, owner, mob type, and stored experience are preserved when the block is carried as an item.
+- Smart Spawner uses an original 3D cage model with a client-side rotating mob preview. It simulates mob kills without spawning entities, stores loot and experience, and supports stacking, paginated storage, filtering, and hopper extraction.
 
 ## 3. Dependencies
 - Minecraft Java Edition.
@@ -35,15 +34,6 @@ OOO
 - `U` = Blue Ice
 - `E` = Water Bucket
 - `O` = Obsidian
-
-**Netherite Auto Cobble Nether Gens**
-
-Use a Smithing Table with:
-- Netherite Upgrade Smithing Template
-- Auto Cobble Nether Gens
-- Netherite Ingot
-
-The upgrade keeps the original generator's portable settings.
 
 **Power Core**
 
@@ -107,4 +97,4 @@ The result is crafted in a normal Crafting Table. The result appears only when b
 ## 6. Version
 - Mod version: `0.0.3`.
 - Configured NeoForge Minecraft profiles: `1.21.1` and `1.21.11`.
-- Final JAR compilation and in-game testing for this complete update are pending; neither profile is claimed as fully tested yet.
+- Final JAR compilation and in-game testing for the latest source revision are pending; neither profile is claimed as fully tested yet.
