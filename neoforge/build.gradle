@@ -130,7 +130,6 @@ jar {
         )
     }
     dependsOn tasks.named('compileJava')
-    from("$buildDir/generated/mixin")
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -138,4 +137,30 @@ tasks.withType(JavaCompile).configureEach {
     options.release = Integer.parseInt(mc.getProperty('java_version'))
     options.compilerArgs += ["-AoutRefMapFile=${buildDir}/generated/mixin/nexgens-neoforge.refmap.json"]
     doFirst { file("${buildDir}/generated/mixin").mkdirs() }
+}
+
+
+// Mixin's annotation processor writes the refmap during compileJava. Stage it as a
+// resource-root file after compilation so every NeoForge JAR contains the exact entry
+// referenced by nexgens-neoforge.mixins.json.
+def mixinRefmapFile = layout.buildDirectory.file('generated/mixin/nexgens-neoforge.refmap.json')
+def stagedMixinRefmapDirectory = layout.buildDirectory.dir('generated/mixin-resources')
+
+tasks.register('stageMixinRefmap', Copy) {
+    group = 'build setup'
+    description = 'Stages the generated Mixin refmap at the JAR resource root.'
+    dependsOn tasks.named('compileJava')
+    from(mixinRefmapFile)
+    into(stagedMixinRefmapDirectory)
+    doFirst {
+        def generatedRefmap = mixinRefmapFile.get().asFile
+        if (!generatedRefmap.isFile()) {
+            throw new GradleException("Mixin refmap was not generated: ${generatedRefmap}")
+        }
+    }
+}
+
+tasks.named('jar', Jar) {
+    dependsOn tasks.named('stageMixinRefmap')
+    from(stagedMixinRefmapDirectory)
 }

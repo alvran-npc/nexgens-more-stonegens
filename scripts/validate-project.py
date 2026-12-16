@@ -117,6 +117,11 @@ check("mixins and recipes are selected per profile without global exclusions", "
 check("JUnit Jupiter test dependency is pinned", "junit-jupiter:5.11.4" in read_text(ROOT / "common/build.gradle"))
 check("JUnit Platform launcher is present for Gradle test runtime", "junit-platform-launcher:1.11.4" in read_text(ROOT / "common/build.gradle"))
 check("NeoForge annotation processor/refmap is configured", "org.spongepowered:mixin:0.8.7:processor" in neo_build and "outRefMapFile" in neo_build)
+check("Mixin refmap is staged after compilation at the JAR resource root",
+      "stageMixinRefmap" in neo_build and "stagedMixinRefmapDirectory" in neo_build
+      and "dependsOn tasks.named('compileJava')" in neo_build
+      and "from(stagedMixinRefmapDirectory)" in neo_build
+      and 'from("$buildDir/generated/mixin")' not in neo_build)
 
 # Only two exact profiles must exist. Do not silently include intermediate patches.
 profile_files = sorted((ROOT / "build-profiles").glob("mc1_21_*.properties"))
@@ -441,11 +446,15 @@ check("legacy Auto Cobble Nether Gens allows iron, diamond and netherite pickaxe
 check("legacy generator break rule is applied only to the legacy generator", "generator.generatorType() == AutoGeneratorType.LEGACY" in main_mod)
 check("spawner silk touch requires a Netherite Pickaxe and Silk Touch", "tool.is(Items.NETHERITE_PICKAXE)" in main_mod and "Enchantments.SILK_TOUCH" in main_mod)
 check("spawner drop preserves custom block entity data through per-version adapters", "spawner.saveCustomOnly" in main_mod and "NexGensSpawnerItemData.set" in main_mod)
-check("1.21.11 spawner data adapter uses the single-argument CompoundTag getString API",
-      'entity.getString("id")' in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensSpawnerItemData.java")
-      and 'getString("id", "minecraft:pig")' not in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensSpawnerItemData.java"))
-check("1.21.11 spawner data adapter safely falls back for missing mob IDs",
-      'id == null || id.isBlank() ? "minecraft:pig" : id' in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensSpawnerItemData.java"))
+spawner_item_data_2111 = read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensSpawnerItemData.java")
+check("1.21.11 spawner data adapter unwraps Optional<String> from CompoundTag.getString",
+      'entity.getString("id")' in spawner_item_data_2111
+      and '.orElse("minecraft:pig")' in spawner_item_data_2111
+      and 'String id = entity.getString("id")' not in spawner_item_data_2111
+      and 'getString("id", "minecraft:pig")' not in spawner_item_data_2111)
+check("1.21.11 spawner data adapter safely handles blank or missing mob IDs",
+      '.filter(id -> !id.isBlank())' in spawner_item_data_2111
+      and '.orElse("minecraft:pig")' in spawner_item_data_2111)
 check("1.21.11 item registry adapter unwraps Optional registry references",
       'BuiltInRegistries.ITEM.get(parsed).map(reference -> reference.value()).orElse(Items.AIR)' in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensItems.java"))
 check("spawner Silk Touch uses the resolved enchantment holder and NeoForge item-stack API",
