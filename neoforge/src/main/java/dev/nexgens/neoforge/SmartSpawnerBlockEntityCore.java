@@ -415,9 +415,14 @@ public abstract class SmartSpawnerBlockEntityCore extends BlockEntity implements
         ItemStack stack = new ItemStack(item);
         stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
                 Component.literal(title).withStyle(style -> style.withItalic(false).withBold(false)));
+        List<Component> loreLines = new ArrayList<>(lore.length);
+        for (String line : lore) {
+            Component loreLine = Component.literal(line)
+                    .withStyle(style -> style.withItalic(false).withBold(false));
+            loreLines.add(loreLine);
+        }
         stack.set(net.minecraft.core.component.DataComponents.LORE,
-                new net.minecraft.world.item.component.ItemLore(java.util.Arrays.stream(lore)
-                        .<Component>map(line -> Component.literal(line).withStyle(style -> style.withItalic(false).withBold(false))).toList()));
+                new net.minecraft.world.item.component.ItemLore(loreLines));
         return stack;
     }
 

@@ -11,6 +11,6 @@ final class NexGensFuel {
         return ((IItemStackExtension) (Object) stack).getBurnTime(RecipeType.SMELTING, level.fuelValues());
     }
     static ItemStack remainder(ItemStack oneFuel) {
-        return ((IItemStackExtension) (Object) oneFuel).getCraftingRemainingItem();
+        return ((IItemStackExtension) (Object) oneFuel).getCraftingRemainder();
     }
 }

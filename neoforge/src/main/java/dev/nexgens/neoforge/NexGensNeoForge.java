@@ -414,13 +414,12 @@ public final class NexGensNeoForge {
         }
         if (stack.is(SMART_SPAWNER_ITEM.get())) {
             CompoundTag smartData = NexGensSmartSpawnerItemData.get(stack);
-            String mobId = smartData.getString("MobId");
-            if (mobId.isBlank()) mobId = "minecraft:pig";
+            String mobId = NexGensNbtAccess.getString(smartData, "MobId", "minecraft:pig");
             final String selectedMob = mobId;
             Component name = EntityType.byString(selectedMob).<Component>map(EntityType::getDescription)
                     .orElseGet(() -> Component.literal(selectedMob));
             event.getToolTip().add(Component.literal("Mob Type: ").append(name));
-            event.getToolTip().add(Component.literal("Spawner Count: " + Math.max(1, smartData.getInt("StackCount"))));
+            event.getToolTip().add(Component.literal("Spawner Count: " + Math.max(1, NexGensNbtAccess.getInt(smartData, "StackCount", 1))));
         }
         if (stack.is(Items.SPAWNER)
                 && (stack.has(DataComponents.CUSTOM_DATA) || stack.has(DataComponents.BLOCK_ENTITY_DATA))) {
@@ -446,9 +445,8 @@ public final class NexGensNeoForge {
         }
         ItemStack held = event.getItemStack();
         CompoundTag itemData = NexGensSmartSpawnerItemData.get(held);
-        String itemMob = itemData.getString("MobId");
-        if (itemMob.isBlank()) itemMob = "minecraft:pig";
-        int itemCount = Math.max(1, itemData.getInt("StackCount"));
+        String itemMob = NexGensNbtAccess.getString(itemData, "MobId", "minecraft:pig");
+        int itemCount = Math.max(1, NexGensNbtAccess.getInt(itemData, "StackCount", 1));
         SmartSpawnerBlockEntity portable = new SmartSpawnerBlockEntity(target.getBlockPos(), target.getBlockState());
         portable.loadPortableData(itemData, event.getLevel().registryAccess());
         boolean carriesContents = portable.hasPortableContents();

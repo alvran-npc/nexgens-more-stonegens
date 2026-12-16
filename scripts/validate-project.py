@@ -478,10 +478,26 @@ check("1.21.11 spawner data adapter safely handles blank or missing mob IDs",
       and '.orElse("minecraft:pig")' in spawner_item_data_2111)
 check("1.21.11 item registry adapter unwraps Optional registry references",
       'BuiltInRegistries.ITEM.get(parsed).map(reference -> reference.value()).orElse(Items.AIR)' in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensItems.java"))
-check("shared generator core imports machine settings record",
-      "import dev.nexgens.common.NexGensMachineSettings;" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockEntityCore.java"))
-check("Smart Spawner lore explicitly produces Component values",
-      ".<Component>map(line -> Component.literal(line)" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/SmartSpawnerBlockEntityCore.java"))
+check("shared generator core reads machine settings through the central typed holder",
+      "NexGensNeoForge.MACHINE_SETTINGS.overheatNetherite()" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockEntityCore.java")
+      and "NexGensNeoForge.MACHINE_SETTINGS.overheatLegacy()" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockEntityCore.java"))
+check("Smart Spawner lore explicitly builds a Component list",
+      "List<Component> loreLines = new ArrayList<>(lore.length);" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/SmartSpawnerBlockEntityCore.java")
+      and "new net.minecraft.world.item.component.ItemLore(loreLines)" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/SmartSpawnerBlockEntityCore.java"))
+nbt_access_211 = read_text(ROOT / "neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/NexGensNbtAccess.java")
+nbt_access_2111 = read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensNbtAccess.java")
+check("both profiles provide CompoundTag primitive access adapters",
+      "final class NexGensNbtAccess" in nbt_access_211 and "final class NexGensNbtAccess" in nbt_access_2111)
+check("1.21.1 NBT adapter reads legacy String and int values",
+      "tag.getString(key)" in nbt_access_211 and "tag.getInt(key)" in nbt_access_211)
+check("1.21.11 NBT adapter unwraps Optional String and int values",
+      "tag.getString(key).filter" in nbt_access_2111 and "tag.getInt(key).orElse(fallback)" in nbt_access_2111)
+check("shared Smart Spawner tooltip uses versioned NBT access",
+      "NexGensNbtAccess.getString(smartData, \"MobId\", \"minecraft:pig\")" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java")
+      and "NexGensNbtAccess.getInt(smartData, \"StackCount\", 1)" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java"))
+check("1.21.11 fuel adapter uses getCraftingRemainder API",
+      "getCraftingRemainder()" in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensFuel.java")
+      and "getCraftingRemainingItem()" not in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensFuel.java"))
 check("generator portable tooltip reads through version adapter",
       "NexGensGeneratorItemData.get(stack)" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java")
       and "NexGensGeneratorItemData.getIntOr" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java"))

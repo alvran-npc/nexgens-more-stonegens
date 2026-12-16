@@ -6,7 +6,6 @@ import dev.nexgens.common.GeneratorDrop;
 import dev.nexgens.common.GeneratorDecisionEngine;
 import dev.nexgens.common.GeneratorKind;
 import dev.nexgens.common.GeneratorSettings;
-import dev.nexgens.common.NexGensMachineSettings;
 import dev.nexgens.common.OreEntry;
 import dev.nexgens.common.ResourceDropResolver;
 import net.minecraft.core.BlockPos;
@@ -135,8 +134,9 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
     }
 
     private boolean overheatingEnabled() {
-        NexGensMachineSettings settings = NexGensNeoForge.MACHINE_SETTINGS;
-        return isNetheriteVariant() ? settings.overheatNetherite() : settings.overheatLegacy();
+        return isNetheriteVariant()
+                ? NexGensNeoForge.MACHINE_SETTINGS.overheatNetherite()
+                : NexGensNeoForge.MACHINE_SETTINGS.overheatLegacy();
     }
 
     private void coolHeat() {

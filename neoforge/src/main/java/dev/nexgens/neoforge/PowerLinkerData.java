@@ -28,9 +28,12 @@ final class PowerLinkerData {
         if (data == null) return null;
         CompoundTag tag = data.copyTag();
         if (!tag.contains(DIMENSION) || !tag.contains(X) || !tag.contains(Y) || !tag.contains(Z)) return null;
-        String dimension = tag.getString(DIMENSION);
-        if (dimension == null || dimension.isBlank()) return null;
-        return new Selection(new BlockPos(tag.getInt(X), tag.getInt(Y), tag.getInt(Z)), dimension);
+        String dimension = NexGensNbtAccess.getString(tag, DIMENSION, "");
+        if (dimension.isBlank()) return null;
+        return new Selection(new BlockPos(
+                NexGensNbtAccess.getInt(tag, X, 0),
+                NexGensNbtAccess.getInt(tag, Y, 0),
+                NexGensNbtAccess.getInt(tag, Z, 0)), dimension);
     }
 
     static void clear(ItemStack stack) {
