@@ -29,13 +29,20 @@ import java.util.List;
 /** Fixed-purpose Auto Generator block. The visual core is determined by its generator type. */
 public final class AutoGenBlock extends BaseEntityBlock {
     private final AutoGeneratorType generatorType;
+    private final boolean netheriteVariant;
 
     public AutoGenBlock(BlockBehaviour.Properties properties, AutoGeneratorType generatorType) {
+        this(properties, generatorType, false);
+    }
+
+    public AutoGenBlock(BlockBehaviour.Properties properties, AutoGeneratorType generatorType, boolean netheriteVariant) {
         super(properties);
         this.generatorType = generatorType;
+        this.netheriteVariant = netheriteVariant;
     }
 
     public AutoGeneratorType generatorType() { return generatorType; }
+    public boolean isNetheriteVariant() { return netheriteVariant; }
 
     @Override
     protected MapCodec<? extends BaseEntityBlock> codec() {
@@ -102,6 +109,7 @@ public final class AutoGenBlock extends BaseEntityBlock {
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !level.isClientSide
                 && level.getBlockEntity(pos) instanceof AutoGenBlockEntity generator) {
+            if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) generator.unlinkPowerCore(serverLevel);
             generator.spillContents(level);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
@@ -116,6 +124,11 @@ public final class AutoGenBlock extends BaseEntityBlock {
             tag.putString("Mode", generator.mode().name());
             if (generator.ownerId() != null) tag.putUUID("Owner", generator.ownerId());
             tag.putString("OwnerName", generator.ownerName());
+            tag.putInt("Durability", generator.durability() < 0 ? generator.maxDurability() : generator.durability());
+            tag.putDouble("Heat", generator.heat());
+            tag.putInt("OverheatTicks", generator.overheatTicksRemaining());
+            if (generator.powerCorePos() != null) tag.putLong("PowerCorePos", generator.powerCorePos().asLong());
+            tag.putString("PowerCoreDimension", generator.powerCoreDimension());
             drop.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(tag));
         }
         return List.of(drop);

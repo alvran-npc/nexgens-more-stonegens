@@ -185,7 +185,7 @@ cap_1211 = read_text(ROOT / "neoforge/src/compat/mc1_21_1/java/dev/nexgens/neofo
 cap_12111 = read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensItemCapabilities.java")
 check("1.21.1 compatibility block entity provides its legacy extraction handler", "extractionHandler()" in read_text(ROOT / "neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/AutoGenBlockEntity.java") and "new InvWrapper(this)" in read_text(ROOT / "neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/AutoGenBlockEntity.java"))
 check("shared core delegates item capability queries to the selected adapter", "NexGensItemCapabilities.getItemHandler" in core_text)
-check("main mod delegates capability registration to the selected adapter", "NexGensItemCapabilities.register(event, AUTO_BE_TYPE.get())" in main_mod)
+check("main mod delegates all block capability registration to the selected adapter", "NexGensItemCapabilities.register(event, AUTO_BE_TYPE.get(), POWER_CORE_BE_TYPE.get(), SMART_SPAWNER_BE_TYPE.get())" in main_mod)
 check("shared core no longer hardcodes removed Capabilities.ItemHandler field", "Capabilities.ItemHandler" not in core_text and "Capabilities.ItemHandler" not in main_mod)
 check("1.21.1 adapter registers legacy Capabilities.ItemHandler.BLOCK", "Capabilities.ItemHandler.BLOCK" in cap_1211)
 check("1.21.1 adapter returns extraction-only block entity handler", "blockEntity.extractionHandler()" in cap_1211)
@@ -252,7 +252,7 @@ for band in BANDS:
 for path in json_files:
     load_json(path)
 check(len(json_files) >= 40, "all shared assets and selected version-overlay JSON resources are included")
-expected_recipe_names = {v[0] for v in EXPECTED_GENERATORS.values()} | {"auto_cobble_nether_gens"}
+expected_recipe_names = {v[0] for v in EXPECTED_GENERATORS.values()} | {"auto_cobble_nether_gens", "power_core", "power_linker", "netherite_auto_cobble_nether_gens", "smart_spawner"}
 check({p.stem for p in recipe_1211.glob("*.json")} == expected_recipe_names,
       "1.21.1 recipe overlay contains every dedicated generator and Auto Cobble Nether")
 check({p.stem for p in recipe_12111.glob("*.json")} == expected_recipe_names,
@@ -276,7 +276,7 @@ for gen in EXPECTED_GENERATORS:
 
 # Minecraft 1.21.11 uses client item definitions under assets/<namespace>/items.
 modern_item_dir = ROOT / "neoforge/src/compat/mc1_21_11/resources/assets/nexgens/items"
-modern_item_ids = {"auto_cobble_nether_gens"} | {v[0] for v in EXPECTED_GENERATORS.values()}
+modern_item_ids = {"auto_cobble_nether_gens", "netherite_auto_cobble_nether_gens", "power_core", "power_linker", "smart_spawner"} | {v[0] for v in EXPECTED_GENERATORS.values()}
 check({p.stem for p in modern_item_dir.glob("*.json")} == modern_item_ids,
       "1.21.11 has client item definitions for every registered generator item")
 for item_id in sorted(modern_item_ids):
@@ -406,8 +406,8 @@ check("expected_count=2" in release_verifier and 'for version in 1.21.1 1.21.11'
 readme = read_text(ROOT / "README.md")
 for section in ["## 1. Mod Description", "## 2. Features", "## 3. Dependencies", "## 4. Recipes", "## 5. Supported Mods and Unsupported Mods", "## 6. Version"]:
     check(section in readme, f"README has required section {section}")
-check("Loader included in this source: NeoForge." in readme and "1.21.1" in readme and "1.21.11" in readme,
-      "README lists exactly Minecraft 1.21.1 and 1.21.11")
+check("NeoForge compatibility profiles for Minecraft 1.21.1 and 1.21.11" in readme and "Fabric is not included" in readme,
+      "README lists exactly Minecraft 1.21.1 and 1.21.11 as configured source profiles")
 changelog = read_text(ROOT / "CHANGELOG.md")
 check("### Supported Minecraft Versions" in changelog
       and "Minecraft 1.21.1 (NeoForge)." in changelog
@@ -445,7 +445,8 @@ check("legacy Auto Cobble Nether Gens allows iron, diamond and netherite pickaxe
       all(v in break_rules for v in ("minecraft:iron_pickaxe", "minecraft:diamond_pickaxe", "minecraft:netherite_pickaxe")))
 check("legacy generator break rule is applied only to the legacy generator", "generator.generatorType() == AutoGeneratorType.LEGACY" in main_mod)
 check("spawner silk touch requires a Netherite Pickaxe and Silk Touch", "tool.is(Items.NETHERITE_PICKAXE)" in main_mod and "Enchantments.SILK_TOUCH" in main_mod)
-check("spawner drop preserves custom block entity data through per-version adapters", "spawner.saveCustomOnly" in main_mod and "NexGensSpawnerItemData.set" in main_mod)
+spawner_item_data_211 = read_text(ROOT / "neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/NexGensSpawnerItemData.java")
+check("spawner drop remains the vanilla spawner item with native mob data only", "new ItemStack(Items.SPAWNER)" in main_mod and "NexGensSpawnerItemData.set" in main_mod and "stack.remove(DataComponents.CUSTOM_DATA)" in spawner_item_data_211 and "stack.remove(DataComponents.LORE)" in spawner_item_data_211)
 spawner_item_data_2111 = read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensSpawnerItemData.java")
 check("1.21.11 spawner data adapter unwraps Optional<String> from CompoundTag.getString",
       'entity.getString("id")' in spawner_item_data_2111
@@ -469,7 +470,7 @@ check("spawner placement handler only applies mob type data instead of arbitrary
 check("unknown spawner item mob IDs fall back safely to a pig with a warning",
       "unknown mob type" in main_mod and "EntityType.PIG" in main_mod)
 check("silk-touched spawner experience is configurable", "setDroppedExperience(0)" in main_mod and "silkTouchSpawnerExperience" in main_mod)
-check("spawner item tooltip displays its mob type", "tooltip.nexgens.spawner_mob" in main_mod)
+check("vanilla spawner tooltip removes legacy duplicate Mob Type lines", 'event.getToolTip().removeIf(line -> line.getString().startsWith("Mob Type:"))' in main_mod and 'tooltip.nexgens.spawner_mob' not in main_mod)
 check("anvil restoration intercepts right-click before vanilla interaction", "PlayerInteractEvent.RightClickBlock" in main_mod and "setCancellationResult" in main_mod)
 check("anvil restoration preserves facing and consumes configured repair item", "AnvilBlock.FACING" in main_mod and "repairStack.shrink(required)" in main_mod)
 check("anvil restoration has vanilla sound and particles", "SoundEvents.ANVIL_USE" in main_mod and "ParticleTypes.CRIT" in main_mod)
@@ -477,13 +478,30 @@ check("unknown configured anvil repair items are reported without crashing", "Un
 check("0.0.3 config loader and break rules have focused unit tests",
       (ROOT / "common/src/test/java/dev/nexgens/common/NexGensFeatureSettingsLoaderTest.java").is_file()
       and (ROOT / "common/src/test/java/dev/nexgens/common/AutoGeneratorBreakRulesTest.java").is_file())
+
+# Machine-system and Smart Spawner coverage required by the 0.0.3 prompt.
+machine_core = read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/PowerCoreBlockEntityCore.java")
+auto_core = read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockEntityCore.java")
+smart_core = read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/SmartSpawnerBlockEntityCore.java")
+check("Power Core consumes fuel only on a generator power request", "supplyPower(ServerLevel serverLevel, int demand)" in machine_core and "NexGensFuel.burnTime" in machine_core and "requestPower(serverLevel)" in auto_core)
+check("Power Core fuel inventory permits hopper insertion but not extraction", "canPlaceItemThroughFace" in machine_core and "canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return false; }" in machine_core)
+check("Power Core links persist and do not force-load remote chunks", "linkedGenerators" in machine_core and "serverLevel.hasChunkAt(pos)" in machine_core and "Never force-load" in machine_core)
+check("generator durability, repair, Netherite immunity and heat are implemented", "durability = Math.max(0, durability - 1)" in auto_core and "repairToFull()" in auto_core and "isNetheriteVariant()" in auto_core and "overheatTicksRemaining" in auto_core)
+check("Power Linker supports selection, linking and clearing", "handlePowerLinker" in main_mod and "PowerLinkerData.set" in main_mod and "PowerLinkerData.clear" in main_mod)
+check("Smart Spawner runs virtual loot rolls without adding probe entities to the level", "getRandomItems(builder.create(LootContextParamSets.ENTITY))" in smart_core and "addFreshEntity" not in smart_core and "FakePlayerFactory.getMinecraft" in smart_core)
+check("Smart Spawner caps loot rolls, scales drops and caps experience", "smartSpawnerMaxLootRolls" in smart_core and "randomized" not in smart_core and "smartSpawnerMaxExperience" in smart_core and "long baseScale" in smart_core)
+check("Smart Spawner storage supports pages, filtering and automation extraction", "StorageMenu" in smart_core and "toggleFilterMode" in smart_core and "smartSpawnerAllowAutomationExtract" in smart_core)
+check("Smart Spawner portable contents restore when placed", "loadPortableData" in read_text(ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/SmartSpawnerBlock.java") and "loadPortableData" in read_text(ROOT / "neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/SmartSpawnerBlockEntity.java") and "TagValueInput.create" in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/SmartSpawnerBlockEntity.java"))
+check("Smart Spawner stacking merges carried loot and experience without loss", "mergePortableContents" in main_mod and "canMergePortableContents" in main_mod and "remainingStackCapacity" in main_mod)
+check("Smart Spawner has client-side mob renderers on both profiles", all((ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/client/NexGensSmartSpawnerRenderer.java").is_file() and (ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/client/NexGensClientRenderRegistration.java").is_file() for band in BANDS))
+check("Auto Generator hardness is far below obsidian on both profiles", all(".strength(1.5F, 6.0F)" in read_text(ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/NexGensRegistrations.java") for band in BANDS))
+check("Smart Spawner remains explosion-resistant without obsidian hardness", all(".strength(3.0F, 1200.0F)" in read_text(ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/NexGensRegistrations.java") for band in BANDS))
 features_section = readme.split("## 2. Features", 1)[-1].split("## 3. Dependencies", 1)[0]
 current_changelog_entry = changelog.split("## 0.0.3", 1)[-1].split("## 0.0.2.1", 1)[0]
-check("README and current changelog do not list unimplemented Power Core or Smart Spawner", "Power Core" not in features_section and "Smart Spawner" not in features_section
-      and "Power Core" not in current_changelog_entry and "Smart Spawner" not in current_changelog_entry)
+check("README documents Power Core, Power Linker, generator durability and overheating", all(name in features_section for name in ("Power Core", "Power Linker", "durability", "overheating")))
+check("README documents Netherite Auto Cobble Nether Gens and Smart Spawner", "Netherite Auto Cobble Nether Gens" in features_section and "Smart Spawner" in features_section)
 recipe_section = readme.split("## 4. Recipes", 1)[-1].split("## 5. Supported Mods and Unsupported Mods", 1)[0]
-check("README recipes list only recipes actually included in this update",
-      all(name not in recipe_section for name in ("Power Core", "Power Linker", "Netherite Auto Cobble Nether Gens", "Smart Spawner")))
+check("README lists all new 0.0.3 recipes", all(name in recipe_section for name in ("Power Core", "Power Linker", "Netherite Auto Cobble Nether Gens", "Smart Spawner")))
 check("Fabric is not represented as built or verified", not (ROOT / "fabric").exists()
       and "Fabric is not included in this source package." in readme)
 

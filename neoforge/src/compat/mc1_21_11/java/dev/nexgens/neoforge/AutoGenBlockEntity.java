@@ -30,6 +30,11 @@ public final class AutoGenBlockEntity extends AutoGenBlockEntityCore {
         if (ownerId != null) output.store("Owner", UUIDUtil.CODEC, ownerId);
         output.putString("OwnerName", ownerName);
         output.putInt("TickCounter", tickCounter);
+        output.putInt("Durability", durability);
+        output.putDouble("Heat", heat);
+        output.putInt("OverheatTicks", overheatTicksRemaining);
+        if (powerCorePos != null) output.putLong("PowerCorePos", powerCorePos.asLong());
+        output.putString("PowerCoreDimension", powerCoreDimension);
         ContainerHelper.saveAllItems(output, items, true);
         output.store("PendingDrops", ItemStack.CODEC.listOf(), pending);
     }
@@ -42,6 +47,13 @@ public final class AutoGenBlockEntity extends AutoGenBlockEntityCore {
         ownerName = input.getStringOr("OwnerName", "Unknown");
         if (ownerName.isBlank()) ownerName = "Unknown";
         tickCounter = Math.max(0, input.getIntOr("TickCounter", 0));
+        durability = Math.max(0, Math.min(NexGensNeoForge.MACHINE_SETTINGS.maxGeneratorDurability(),
+                input.getIntOr("Durability", NexGensNeoForge.MACHINE_SETTINGS.maxGeneratorDurability())));
+        heat = Math.max(0.0, Math.min(NexGensNeoForge.MACHINE_SETTINGS.maxHeat(), input.getDoubleOr("Heat", 0.0)));
+        overheatTicksRemaining = Math.max(0, Math.min(NexGensNeoForge.MACHINE_SETTINGS.overheatTicks(), input.getIntOr("OverheatTicks", 0)));
+        long corePos = input.getLongOr("PowerCorePos", 0L);
+        powerCorePos = input.getStringOr("PowerCoreDimension", "").isBlank() ? null : BlockPos.of(corePos);
+        powerCoreDimension = powerCorePos == null ? "" : input.getStringOr("PowerCoreDimension", "");
         ContainerHelper.loadAllItems(input, items);
         pending.clear();
         input.read("PendingDrops", ItemStack.CODEC.listOf()).ifPresent(pending::addAll);

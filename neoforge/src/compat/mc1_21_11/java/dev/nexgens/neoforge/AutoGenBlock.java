@@ -28,13 +28,20 @@ import java.util.List;
 /** Fixed-purpose Auto Generator block. The visual core is determined by its generator type. */
 public final class AutoGenBlock extends BaseEntityBlock {
     private final AutoGeneratorType generatorType;
+    private final boolean netheriteVariant;
 
     public AutoGenBlock(BlockBehaviour.Properties properties, AutoGeneratorType generatorType) {
+        this(properties, generatorType, false);
+    }
+
+    public AutoGenBlock(BlockBehaviour.Properties properties, AutoGeneratorType generatorType, boolean netheriteVariant) {
         super(properties);
         this.generatorType = generatorType;
+        this.netheriteVariant = netheriteVariant;
     }
 
     public AutoGeneratorType generatorType() { return generatorType; }
+    public boolean isNetheriteVariant() { return netheriteVariant; }
 
     @Override
     protected MapCodec<? extends BaseEntityBlock> codec() {
@@ -104,6 +111,7 @@ public final class AutoGenBlock extends BaseEntityBlock {
     protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level,
                                                 BlockPos pos, boolean movedByPiston) {
         if (level.getBlockEntity(pos) instanceof AutoGenBlockEntity generator) {
+            generator.unlinkPowerCore(level);
             generator.spillContents(level);
         }
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
@@ -118,6 +126,11 @@ public final class AutoGenBlock extends BaseEntityBlock {
             tag.putString("Mode", generator.mode().name());
             if (generator.ownerId() != null) tag.putString("Owner", generator.ownerId().toString());
             tag.putString("OwnerName", generator.ownerName());
+            tag.putInt("Durability", generator.durability() < 0 ? generator.maxDurability() : generator.durability());
+            tag.putDouble("Heat", generator.heat());
+            tag.putInt("OverheatTicks", generator.overheatTicksRemaining());
+            if (generator.powerCorePos() != null) tag.putLong("PowerCorePos", generator.powerCorePos().asLong());
+            tag.putString("PowerCoreDimension", generator.powerCoreDimension());
             drop.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(NexGensNeoForge.AUTO_BE_TYPE.get(), tag));
         }
         return List.of(drop);

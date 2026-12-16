@@ -12,9 +12,15 @@ import net.neoforged.neoforge.items.IItemHandler;
 public final class NexGensItemCapabilities {
     private NexGensItemCapabilities() { }
 
-    public static void register(RegisterCapabilitiesEvent event, BlockEntityType<AutoGenBlockEntity> type) {
+    public static void register(RegisterCapabilitiesEvent event, BlockEntityType<AutoGenBlockEntity> type,
+                                BlockEntityType<PowerCoreBlockEntity> powerCoreType,
+                                BlockEntityType<SmartSpawnerBlockEntity> smartSpawnerType) {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, type,
                 (blockEntity, side) -> blockEntity.extractionHandler());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, powerCoreType,
+                (blockEntity, side) -> new net.neoforged.neoforge.items.wrapper.SidedInvWrapper(blockEntity, side));
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, smartSpawnerType,
+                (blockEntity, side) -> new net.neoforged.neoforge.items.wrapper.SidedInvWrapper(blockEntity, side));
     }
 
     public static IItemHandler getItemHandler(Level level, BlockPos pos, Direction side) {

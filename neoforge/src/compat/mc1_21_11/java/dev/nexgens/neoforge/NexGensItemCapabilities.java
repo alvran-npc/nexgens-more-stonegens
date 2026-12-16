@@ -15,8 +15,14 @@ import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
 public final class NexGensItemCapabilities {
     private NexGensItemCapabilities() { }
 
-    public static void register(RegisterCapabilitiesEvent event, BlockEntityType<AutoGenBlockEntity> type) {
+    public static void register(RegisterCapabilitiesEvent event, BlockEntityType<AutoGenBlockEntity> type,
+                                BlockEntityType<PowerCoreBlockEntity> powerCoreType,
+                                BlockEntityType<SmartSpawnerBlockEntity> smartSpawnerType) {
         event.registerBlockEntity(Capabilities.Item.BLOCK, type,
+                (blockEntity, side) -> VanillaContainerWrapper.of(blockEntity));
+        event.registerBlockEntity(Capabilities.Item.BLOCK, powerCoreType,
+                (blockEntity, side) -> VanillaContainerWrapper.of(blockEntity));
+        event.registerBlockEntity(Capabilities.Item.BLOCK, smartSpawnerType,
                 (blockEntity, side) -> VanillaContainerWrapper.of(blockEntity));
     }
 

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": "minecraft:netherite_upgrade_smithing_template",
+  "base": "nexgens:auto_cobble_nether_gens",
+  "addition": "minecraft:netherite_ingot",
+  "result": { "id": "nexgens:netherite_auto_cobble_nether_gens" }
+}

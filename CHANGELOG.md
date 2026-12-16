@@ -3,15 +3,29 @@
 ## 0.0.3
 
 ### Mod Changes
-- Auto Cobble Nether Gens can now be broken with an Iron Pickaxe or better. Creative mode and operators keep their existing bypass.
+- Auto Cobble Nether Gens now require power from a linked Power Core by default.
+- Auto Cobble Nether Gens can now be broken with an Iron Pickaxe or better; Creative mode and operators keep their existing bypass.
+- Auto Generators now wear out after production cycles, can be repaired, and can overheat.
+- The Netherite Auto Cobble Nether Gens upgrade does not lose durability.
+- Existing Auto Cobble Nether Gens from older worlds start with full durability, no heat, and no Power Core link. Link them to a Power Core before production.
+- Auto Generator block hardness has been reduced so the generators are not as slow to mine as obsidian.
+- Collected vanilla spawners remain the normal `minecraft:spawner` item and show the mob type only once.
 
 ### New Features
-- Vanilla spawners can be collected using a Netherite Pickaxe with Silk Touch, then placed again with the same mob type preserved.
-- The spawner item tooltip displays its mob type.
-- Chipped and Damaged Anvils can be repaired one stage at a time using the configured repair item. The anvil facing is preserved.
+- Added Power Core fuel storage and demand-driven power, plus the Power Linker for connecting generators.
+- Added configurable generator durability, repair, overheating, cooldown, and passive cooling.
+- Added Netherite Auto Cobble Nether Gens as a Smithing Table upgrade.
+- Added Silk Touch spawner collection using a Netherite Pickaxe, with the mob type preserved.
+- Added one-stage restoration for Chipped and Damaged Anvils.
+- Added Smart Spawner, which produces mob loot and experience without spawning mobs. It supports mob-type preservation, stacking, paginated storage, filtering, and hopper extraction.
+- Added a Smart Spawner cage model with a rotating client-side mob preview.
+- Added NeoForge compatibility profiles for Minecraft 1.21.1 and 1.21.11.
 
 ### New Recipes
-- No new recipes are included in this update.
+- Added the Power Core recipe.
+- Added the Power Linker recipe.
+- Added the Netherite Auto Cobble Nether Gens Smithing Table upgrade.
+- Added the Smart Spawner recipe.
 
 ## 0.0.2.1
 

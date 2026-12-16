@@ -56,7 +56,13 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
     protected String ownerName = "Unknown";
     protected Mode mode = Mode.COBBLE;
     protected int tickCounter;
+    protected int durability = NexGensNeoForge.MACHINE_SETTINGS.maxGeneratorDurability();
+    protected double heat;
+    protected int overheatTicksRemaining;
+    protected BlockPos powerCorePos;
+    protected String powerCoreDimension = "";
     private boolean storageFull;
+    private boolean noPower;
     protected AutoGenBlockEntityCore(net.minecraft.world.level.block.entity.BlockEntityType<?> type,
                                      BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -64,20 +70,164 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
 
     protected final void tickServer(ServerLevel serverLevel) {
         AutoGeneratorSettings config = NexGensNeoForge.AUTO_SETTINGS;
-        if (!config.enabled()) {
-            storageFull = false;
+        if (!config.enabled() || isBroken()) {
+            coolHeat();
+            return;
+        }
+        if (overheatTicksRemaining > 0) {
+            overheatTicksRemaining--;
+            if ((overheatTicksRemaining % 10) == 0) {
+                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE,
+                        worldPosition.getX() + 0.5, worldPosition.getY() + 1.05,
+                        worldPosition.getZ() + 0.5, 2, 0.18, 0.12, 0.18, 0.005);
+            }
+            if (overheatTicksRemaining == 0) heat = 0.0;
+            setChanged();
             return;
         }
         if (!isPendingEmpty()) {
             processPending(serverLevel);
+            if (storageFull) coolHeat();
             return;
         }
         int requiredInterval = productionIntervalTicks(config);
         if (++tickCounter < requiredInterval) return;
         tickCounter = 0;
+
+        if (requiresPower() && !requestPower(serverLevel)) {
+            noPower = true;
+            coolHeat();
+            return;
+        }
+        noPower = false;
         generatePending(serverLevel, config);
+        if (!isNetheriteVariant()) durability = Math.max(0, durability - 1);
+        if (overheatingEnabled()) {
+            heat = Math.min(NexGensNeoForge.MACHINE_SETTINGS.maxHeat(),
+                    heat + NexGensNeoForge.MACHINE_SETTINGS.heatPerCycle());
+            if (heat >= NexGensNeoForge.MACHINE_SETTINGS.maxHeat()) {
+                overheatTicksRemaining = NexGensNeoForge.MACHINE_SETTINGS.overheatTicks();
+                heat = 0.0;
+            }
+        }
+        setChanged();
         processPending(serverLevel);
     }
+
+    private boolean requiresPower() {
+        return NexGensNeoForge.MACHINE_SETTINGS.powerRequired()
+                && generatorType() == AutoGeneratorType.LEGACY;
+    }
+
+    private boolean requestPower(ServerLevel serverLevel) {
+        if (powerCorePos == null || powerCoreDimension.isBlank()
+                || !powerCoreDimension.equals(serverLevel.dimension().location().toString())
+                || !serverLevel.hasChunkAt(powerCorePos)) return false;
+        if (!(serverLevel.getBlockEntity(powerCorePos) instanceof PowerCoreBlockEntity core)) {
+            powerCorePos = null;
+            powerCoreDimension = "";
+            setChanged();
+            return false;
+        }
+        if (!core.addGenerator(serverLevel, worldPosition)) return false;
+        return core.supplyPower(serverLevel, NexGensNeoForge.MACHINE_SETTINGS.powerPerCycle());
+    }
+
+    private boolean overheatingEnabled() {
+        NexGensMachineSettings settings = NexGensNeoForge.MACHINE_SETTINGS;
+        return isNetheriteVariant() ? settings.overheatNetherite() : settings.overheatLegacy();
+    }
+
+    private void coolHeat() {
+        if (heat > 0.0) {
+            heat = Math.max(0.0, heat - NexGensNeoForge.MACHINE_SETTINGS.idleCoolingPerTick());
+            setChanged();
+        }
+    }
+
+    public boolean isNetheriteVariant() {
+        return getBlockState().getBlock() instanceof AutoGenBlock block && block.isNetheriteVariant();
+    }
+
+    public boolean isBroken() { return !isNetheriteVariant() && durability <= 0; }
+    public int durability() { return isNetheriteVariant() ? -1 : durability; }
+    public double heat() { return heat; }
+    public int overheatTicksRemaining() { return overheatTicksRemaining; }
+    public int maxDurability() { return NexGensNeoForge.MACHINE_SETTINGS.maxGeneratorDurability(); }
+    public boolean repairToFull() {
+        if (isNetheriteVariant() || durability >= maxDurability()) return false;
+        durability = maxDurability();
+        heat = 0.0;
+        overheatTicksRemaining = 0;
+        noPower = false;
+        setChanged();
+        return true;
+    }
+
+    public boolean linkToPowerCore(ServerLevel serverLevel, BlockPos corePos, String dimension,
+                                   PowerCoreBlockEntity core) {
+        if (generatorType() != AutoGeneratorType.LEGACY) return false;
+        if (!serverLevel.dimension().location().toString().equals(dimension)
+                || !serverLevel.hasChunkAt(corePos)
+                || worldPosition.distSqr(corePos) > Math.pow(NexGensNeoForge.MACHINE_SETTINGS.maxLinkDistance(), 2)) return false;
+        if (core == null) return false;
+        if (isLinkedTo(corePos, dimension)) return core.addGenerator(serverLevel, worldPosition);
+        if (!core.addGenerator(serverLevel, worldPosition)) return false;
+        // Add the new link first. Removing the old link afterwards keeps this generator
+        // connected even when the old and new cores are the same position.
+        BlockPos previousPos = powerCorePos;
+        String previousDimension = powerCoreDimension;
+        powerCorePos = corePos.immutable();
+        powerCoreDimension = dimension;
+        if (previousPos != null && !previousPos.equals(corePos)
+                && previousDimension.equals(serverLevel.dimension().location().toString())
+                && serverLevel.hasChunkAt(previousPos)
+                && serverLevel.getBlockEntity(previousPos) instanceof PowerCoreBlockEntity oldCore) {
+            oldCore.removeGenerator(worldPosition);
+        }
+        noPower = false;
+        setChanged();
+        return true;
+    }
+
+    public void unlinkPowerCore(ServerLevel serverLevel) {
+        if (powerCorePos != null && powerCoreDimension.equals(serverLevel.dimension().location().toString())
+                && serverLevel.hasChunkAt(powerCorePos)
+                && serverLevel.getBlockEntity(powerCorePos) instanceof PowerCoreBlockEntity core) {
+            core.removeGenerator(worldPosition);
+        }
+        powerCorePos = null;
+        powerCoreDimension = "";
+        noPower = true;
+        setChanged();
+    }
+
+    /** Remove the reverse link when this block is mined, but retain the portable coordinates on its item. */
+    public void detachPowerCoreBeforeBreak(ServerLevel serverLevel) {
+        if (powerCorePos != null && powerCoreDimension.equals(serverLevel.dimension().location().toString())
+                && serverLevel.hasChunkAt(powerCorePos)
+                && serverLevel.getBlockEntity(powerCorePos) instanceof PowerCoreBlockEntity core) {
+            core.removeGenerator(worldPosition);
+        }
+        setChanged();
+    }
+
+    public void clearPowerLinkFromCore() {
+        powerCorePos = null;
+        powerCoreDimension = "";
+        noPower = true;
+        setChanged();
+    }
+
+    public boolean isLinkedTo(BlockPos corePos, String dimension) {
+        return powerCorePos != null && powerCorePos.equals(corePos)
+                && powerCoreDimension.equals(dimension);
+    }
+
+    public BlockPos powerCorePos() { return powerCorePos; }
+    public String powerCoreDimension() { return powerCoreDimension; }
+    public boolean noPower() { return noPower; }
+
 
     private int productionIntervalTicks(AutoGeneratorSettings config) {
         AutoGeneratorType type = generatorType();
@@ -373,7 +523,9 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
     private boolean isPendingEmpty() { return pending.isEmpty(); }
 
     /** Applies portable data after the version adapter has decoded the platform NBT format. */
-    public void applyPortableData(String modeValue, String ownerIdValue, String ownerNameValue) {
+    public void applyPortableData(String modeValue, String ownerIdValue, String ownerNameValue,
+                                  int durabilityValue, double heatValue, int overheatValue,
+                                  String powerCorePosValue, String powerCoreDimensionValue) {
         if (!canMutateInventory()) return;
         try {
             mode = Mode.valueOf(modeValue == null ? "COBBLE" : modeValue);
@@ -386,6 +538,13 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
             ownerId = null;
         }
         ownerName = ownerNameValue == null || ownerNameValue.isBlank() ? "Unknown" : ownerNameValue;
+        durability = Math.max(0, Math.min(NexGensNeoForge.MACHINE_SETTINGS.maxGeneratorDurability(), durabilityValue));
+        heat = Double.isFinite(heatValue) ? Math.max(0.0, Math.min(NexGensNeoForge.MACHINE_SETTINGS.maxHeat(), heatValue)) : 0.0;
+        overheatTicksRemaining = Math.max(0, Math.min(NexGensNeoForge.MACHINE_SETTINGS.overheatTicks(), overheatValue));
+        try { powerCorePos = powerCorePosValue == null || powerCorePosValue.isBlank() ? null : BlockPos.of(Long.parseLong(powerCorePosValue)); }
+        catch (NumberFormatException ignored) { powerCorePos = null; }
+        powerCoreDimension = powerCorePos == null || powerCoreDimensionValue == null ? "" : powerCoreDimensionValue;
+        if (isNetheriteVariant()) { durability = NexGensNeoForge.MACHINE_SETTINGS.maxGeneratorDurability(); }
         setChanged();
     }
 
@@ -408,7 +567,14 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
         tickCounter = 0;
         setChanged();
     }
-    public String status() { return !NexGensNeoForge.AUTO_SETTINGS.enabled() ? "Disabled" : storageFull ? "Storage Full" : "Running"; }
+    public String status() {
+        if (isBroken()) return "Broken";
+        if (noPower && requiresPower()) return "No Power";
+        if (overheatTicksRemaining > 0) return "Overheated";
+        if (storageFull) return "Storage Full";
+        if (!NexGensNeoForge.AUTO_SETTINGS.enabled()) return "Disabled";
+        return "Running";
+    }
     public int ownerLevelForDisplay() {
         if (level instanceof ServerLevel serverLevel) return resolveOwnerLevel(serverLevel, NexGensNeoForge.AUTO_SETTINGS);
         return 0;
@@ -490,6 +656,13 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
                                 ChatFormatting.LIGHT_PURPLE, "Based on the owner's XP level; XP is never consumed");
                 case 26 -> named(Items.CLOCK, String.format(java.util.Locale.ROOT, "Production: %.0f seconds", generator.intervalSeconds()), ChatFormatting.YELLOW,
                         "One output cycle every " + String.format(java.util.Locale.ROOT, "%.0f seconds", generator.intervalSeconds()));
+                case 29 -> named(Items.IRON_INGOT,
+                        generator.isNetheriteVariant() ? "Durability: Infinite" : "Durability: " + generator.durability() + " / " + generator.maxDurability(),
+                        ChatFormatting.YELLOW, "Each successful production cycle uses one durability.");
+                case 30 -> named(Items.BLAZE_POWDER,
+                        String.format(java.util.Locale.ROOT, "Heat: %.1f / %.1f", generator.heat(), NexGensNeoForge.MACHINE_SETTINGS.maxHeat()),
+                        ChatFormatting.GOLD, heatPercentText(generator), "Idle generators cool down automatically.");
+                case 32, 33, 34, 35, 36 -> heatBarPiece(generator, slot - 32);
                 case 31 -> statusIcon(generator.status());
                 case 47 -> generator.generatorType().isSpecialized()
                         ? named(BuiltInRegistries.BLOCK.getOptional(NexGensIds.tryParse(generator.generatorType().coreBlockId()))
@@ -507,8 +680,32 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
             };
         }
 
+        private String heatPercentText(AutoGenBlockEntityCore generator) {
+            double max = NexGensNeoForge.MACHINE_SETTINGS.maxHeat();
+            int percent = max <= 0 ? 0 : (int) Math.round(Math.min(1.0, generator.heat() / max) * 100.0);
+            return "Heat level: " + percent + "%";
+        }
+
+        private ItemStack heatBarPiece(AutoGenBlockEntityCore generator, int segment) {
+            double max = NexGensNeoForge.MACHINE_SETTINGS.maxHeat();
+            double ratio = max <= 0 ? 0 : Math.min(1.0, generator.heat() / max);
+            int filled = (int) Math.ceil(ratio * 5.0);
+            boolean active = segment < filled;
+            Item item = active ? (ratio >= 0.8 ? Items.RED_STAINED_GLASS_PANE : Items.ORANGE_STAINED_GLASS_PANE)
+                    : Items.GRAY_STAINED_GLASS_PANE;
+            return named(item, "Heat " + (segment + 1) + "/5", active ? ChatFormatting.GOLD : ChatFormatting.GRAY,
+                    heatPercentText(generator));
+        }
+
         private ItemStack statusIcon(String status) {
             return switch (status) {
+                case "Broken" -> named(Items.CRACKED_STONE_BRICKS, "Status: Broken", ChatFormatting.RED,
+                        "Repair this generator to restore production.");
+                case "No Power" -> named(Items.REDSTONE_BLOCK, "Status: No Power", ChatFormatting.RED,
+                        "Link this generator to a Power Core with the Power Linker.");
+                case "Overheated" -> named(Items.MAGMA_BLOCK, "Status: Overheated", ChatFormatting.GOLD,
+                        "Cooldown remaining: " + String.format(java.util.Locale.ROOT, "%.1f seconds", generator.overheatTicksRemaining() / 20.0),
+                        "Production resumes when the cooling period ends.");
                 case "Storage Full" -> named(Items.RED_CONCRETE, "Status: Storage full", ChatFormatting.RED,
                         "Output is paused until space becomes available");
                 case "Disabled" -> named(Items.GRAY_CONCRETE, "Status: Disabled", ChatFormatting.GRAY,
