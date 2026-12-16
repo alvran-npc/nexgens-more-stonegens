@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "nexgens:block/diamond_auto_generator"
+    }
+  }
+}
