@@ -273,10 +273,16 @@ for path in json_files:
     load_json(path)
 check(len(json_files) >= 40, "all shared assets and selected version-overlay JSON resources are included")
 expected_recipe_names = {v[0] for v in EXPECTED_GENERATORS.values()} | {"auto_cobble_nether_gens", "power_core", "power_linker", "smart_spawner"}
-check({p.stem for p in recipe_1211.glob("*.json")} == expected_recipe_names,
-      "1.21.1 recipe overlay contains every dedicated generator and Auto Cobble Nether")
-check({p.stem for p in recipe_12111.glob("*.json")} == expected_recipe_names,
-      "1.21.11 recipe overlay contains every dedicated generator and Auto Cobble Nether")
+actual_recipe_1211 = {path.stem for path in recipe_1211.glob("*.json")}
+actual_recipe_12111 = {path.stem for path in recipe_12111.glob("*.json")}
+missing_1211, extra_1211 = sorted(expected_recipe_names - actual_recipe_1211), sorted(actual_recipe_1211 - expected_recipe_names)
+missing_12111, extra_12111 = sorted(expected_recipe_names - actual_recipe_12111), sorted(actual_recipe_12111 - expected_recipe_names)
+check(not missing_1211 and not extra_1211,
+      "1.21.1 recipe overlay contains every dedicated generator and Auto Cobble Nether "
+      f"(missing: {missing_1211 or 'none'}; extra: {extra_1211 or 'none'})")
+check(not missing_12111 and not extra_12111,
+      "1.21.11 recipe overlay contains every dedicated generator and Auto Cobble Nether "
+      f"(missing: {missing_12111 or 'none'}; extra: {extra_12111 or 'none'})")
 for source_dir, label, want_objects in [(recipe_1211, "1.21.1", True), (recipe_12111, "1.21.11", False)]:
     for path in source_dir.glob("*.json"):
         data = load_json(path)
@@ -297,8 +303,12 @@ for gen in EXPECTED_GENERATORS:
 # Minecraft 1.21.11 uses client item definitions under assets/<namespace>/items.
 modern_item_dir = ROOT / "neoforge/src/compat/mc1_21_11/resources/assets/nexgens/items"
 modern_item_ids = {"auto_cobble_nether_gens", "power_core", "power_linker", "smart_spawner"} | {v[0] for v in EXPECTED_GENERATORS.values()}
-check({p.stem for p in modern_item_dir.glob("*.json")} == modern_item_ids,
-      "1.21.11 has client item definitions for every registered generator item")
+actual_modern_item_ids = {path.stem for path in modern_item_dir.glob("*.json")}
+missing_modern_items = sorted(modern_item_ids - actual_modern_item_ids)
+extra_modern_items = sorted(actual_modern_item_ids - modern_item_ids)
+check(not missing_modern_items and not extra_modern_items,
+      "1.21.11 has client item definitions for every registered generator item "
+      f"(missing: {missing_modern_items or 'none'}; extra: {extra_modern_items or 'none'})")
 for item_id in sorted(modern_item_ids):
     definition = load_json(modern_item_dir / f"{item_id}.json")
     expected_model = f"nexgens:item/{item_id}"
