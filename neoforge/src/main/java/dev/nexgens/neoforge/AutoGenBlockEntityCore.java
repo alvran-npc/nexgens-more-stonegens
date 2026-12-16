@@ -1,6 +1,7 @@
 package dev.nexgens.neoforge;
 
 import dev.nexgens.common.AutoGeneratorSettings;
+import dev.nexgens.common.NexGensMachineSettings;
 import dev.nexgens.common.AutoGeneratorType;
 import dev.nexgens.common.GeneratorDrop;
 import dev.nexgens.common.GeneratorDecisionEngine;
@@ -121,7 +122,7 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
 
     private boolean requestPower(ServerLevel serverLevel) {
         if (powerCorePos == null || powerCoreDimension.isBlank()
-                || !powerCoreDimension.equals(serverLevel.dimension().location().toString())
+                || !powerCoreDimension.equals(NexGensLevel.dimensionId(serverLevel))
                 || !serverLevel.hasChunkAt(powerCorePos)) return false;
         if (!(serverLevel.getBlockEntity(powerCorePos) instanceof PowerCoreBlockEntity core)) {
             powerCorePos = null;
@@ -168,7 +169,7 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
     public boolean linkToPowerCore(ServerLevel serverLevel, BlockPos corePos, String dimension,
                                    PowerCoreBlockEntity core) {
         if (generatorType() != AutoGeneratorType.LEGACY) return false;
-        if (!serverLevel.dimension().location().toString().equals(dimension)
+        if (!NexGensLevel.dimensionId(serverLevel).equals(dimension)
                 || !serverLevel.hasChunkAt(corePos)
                 || worldPosition.distSqr(corePos) > Math.pow(NexGensNeoForge.MACHINE_SETTINGS.maxLinkDistance(), 2)) return false;
         if (core == null) return false;
@@ -181,7 +182,7 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
         powerCorePos = corePos.immutable();
         powerCoreDimension = dimension;
         if (previousPos != null && !previousPos.equals(corePos)
-                && previousDimension.equals(serverLevel.dimension().location().toString())
+                && previousDimension.equals(NexGensLevel.dimensionId(serverLevel))
                 && serverLevel.hasChunkAt(previousPos)
                 && serverLevel.getBlockEntity(previousPos) instanceof PowerCoreBlockEntity oldCore) {
             oldCore.removeGenerator(worldPosition);
@@ -192,7 +193,7 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
     }
 
     public void unlinkPowerCore(ServerLevel serverLevel) {
-        if (powerCorePos != null && powerCoreDimension.equals(serverLevel.dimension().location().toString())
+        if (powerCorePos != null && powerCoreDimension.equals(NexGensLevel.dimensionId(serverLevel))
                 && serverLevel.hasChunkAt(powerCorePos)
                 && serverLevel.getBlockEntity(powerCorePos) instanceof PowerCoreBlockEntity core) {
             core.removeGenerator(worldPosition);
@@ -205,7 +206,7 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
 
     /** Remove the reverse link when this block is mined, but retain the portable coordinates on its item. */
     public void detachPowerCoreBeforeBreak(ServerLevel serverLevel) {
-        if (powerCorePos != null && powerCoreDimension.equals(serverLevel.dimension().location().toString())
+        if (powerCorePos != null && powerCoreDimension.equals(NexGensLevel.dimensionId(serverLevel))
                 && serverLevel.hasChunkAt(powerCorePos)
                 && serverLevel.getBlockEntity(powerCorePos) instanceof PowerCoreBlockEntity core) {
             core.removeGenerator(worldPosition);

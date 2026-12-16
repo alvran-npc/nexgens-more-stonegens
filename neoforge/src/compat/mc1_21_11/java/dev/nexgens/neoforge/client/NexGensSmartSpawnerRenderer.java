@@ -25,7 +25,7 @@ public final class NexGensSmartSpawnerRenderer implements BlockEntityRenderer<Sm
     private final Map<SmartSpawnerBlockEntity, DisplayEntity> displayEntities = new WeakHashMap<>();
 
     public NexGensSmartSpawnerRenderer(BlockEntityRendererProvider.Context context) {
-        this.entityRenderer = context.getEntityRenderer();
+        this.entityRenderer = context.entityRenderer();
     }
 
     @Override

@@ -13,7 +13,7 @@ final class NexGensSmartSpawnerItemData {
     }
     static CompoundTag get(ItemStack stack) {
         var data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
-        return data == null ? new CompoundTag() : data.copyTag();
+        return data == null ? new CompoundTag() : data.copyTagWithoutId();
     }
     static void setMobAndCount(ItemStack stack, String mobId, int count) {
         CompoundTag tag = get(stack);

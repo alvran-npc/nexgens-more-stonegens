@@ -22,3 +22,54 @@ echo "PASS: common Java sources compile with Java 21"
 
 sh -n "$ROOT/scripts/verify-artifacts.sh"
 echo "PASS: artifact verification script syntax"
+
+
+# V8 compatibility regression guards: keep APIs behind the correct version adapters.
+assert_contains() {
+    file=$1
+    pattern=$2
+    description=$3
+    if grep -Fq "$pattern" "$file"; then
+        echo "PASS: $description"
+    else
+        echo "FAIL: $description" >&2
+        exit 1
+    fi
+}
+assert_not_contains() {
+    file=$1
+    pattern=$2
+    description=$3
+    if grep -Fq "$pattern" "$file"; then
+        echo "FAIL: $description" >&2
+        exit 1
+    else
+        echo "PASS: $description"
+    fi
+}
+MAIN="$ROOT/neoforge/src/main/java/dev/nexgens/neoforge"
+V1211="$ROOT/neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge"
+V1211_CLIENT="$V1211/client"
+V1211_LEVEL="$V1211/NexGensLevel.java"
+V1211_GENERATOR="$V1211/NexGensGeneratorItemData.java"
+V1211_SMART="$V1211/NexGensSmartSpawnerItemData.java"
+V1211_SPAWNER="$V1211/NexGensSpawnerItemData.java"
+V1211_LOOT="$V1211/NexGensSmartSpawnerLoot.java"
+V1211_RENDERER="$V1211_CLIENT/NexGensSmartSpawnerRenderer.java"
+
+assert_contains "$MAIN/AutoGenBlockEntityCore.java" "import dev.nexgens.common.NexGensMachineSettings;" "shared generator core imports machine settings"
+assert_contains "$MAIN/SmartSpawnerBlockEntityCore.java" "(Component) Component.literal(line)" "Smart Spawner lore uses an explicit Component type"
+assert_not_contains "$MAIN/NexGensNeoForge.java" "dimension().location()" "shared entrypoint does not call the removed 1.21.11 dimension API"
+assert_not_contains "$MAIN/AutoGenBlockEntityCore.java" "dimension().location()" "shared generator core delegates dimension identifiers to adapters"
+assert_not_contains "$MAIN/PowerCoreBlockEntityCore.java" "dimension().location()" "Power Core delegates dimension identifiers to adapters"
+assert_contains "$V1211_LEVEL" "level.dimension().identifier().toString()" "1.21.11 dimension adapter uses ResourceKey.identifier"
+assert_contains "$ROOT/neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/NexGensLevel.java" "level.dimension().location().toString()" "1.21.1 dimension adapter retains ResourceKey.location"
+assert_not_contains "$MAIN/SmartSpawnerBlockEntityCore.java" "owner.serverLevel()" "Smart Spawner uses cross-version entity level access"
+assert_not_contains "$MAIN/NexGensNeoForge.java" "getGameProfile().getName()" "give command avoids removed GameProfile name accessor"
+assert_contains "$V1211_GENERATOR" "copyTagWithoutId()" "1.21.11 generator data uses TypedEntityData copyTagWithoutId"
+assert_contains "$V1211_SMART" "copyTagWithoutId()" "1.21.11 Smart Spawner data uses TypedEntityData copyTagWithoutId"
+assert_contains "$V1211_SPAWNER" "TypedEntityData.of(BlockEntityType.MOB_SPAWNER, vanilla)" "1.21.11 vanilla spawner item uses typed block-entity data"
+assert_contains "$V1211_SPAWNER" "legacy.copyTag().getString(LEGACY_MOB_ID)" "1.21.11 spawner item migrates legacy mob IDs"
+assert_contains "$V1211_LOOT" "import net.minecraft.world.entity.EntitySpawnReason;" "1.21.11 Smart Spawner loot imports the spawn reason enum"
+assert_contains "$V1211_RENDERER" "context.entityRenderer()" "1.21.11 renderer uses the record context accessor"
+assert_contains "$V1211/NexGensFuel.java" "getCraftingRemainder()" "1.21.11 fuel adapter uses the supported crafting remainder API"

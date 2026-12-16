@@ -18,8 +18,8 @@
 
 - The source tree contains NeoForge profiles for Minecraft 1.21.1 and 1.21.11.
 - The source tree does not contain a Fabric module or Fabric artifacts.
-- Latest source validation: 355 checks passed; common Java production sources compile with Java 21.
-- The latest user-supplied NeoForge build logs showed API/import compilation errors. Source corrections for those diagnostics are included in the current source, but a fresh NeoForge build after those corrections has not yet been confirmed.
+- Latest source validation: the project validator reports 367 passed checks and 0 failed checks; 16 additional V8 API-regression guards also pass. Common Java production sources compile with Java 21.
+- The latest user-supplied NeoForge logs exposed version API issues around dimension identifiers, TypedEntityData, player level access, renderer context accessors, spawn reason imports, and shared settings/lore typing. Source corrections and focused regression guards for those diagnostics are included in this revision, but a fresh NeoForge build after those corrections has not yet been confirmed.
 - No current-version in-game tests have been completed.
 
 ## Project input limitation

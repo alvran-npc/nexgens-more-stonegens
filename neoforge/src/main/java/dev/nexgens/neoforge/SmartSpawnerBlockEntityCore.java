@@ -157,7 +157,7 @@ public abstract class SmartSpawnerBlockEntityCore extends BlockEntity implements
     private ServerPlayer resolveKillPlayer(ServerLevel level) {
         if (ownerId != null) {
             ServerPlayer owner = level.getServer().getPlayerList().getPlayer(ownerId);
-            if (owner != null && owner.serverLevel() == level) return owner;
+            if (owner != null && owner.level() == level) return owner;
         }
         ServerPlayer nearest = null;
         double nearestDistance = Double.MAX_VALUE;
@@ -417,7 +417,7 @@ public abstract class SmartSpawnerBlockEntityCore extends BlockEntity implements
                 Component.literal(title).withStyle(style -> style.withItalic(false).withBold(false)));
         List<Component> loreLines = new ArrayList<>(lore.length);
         for (String line : lore) {
-            Component loreLine = Component.literal(line)
+            Component loreLine = (Component) Component.literal(line)
                     .withStyle(style -> style.withItalic(false).withBold(false));
             loreLines.add(loreLine);
         }

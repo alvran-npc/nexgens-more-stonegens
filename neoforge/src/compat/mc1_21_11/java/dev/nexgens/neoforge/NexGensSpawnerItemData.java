@@ -3,11 +3,13 @@ package dev.nexgens.neoforge;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
 /** Keeps collected spawners as vanilla minecraft:spawner items with minimal vanilla and safe custom mob data. */
 final class NexGensSpawnerItemData {
-    private static final String MOB_ID = "NexGensMobType";
+    private static final String LEGACY_MOB_ID = "NexGensMobType";
     private NexGensSpawnerItemData() { }
 
     static void set(ItemStack stack, CompoundTag savedSpawnerData) {
@@ -24,7 +26,7 @@ final class NexGensSpawnerItemData {
         spawnData.put("entity", entity);
         CompoundTag vanilla = new CompoundTag();
         vanilla.put("SpawnData", spawnData);
-        stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(vanilla));
+        stack.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(BlockEntityType.MOB_SPAWNER, vanilla));
         // Old NexGens builds stored an extra "Mob Type: ..." line in item lore.
         // Vanilla already renders the mob name from SpawnData, so keep one native line only.
         // Do not attach a NexGens-only item component: the result remains a vanilla
@@ -40,13 +42,15 @@ final class NexGensSpawnerItemData {
     }
 
     static String mobId(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data != null) {
-            var custom = data.copyTag().getString(MOB_ID).filter(id -> !id.isBlank());
-            if (custom.isPresent()) return custom.orElseThrow();
+        // Read the old NexGens-only field once so existing player inventories migrate safely.
+        CustomData legacy = stack.get(DataComponents.CUSTOM_DATA);
+        if (legacy != null) {
+            String oldMobId = legacy.copyTag().getString(LEGACY_MOB_ID)
+                    .filter(id -> !id.isBlank()).orElse(null);
+            if (oldMobId != null) return oldMobId;
         }
         var vanilla = stack.get(DataComponents.BLOCK_ENTITY_DATA);
-        return vanilla == null ? "minecraft:pig" : extractMobId(vanilla.copyTag());
+        return vanilla == null ? "minecraft:pig" : extractMobId(vanilla.copyTagWithoutId());
     }
 
     private static String extractMobId(CompoundTag root) {

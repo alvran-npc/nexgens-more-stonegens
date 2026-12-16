@@ -488,7 +488,7 @@ public final class NexGensNeoForge {
             if (!core.canAccess(player)) {
                 player.displayClientMessage(Component.literal("You cannot access this Power Core."), true);
             } else {
-                PowerLinkerData.set(linker, clicked, level.dimension().location().toString());
+                PowerLinkerData.set(linker, clicked, NexGensLevel.dimensionId(level));
                 player.displayClientMessage(Component.literal("Power Core selected: " + clicked.getX() + ", "
                         + clicked.getY() + ", " + clicked.getZ()), true);
             }
@@ -506,7 +506,7 @@ public final class NexGensNeoForge {
                 PowerLinkerData.Selection selection = PowerLinkerData.get(linker);
                 if (selection == null) {
                     player.displayClientMessage(Component.literal("Select a Power Core first."), true);
-                } else if (!selection.dimension().equals(level.dimension().location().toString())) {
+                } else if (!selection.dimension().equals(NexGensLevel.dimensionId(level))) {
                     player.displayClientMessage(Component.literal("Power Core and generator must be in the same dimension."), true);
                 } else if (!(level instanceof ServerLevel serverLevel) || !serverLevel.hasChunkAt(selection.pos())) {
                     player.displayClientMessage(Component.literal("The selected Power Core chunk is not loaded."), true);
@@ -656,7 +656,7 @@ public final class NexGensNeoForge {
             }
         }
         if (!target.addItem(stack)) target.drop(stack, false);
-        source.sendSuccess(() -> Component.literal("Gave " + key + " to " + target.getGameProfile().getName() + "."), true);
+        source.sendSuccess(() -> Component.literal("Gave " + key + " to " + target.getName().getString() + "."), true);
         return 1;
     }
 

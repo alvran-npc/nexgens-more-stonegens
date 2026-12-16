@@ -11,7 +11,7 @@ final class NexGensGeneratorItemData {
 
     static CompoundTag get(ItemStack stack) {
         TypedEntityData<?> data = stack.get(DataComponents.BLOCK_ENTITY_DATA);
-        return data == null ? new CompoundTag() : data.copyTag();
+        return data == null ? new CompoundTag() : data.copyTagWithoutId();
     }
 
     static int getIntOr(CompoundTag tag, String key, int fallback) {

@@ -1,30 +1,38 @@
 # Test Report
 
-## NexGens 0.0.3 source validation
+## NexGens 0.0.3 source validation — latest source revision
 
-- `sh scripts/verify-source.sh`: passed 355 source, profile, API-boundary, configuration, recipe, resource, documentation, and release-structure checks.
+- `sh scripts/verify-source.sh`: the project validator reported 367 passed checks and 0 failed checks.
+- The same script then ran 16 additional focused V8 compatibility regression guards; all 16 passed.
 - Common Java production sources compile with Java 21 through the source-verification script.
-- The source checks cover the 1.21.1 and 1.21.11 identifier adapters, machine settings imports, registry-holder unwrapping, the 1.21.11 renderer package, and automatic mod-event-bus inference for client renderer registration.
-- `scripts/verify-artifacts.sh` shell syntax check passed.
-- Artifact-verification logic has previously passed against synthetic test JARs. Those archives are not compiled mod JARs.
+- Artifact-verification shell syntax passed.
+- Artifact-verification logic has previously been exercised against synthetic test JARs. Those archives are not compiled mod JARs.
 
-## Latest supplied CI diagnostics and source corrections
+## Corrections applied after the latest supplied CI logs
 
-The user supplied two separate NeoForge CI logs:
+### Minecraft 1.21.1 diagnostics
 
-- Minecraft 1.21.1: `NexGensMachineSettings` was not imported by the NeoForge entrypoint. The source now imports both `NexGensMachineSettings` and `NexGensMachineSettingsLoader` from the common module.
-- Minecraft 1.21.11: `ResourceLocation` has been replaced by `Identifier`. Shared Smart Spawner code now delegates entity-ID parsing/validation to the selected compatibility adapter, and the 1.21.11 loot adapter uses `Identifier` and unwraps registry `Holder.Reference` values.
-- Minecraft 1.21.11: `ModelFeatureRenderer` moved to `net.minecraft.client.renderer.feature`; the renderer import now uses that package.
-- Minecraft 1.21.11: `EventBusSubscriber` no longer has the `bus` attribute. The client registration subscriber now relies on automatic mod-bus inference for `EntityRenderersEvent.RegisterRenderers`, which is a mod-bus event.
+- `AutoGenBlockEntityCore` now imports the shared `NexGensMachineSettings` type used by the generator core.
+- Smart Spawner item-lore construction explicitly uses `Component`, avoiding `List<MutableComponent>` inference where `List<Component>` is required.
+
+### Minecraft 1.21.11 diagnostics
+
+- Dimension identifiers are read through the per-version `NexGensLevel.dimensionId` adapter: 1.21.1 uses `ResourceKey.location()`, while 1.21.11 uses `ResourceKey.identifier()`.
+- Shared code no longer calls `ServerPlayer.serverLevel()` or the old `GameProfile.getName()` accessor; it uses the cross-version entity-level and player-name components.
+- Portable generator and Smart Spawner items read `TypedEntityData` through `copyTagWithoutId()`.
+- Vanilla spawner items store their block-entity payload as `TypedEntityData.of(BlockEntityType.MOB_SPAWNER, ...)`, rather than the old `CustomData` component type. Legacy NexGens mob IDs are still read once during migration before the item is normalized.
+- The Smart Spawner loot adapter imports the 1.21.11 `EntitySpawnReason` enum.
+- The 1.21.11 block-entity renderer uses the record accessor `BlockEntityRendererProvider.Context.entityRenderer()`.
+- The 1.21.11 fuel adapter uses NeoForge `IItemStackExtension.getCraftingRemainder()`.
 
 ## Build and runtime verification status
 
-- The latest local Gradle attempt could not start because this environment could not resolve `services.gradle.org` while downloading Gradle 9.2.1. This is an environment/network blocker, not a compile result.
-- The latest user-provided CI diagnostics predate the source corrections above. Neither NeoForge JAR has been confirmed to compile after those corrections.
-- No in-game testing has been performed for the current source package.
-- Deprecated `IItemHandler` API warnings remain in the shared generator output path; they were warnings, not the reported compilation errors.
+- A local attempt to run the NeoForge 1.21.1 Gradle build could not start because this environment could not resolve `services.gradle.org` while downloading Gradle 9.2.1 (`curl: (6) Could not resolve host`).
+- Neither NeoForge JAR has been confirmed to compile after the latest V8 source corrections. Run the exact `:common:test :neoforge:build` task for both configured profiles in GitHub Actions.
+- No in-game testing has been performed for this source revision.
+- Deprecated `IItemHandler` API warnings remain in the shared generator output path; they were warnings, not the compilation errors in the supplied logs.
 
-## Implemented in the source
+## Implemented in source
 
 - The legacy Auto Cobble Nether Gens break rule accepts Iron, Diamond, and Netherite Pickaxes; the existing Creative/operator bypass remains.
 - Vanilla spawners can be collected using a Netherite Pickaxe with Silk Touch. The dropped item remains `minecraft:spawner`, keeps its mob type, removes legacy duplicate Mob Type tooltip data, and can be placed by a non-operator. Unknown mob IDs fall back to Pig with a warning.
@@ -38,5 +46,5 @@ The user supplied two separate NeoForge CI logs:
 ## Known project limitations
 
 - This source tree contains NeoForge only. No Fabric module or Fabric artifact is included.
-- The source archive supplied for this update did not contain an economy module; no economy code was available to preserve or update.
+- The supplied 0.0.2.1 source archive did not contain an identifiable economy module; no economy implementation was available to preserve or update.
 - Configured NeoForge profiles target Minecraft 1.21.1 and 1.21.11, but are not considered verified support until their exact JARs compile, pass artifact verification, and receive in-game testing.

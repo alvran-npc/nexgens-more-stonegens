@@ -151,7 +151,7 @@ public abstract class PowerCoreBlockEntityCore extends BlockEntity implements Wo
             BlockPos pos = BlockPos.of(key);
             if (!serverLevel.hasChunkAt(pos)) return false; // Never force-load or discard an unloaded link.
             return !(serverLevel.getBlockEntity(pos) instanceof AutoGenBlockEntity generator)
-                    || !generator.isLinkedTo(worldPosition, serverLevel.dimension().location().toString());
+                    || !generator.isLinkedTo(worldPosition, NexGensLevel.dimensionId(serverLevel));
         });
     }
 
