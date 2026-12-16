@@ -21,6 +21,7 @@ final class NexGensSpawnerItemData {
         CompoundTag root = data.copyTagWithoutId();
         CompoundTag spawnData = root.getCompoundOrEmpty("SpawnData");
         CompoundTag entity = spawnData.getCompoundOrEmpty("entity");
-        return entity.getString("id", "minecraft:pig");
+        String id = entity.getString("id");
+        return id == null || id.isBlank() ? "minecraft:pig" : id;
     }
 }

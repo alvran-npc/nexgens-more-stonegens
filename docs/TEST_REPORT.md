@@ -2,7 +2,7 @@
 
 ## NexGens 0.0.3 source validation
 
-- `sh scripts/verify-source.sh`: passed 316 source, profile, configuration, recipe, resource, documentation, and release-structure checks.
+- `sh scripts/verify-source.sh`: passed 319 source, profile, configuration, recipe, resource, documentation, and release-structure checks.
 - Common Java production sources compile with Java 21 through the source-verification script.
 - A Java 21 smoke test passed for feature-setting defaults, English comments, config migration without overwriting user values, invalid-value fallbacks, and Iron-tier pickaxe break rules.
 - `scripts/verify-artifacts.sh` shell syntax check passed.
@@ -11,9 +11,13 @@
 ## NeoForge build status
 
 - The supplied CI logs showed NeoForge compilation failures in the shared spawner-placement handler: `EntityPlaceEvent#getLevel()` is a `LevelAccessor`, `sendBlockUpdated` belongs to `Level`, and `InteractionResult.sidedSuccess` was removed from the 1.21.11 API.
-- The source now accepts `LevelAccessor` for logical-side checks, narrows the live placement level to `Level` before sending the block update, and selects the correct interaction result through per-version adapters.
+- The source accepts `LevelAccessor` for logical-side checks, narrows the live placement level to `Level` before sending the block update, and selects the correct interaction result through per-version adapters.
+- The supplied 1.21.11 CI log then identified two additional adapter errors: `CompoundTag#getString` was called with an unsupported fallback argument, and `BuiltInRegistries.ITEM#get` returns `Optional<Reference<Item>>` in that profile.
+- The 1.21.11 spawner-data adapter now reads the one-argument string value and applies the Pig fallback explicitly when it is missing or blank.
+- The 1.21.11 item lookup adapter now unwraps the optional registry reference and falls back to `Items.AIR` when the ID is invalid or unregistered.
+- After applying these fixes, `sh scripts/verify-source.sh` passed 319 checks and common Java production sources compiled with Java 21.
 - A local Gradle build was attempted after these changes, but the wrapper could not download Gradle 9.2.1 because this environment could not resolve `services.gradle.org`; the build did not reach Minecraft compilation.
-- Neither NeoForge JAR has been compiled or verified after the fix. No in-game tests were run.
+- Neither NeoForge JAR has been compiled or verified after the latest fix. No in-game tests were run.
 
 ## Implemented in this source update
 

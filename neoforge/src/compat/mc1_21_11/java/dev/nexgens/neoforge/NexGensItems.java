@@ -10,6 +10,8 @@ final class NexGensItems {
 
     static Item resolveOrAir(String id) {
         var parsed = NexGensIds.tryParse(id);
-        return parsed == null ? Items.AIR : BuiltInRegistries.ITEM.get(parsed);
+        return parsed == null
+                ? Items.AIR
+                : BuiltInRegistries.ITEM.get(parsed).map(reference -> reference.value()).orElse(Items.AIR);
     }
 }

@@ -441,6 +441,13 @@ check("legacy Auto Cobble Nether Gens allows iron, diamond and netherite pickaxe
 check("legacy generator break rule is applied only to the legacy generator", "generator.generatorType() == AutoGeneratorType.LEGACY" in main_mod)
 check("spawner silk touch requires a Netherite Pickaxe and Silk Touch", "tool.is(Items.NETHERITE_PICKAXE)" in main_mod and "Enchantments.SILK_TOUCH" in main_mod)
 check("spawner drop preserves custom block entity data through per-version adapters", "spawner.saveCustomOnly" in main_mod and "NexGensSpawnerItemData.set" in main_mod)
+check("1.21.11 spawner data adapter uses the single-argument CompoundTag getString API",
+      'entity.getString("id")' in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensSpawnerItemData.java")
+      and 'getString("id", "minecraft:pig")' not in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensSpawnerItemData.java"))
+check("1.21.11 spawner data adapter safely falls back for missing mob IDs",
+      'id == null || id.isBlank() ? "minecraft:pig" : id' in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensSpawnerItemData.java"))
+check("1.21.11 item registry adapter unwraps Optional registry references",
+      'BuiltInRegistries.ITEM.get(parsed).map(reference -> reference.value()).orElse(Items.AIR)' in read_text(ROOT / "neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/NexGensItems.java"))
 check("spawner Silk Touch uses the resolved enchantment holder and NeoForge item-stack API",
       "lookupOrThrow(Registries.ENCHANTMENT)" in main_mod
       and "tool.getEnchantmentLevel(silkTouch)" in main_mod
