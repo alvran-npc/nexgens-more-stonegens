@@ -1,0 +1,166 @@
+plugins {
+    id 'net.neoforged.moddev'
+}
+
+def mc = rootProject.ext.mcProfile
+def mcVersion = mc.getProperty('minecraft_version')
+def compatibilityBand = mc.getProperty('compatibility_band')
+def resourceBand = mc.getProperty('resource_band')
+base { archivesName = 'nexgens-neoforge' }
+version = "${rootProject.findProperty('mod_version')}+mc${mcVersion}"
+
+// Shared implementation plus exactly one API compatibility overlay.
+sourceSets.main.java.srcDir("src/compat/${compatibilityBand}/java")
+sourceSets.main.resources.srcDir("src/compat/${compatibilityBand}/resources")
+if (resourceBand != compatibilityBand) {
+    sourceSets.main.resources.srcDir("src/compat/${resourceBand}/resources")
+}
+
+// Clean only obsolete version-sensitive files that may remain after extracting over an older source tree.
+def staleMainJavaFiles = [
+    'dev/nexgens/neoforge/AutoGenBlock.java',
+    'dev/nexgens/neoforge/AutoGenBlockEntity.java',
+    'dev/nexgens/neoforge/AutoGenBlockEntityTypeFactory.java',
+    'dev/nexgens/neoforge/AutoGenBlockItem.java',
+    'dev/nexgens/neoforge/NexGensIds.java',
+    'dev/nexgens/neoforge/NexGensLevel.java',
+    'dev/nexgens/neoforge/NexGensPermissions.java',
+    'dev/nexgens/neoforge/NexGensRegistrations.java',
+    'dev/nexgens/neoforge/client/NexGensNeoForgeClient.java',
+    'dev/nexgens/neoforge/mixin/CrafterBlockMixin.java',
+    'dev/nexgens/neoforge/mixin/CraftingResultSlotMixin.java',
+    'dev/nexgens/neoforge/mixin/NetheriteCraftingMenuMixin.java'
+]
+tasks.register('cleanStaleMainCompatibilityFiles') {
+    group = 'build setup'
+    description = 'Removes only obsolete version-specific sources/resources left by an older ZIP extraction.'
+    doLast {
+        staleMainJavaFiles.each { relative ->
+            def stale = file("src/main/java/${relative}")
+            if (stale.isFile()) {
+                logger.lifecycle("Removing stale compatibility source: ${relative}")
+                delete(stale)
+            }
+        }
+        ['mc1_21_1', 'mc1_21_11'].each { band ->
+            def staleNetheriteRecipe = file("src/compat/${band}/java/dev/nexgens/neoforge/recipe/NetheriteAutoGeneratorRecipe.java")
+            if (staleNetheriteRecipe.isFile()) {
+                logger.lifecycle("Removing obsolete Netherite recipe source: ${staleNetheriteRecipe}")
+                delete(staleNetheriteRecipe)
+            }
+        }
+        ['mc1_21_1', 'mc1_21_11'].each { band ->
+            [
+                'client/NexGensNeoForgeClient.java',
+                'mixin/ItemBlockRenderTypesAccessor.java'
+            ].each { relative ->
+                def staleRenderAdapter = file("src/compat/${band}/java/dev/nexgens/neoforge/${relative}")
+                if (staleRenderAdapter.isFile()) {
+                    logger.lifecycle("Removing obsolete render-layer adapter: ${staleRenderAdapter}")
+                    delete(staleRenderAdapter)
+                }
+            }
+        }
+        def staleRecipes = file('src/main/resources/data/nexgens/recipe')
+        if (staleRecipes.isDirectory()) delete(staleRecipes)
+        def staleMixins = file('src/main/resources/nexgens-neoforge.mixins.json')
+        if (staleMixins.isFile()) delete(staleMixins)
+    }
+}
+tasks.named('compileJava') { dependsOn tasks.named('cleanStaleMainCompatibilityFiles') }
+tasks.named('processResources') { dependsOn tasks.named('cleanStaleMainCompatibilityFiles') }
+
+neoForge {
+    version = mc.getProperty('neoforge_version')
+    runs {
+        client {
+            client()
+            gameDirectory = project.file("run-${mcVersion}")
+            systemProperty 'neoforge.logging.markers', 'REGISTRIES'
+            systemProperty 'neoforge.logging.console.level', 'debug'
+        }
+        server {
+            server()
+            gameDirectory = project.file("run-server-${mcVersion}")
+            programArgument '--nogui'
+        }
+    }
+    mods {
+        nexgens { sourceSet sourceSets.main }
+    }
+}
+
+repositories {
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+}
+
+dependencies {
+    implementation project(':common')
+    compileOnly 'org.spongepowered:mixin:0.8.7'
+    annotationProcessor 'org.spongepowered:mixin:0.8.7:processor'
+}
+
+processResources {
+    inputs.properties([
+        mod_version: rootProject.findProperty('mod_version'),
+        minecraft_version: mcVersion,
+        neoforge_version: mc.getProperty('neoforge_version'),
+        neoforge_version_range: mc.getProperty('neoforge_version_range'),
+        minecraft_version_range: mc.getProperty('minecraft_version_range')
+    ])
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand(
+            mod_version: rootProject.findProperty('mod_version'),
+            minecraft_version: mcVersion,
+            neoforge_version: mc.getProperty('neoforge_version'),
+            neoforge_version_range: mc.getProperty('neoforge_version_range'),
+            minecraft_version_range: mc.getProperty('minecraft_version_range')
+        )
+    }
+}
+
+jar {
+    archiveFileName = "NexGens-${rootProject.findProperty('mod_version')}-MC${mcVersion}-NeoForge.jar"
+    from project(':common').sourceSets.main.output
+    manifest {
+        attributes(
+            'Implementation-Title': 'NexGens NeoForge',
+            'Implementation-Version': rootProject.findProperty('mod_version'),
+            'Minecraft-Version': mcVersion
+        )
+    }
+    dependsOn tasks.named('compileJava')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = Integer.parseInt(mc.getProperty('java_version'))
+    options.compilerArgs += ["-AoutRefMapFile=${buildDir}/generated/mixin/nexgens-neoforge.refmap.json"]
+    doFirst { file("${buildDir}/generated/mixin").mkdirs() }
+}
+
+
+// Mixin's annotation processor writes the refmap during compileJava. Stage it as a
+// resource-root file after compilation so every NeoForge JAR contains the exact entry
+// referenced by nexgens-neoforge.mixins.json.
+def mixinRefmapFile = layout.buildDirectory.file('generated/mixin/nexgens-neoforge.refmap.json')
+def stagedMixinRefmapDirectory = layout.buildDirectory.dir('generated/mixin-resources')
+
+tasks.register('stageMixinRefmap', Copy) {
+    group = 'build setup'
+    description = 'Stages the generated Mixin refmap at the JAR resource root.'
+    dependsOn tasks.named('compileJava')
+    from(mixinRefmapFile)
+    into(stagedMixinRefmapDirectory)
+    doFirst {
+        def generatedRefmap = mixinRefmapFile.get().asFile
+        if (!generatedRefmap.isFile()) {
+            throw new GradleException("Mixin refmap was not generated: ${generatedRefmap}")
+        }
+    }
+}
+
+tasks.named('jar', Jar) {
+    dependsOn tasks.named('stageMixinRefmap')
+    from(stagedMixinRefmapDirectory)
+}

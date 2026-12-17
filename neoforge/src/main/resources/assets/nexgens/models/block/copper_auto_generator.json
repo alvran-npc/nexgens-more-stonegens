@@ -1,0 +1,6 @@
+{
+  "parent": "nexgens:block/generator_base",
+  "textures": {
+    "side": "nexgens:block/copper_auto_generator_side"
+  }
+}
