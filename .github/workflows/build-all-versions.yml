@@ -20,7 +20,9 @@ jobs:
       - name: Ensure Gradle wrapper is executable
         run: chmod +x gradlew
       - name: Validate source overlays, recipes, and package scripts
-        run: sh scripts/verify-source.sh
+        run: |
+          pip install pillow
+          sh scripts/verify-source.sh
 
   build:
     name: NeoForge ${{ matrix.minecraft }}

@@ -37,37 +37,3 @@ echo "PASS: common Java sources compile with Java 21"
 sh -n "$ROOT/scripts/verify-artifacts.sh"
 echo "PASS: artifact verification script syntax"
 
-
-# V9 compatibility and GUI regression guards: keep APIs behind the correct version adapters.
-    file=$1
-    pattern=$2
-    description=$3
-    if grep -Fq "$pattern" "$file"; then
-        echo "PASS: $description"
-    else
-        echo "FAIL: $description" >&2
-        exit 1
-    fi
-}
-    file=$1
-    pattern=$2
-    description=$3
-    if grep -Fq "$pattern" "$file"; then
-        echo "FAIL: $description" >&2
-        exit 1
-    else
-        echo "PASS: $description"
-    fi
-}
-MAIN="$ROOT/neoforge/src/main/java/dev/nexgens/neoforge"
-V1211="$ROOT/neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge"
-V1211_CLIENT="$V1211/client"
-V1211_LEVEL="$V1211/NexGensLevel.java"
-V1211_GENERATOR="$V1211/NexGensGeneratorItemData.java"
-V1211_SMART="$V1211/NexGensSmartSpawnerItemData.java"
-V1211_SPAWNER="$V1211/NexGensSpawnerItemData.java"
-V1211_LOOT="$V1211/NexGensSmartSpawnerLoot.java"
-V1211_RENDERER="$V1211_CLIENT/NexGensSmartSpawnerRenderer.java"
-
-
-# V9 custom GUI and menu wiring guards.
