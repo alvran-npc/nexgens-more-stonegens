@@ -26,21 +26,6 @@ public final class NexGensRegistrations {
     public static BlockEntityType<AutoGenBlockEntity> createBlockEntityType(Block[] blocks) {
         return AutoGenBlockEntityTypeFactory.create(blocks);
     }
-    public static Supplier<PowerCoreBlock> registerPowerCoreBlock() {
-        return NexGensNeoForge.BLOCKS.registerBlock("power_core", PowerCoreBlock::new,
-                BlockBehaviour.Properties.of().strength(1.5F, 6.0F).sound(SoundType.METAL)
-                        .pushReaction(PushReaction.BLOCK));
-    }
-    public static Supplier<Item> registerPowerCoreItem(Supplier<PowerCoreBlock> block) {
-        return NexGensNeoForge.ITEMS.registerItem("power_core", properties -> new BlockItem(block.get(), properties));
-    }
-    public static BlockEntityType<PowerCoreBlockEntity> createPowerCoreBlockEntityType(Block block) {
-        return new BlockEntityType<>(PowerCoreBlockEntity::new, java.util.Set.of(block));
-    }
-    public static Supplier<Item> registerPowerLinkerItem() {
-        return NexGensNeoForge.ITEMS.registerItem("power_linker", properties -> new Item(properties.stacksTo(1)));
-    }
-
     public static Supplier<SmartSpawnerBlock> registerSmartSpawnerBlock() {
         return NexGensNeoForge.BLOCKS.registerBlock("smart_spawner", SmartSpawnerBlock::new,
                 BlockBehaviour.Properties.of().strength(3.0F, 6.0F).sound(SoundType.METAL)

@@ -21,7 +21,6 @@ import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.entity.player.Inventory;
@@ -59,10 +58,7 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
     protected int tickCounter;
     protected double heat;
     protected int overheatTicksRemaining;
-    protected BlockPos powerCorePos;
-    protected String powerCoreDimension = "";
     private boolean storageFull;
-    private boolean noPower;
     protected AutoGenBlockEntityCore(net.minecraft.world.level.block.entity.BlockEntityType<?> type,
                                      BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -94,12 +90,6 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
         if (++tickCounter < requiredInterval) return;
         tickCounter = 0;
 
-        if (requiresPower() && !requestPower(serverLevel)) {
-            noPower = true;
-            coolHeat();
-            return;
-        }
-        noPower = false;
         generatePending(serverLevel, config);
         if (overheatingEnabled()) {
             heat = Math.min(NexGensNeoForge.MACHINE_SETTINGS.maxHeat(),
@@ -113,26 +103,7 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
         processPending(serverLevel);
     }
 
-    private boolean requiresPower() {
-        return NexGensNeoForge.MACHINE_SETTINGS.powerRequired()
-                && generatorType() == AutoGeneratorType.LEGACY;
-    }
-
-    private boolean requestPower(ServerLevel serverLevel) {
-        if (powerCorePos == null || powerCoreDimension.isBlank()
-                || !powerCoreDimension.equals(NexGensLevel.dimensionId(serverLevel))
-                || !serverLevel.hasChunkAt(powerCorePos)) return false;
-        if (!(serverLevel.getBlockEntity(powerCorePos) instanceof PowerCoreBlockEntity core)) {
-            powerCorePos = null;
-            powerCoreDimension = "";
-            setChanged();
-            return false;
-        }
-        if (!core.addGenerator(serverLevel, worldPosition)) return false;
-        return core.supplyPower(serverLevel, NexGensNeoForge.MACHINE_SETTINGS.powerPerCycle());
-    }
-
-    private boolean overheatingEnabled() {
+    boolean overheatingEnabled() {
         return generatorType() == AutoGeneratorType.NETHERITE
                 ? NexGensNeoForge.MACHINE_SETTINGS.overheatNetherite()
                 : NexGensNeoForge.MACHINE_SETTINGS.overheatLegacy();
@@ -146,80 +117,12 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
     }
 
 
-    public boolean linkToPowerCore(ServerLevel serverLevel, BlockPos corePos, String dimension,
-                                   PowerCoreBlockEntity core) {
-        if (generatorType() != AutoGeneratorType.LEGACY) return false;
-        if (!NexGensLevel.dimensionId(serverLevel).equals(dimension)
-                || !serverLevel.hasChunkAt(corePos)
-                || worldPosition.distSqr(corePos) > Math.pow(NexGensNeoForge.MACHINE_SETTINGS.maxLinkDistance(), 2)) return false;
-        if (core == null) return false;
-        if (isLinkedTo(corePos, dimension)) return core.addGenerator(serverLevel, worldPosition);
-        // Publish the generator endpoint before the Core validates and records its reverse link.
-        // This avoids the previous race where the Core pruned the new link as stale.
-        BlockPos previousPos = powerCorePos;
-        String previousDimension = powerCoreDimension;
-        powerCorePos = corePos.immutable();
-        powerCoreDimension = dimension;
-        if (!core.addGenerator(serverLevel, worldPosition)) {
-            powerCorePos = previousPos;
-            powerCoreDimension = previousDimension;
-            setChanged();
-            return false;
-        }
-        if (previousPos != null && !previousPos.equals(corePos)
-                && previousDimension.equals(NexGensLevel.dimensionId(serverLevel))
-                && serverLevel.hasChunkAt(previousPos)
-                && serverLevel.getBlockEntity(previousPos) instanceof PowerCoreBlockEntity oldCore) {
-            oldCore.removeGenerator(worldPosition);
-        }
-        noPower = false;
-        setChanged();
-        return true;
-    }
-
-    public void unlinkPowerCore(ServerLevel serverLevel) {
-        if (powerCorePos != null && powerCoreDimension.equals(NexGensLevel.dimensionId(serverLevel))
-                && serverLevel.hasChunkAt(powerCorePos)
-                && serverLevel.getBlockEntity(powerCorePos) instanceof PowerCoreBlockEntity core) {
-            core.removeGenerator(worldPosition);
-        }
-        powerCorePos = null;
-        powerCoreDimension = "";
-        noPower = true;
-        setChanged();
-    }
-
-    /** Remove the reverse link when this block is mined, but retain the portable coordinates on its item. */
-    public void detachPowerCoreBeforeBreak(ServerLevel serverLevel) {
-        if (powerCorePos != null && powerCoreDimension.equals(NexGensLevel.dimensionId(serverLevel))
-                && serverLevel.hasChunkAt(powerCorePos)
-                && serverLevel.getBlockEntity(powerCorePos) instanceof PowerCoreBlockEntity core) {
-            core.removeGenerator(worldPosition);
-        }
-        setChanged();
-    }
-
-    public void clearPowerLinkFromCore() {
-        powerCorePos = null;
-        powerCoreDimension = "";
-        noPower = true;
-        setChanged();
-    }
-
-    public boolean isLinkedTo(BlockPos corePos, String dimension) {
-        return powerCorePos != null && powerCorePos.equals(corePos)
-                && powerCoreDimension.equals(dimension);
-    }
-
     /** Current stored heat used by the generator dashboard and portable item state. */
     public double heat() { return heat; }
 
     /** Remaining overheat cooldown in server ticks. */
     public int overheatTicksRemaining() { return overheatTicksRemaining; }
 
-    public BlockPos powerCorePos() { return powerCorePos; }
-    public String powerCoreDimension() { return powerCoreDimension; }
-    public boolean noPower() { return noPower; }
 
 
     private int productionIntervalTicks(AutoGeneratorSettings config) {
@@ -517,8 +420,7 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
 
     /** Applies portable data after the version adapter has decoded the platform NBT format. */
     public void applyPortableData(String modeValue, String ownerIdValue, String ownerNameValue,
-                                  double heatValue, int overheatValue,
-                                  String powerCorePosValue, String powerCoreDimensionValue) {
+                                  double heatValue, int overheatValue) {
         if (!canMutateInventory()) return;
         try {
             mode = Mode.valueOf(modeValue == null ? "COBBLE" : modeValue);
@@ -533,9 +435,6 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
         ownerName = ownerNameValue == null || ownerNameValue.isBlank() ? "Unknown" : ownerNameValue;
         heat = Double.isFinite(heatValue) ? Math.max(0.0, Math.min(NexGensNeoForge.MACHINE_SETTINGS.maxHeat(), heatValue)) : 0.0;
         overheatTicksRemaining = Math.max(0, Math.min(NexGensNeoForge.MACHINE_SETTINGS.overheatTicks(), overheatValue));
-        try { powerCorePos = powerCorePosValue == null || powerCorePosValue.isBlank() ? null : BlockPos.of(Long.parseLong(powerCorePosValue)); }
-        catch (NumberFormatException ignored) { powerCorePos = null; }
-        powerCoreDimension = powerCorePos == null || powerCoreDimensionValue == null ? "" : powerCoreDimensionValue;
         setChanged();
     }
 
@@ -558,12 +457,12 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
         tickCounter = 0;
         setChanged();
     }
-    public String status() {
-        if (noPower && requiresPower()) return "No Power";
-        if (overheatTicksRemaining > 0) return "Overheated";
-        if (storageFull) return "Storage Full";
-        if (!NexGensNeoForge.AUTO_SETTINGS.enabled()) return "Disabled";
-        return "Running";
+    /** 0 running, 1 overheated, 2 storage full, 3 disabled. */
+    public int statusCode() {
+        if (!NexGensNeoForge.AUTO_SETTINGS.enabled()) return 3;
+        if (overheatTicksRemaining > 0) return 1;
+        if (storageFull) return 2;
+        return 0;
     }
     public int ownerLevelForDisplay() {
         if (level instanceof ServerLevel serverLevel) return resolveOwnerLevel(serverLevel, NexGensNeoForge.AUTO_SETTINGS);
@@ -581,215 +480,147 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
         return NexGensPermissions.isOperator(player) || (ownerId != null && ownerId.equals(player.getUUID()));
     }
 
+    /** Opens the single NexGens machine screen: status, controls and take-only storage. */
     public void openDashboard(Player player) {
         player.openMenu(new SimpleMenuProvider((id, inventory, viewer) ->
-                new DashboardMenu(id, inventory, new DashboardContainer(this, viewer)),
+                new GeneratorMenu(id, inventory, this),
                 Component.literal(generatorType().displayName())));
     }
 
-    public void openStorage(Player player) {
-        player.openMenu(new SimpleMenuProvider((id, inventory, viewer) ->
-                new StorageMenu(id, inventory, new StorageViewContainer(this, viewer)),
-                Component.literal("Generator Storage")));
-    }
+    /** Kept for API compatibility: storage lives inside the same screen now. */
+    public void openStorage(Player player) { openDashboard(player); }
 
-    /** Dashboard buttons are actions, never transferable item stacks. */
-    private static final class DashboardMenu extends ChestMenu {
-        DashboardMenu(int id, Inventory inventory, Container container) {
-            super(NexGensNeoForge.GENERATOR_DASHBOARD_MENU_TYPE.get(), id, inventory, container, 6);
-        }
-
-        @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
-        @Override public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) { return false; }
-    }
-
-    /** Storage permits taking real storage contents but never shift-click insertion. */
-    private static final class StorageMenu extends ChestMenu {
-        StorageMenu(int id, Inventory inventory, Container container) {
-            super(NexGensNeoForge.GENERATOR_STORAGE_MENU_TYPE.get(), id, inventory, container, 4);
-        }
-
-        @Override public ItemStack quickMoveStack(Player player, int index) {
-            if (index < 0 || index >= 27) return ItemStack.EMPTY;
-            return super.quickMoveStack(player, index);
-        }
-
-        @Override public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
-            int index = this.slots.indexOf(slot);
-            if (index >= 27 && index < 36) return false;
-            return super.canTakeItemForPickAll(stack, slot);
+    /** Moves as much stored output as fits into the player's inventory. Nothing is ever deleted. */
+    public void transferAllTo(Player player) {
+        if (!canMutateInventory()) return;
+        for (int slot = 0; slot < items.size(); slot++) {
+            ItemStack stored = items.get(slot);
+            if (stored.isEmpty()) continue;
+            ItemStack moving = stored.copy();
+            int before = moving.getCount();
+            player.getInventory().add(moving);
+            int moved = before - moving.getCount();
+            if (moved > 0) removeItem(slot, moved);
         }
     }
 
-    private static final class DashboardContainer implements net.minecraft.world.Container {
+    /**
+     * Custom machine menu. It is not a chest: slot positions, labels and the stat panel are
+     * laid out by {@code GeneratorScreen}. Stats travel through ContainerData (16-bit values).
+     */
+    public static final class GeneratorMenu extends net.minecraft.world.inventory.AbstractContainerMenu {
+        public static final int STORAGE_SLOTS = 27;
+        public static final int WIDTH = 176;
+        public static final int HEIGHT = 226;
+        public static final int STORAGE_X = 8;
+        public static final int STORAGE_Y = 74;
+        public static final int INVENTORY_X = 8;
+        public static final int INVENTORY_Y = 144;
+        public static final int HOTBAR_Y = 202;
+
+        public static final int D_STATUS = 0;      // statusCode()
+        public static final int D_HEAT_PERMILLE = 1;
+        public static final int D_INTERVAL_TENTHS = 2;
+        public static final int D_MODE = 3;        // 0 cobble, 1 nether
+        public static final int D_CHANCE_TENTHS = 4;
+        public static final int D_OWNER_LEVEL = 5;
+        public static final int D_SPECIALIZED = 6; // 1 when the generator has a fixed output pool
+        public static final int D_COOLDOWN_SECONDS = 7;
+        public static final int D_OVERHEAT_ENABLED = 8;
+        public static final int DATA_COUNT = 9;
+
+        public static final int BUTTON_TOGGLE_MODE = 0;
+        public static final int BUTTON_TAKE_ALL = 1;
+
         private final AutoGenBlockEntityCore generator;
-        private final Player viewer;
-        DashboardContainer(AutoGenBlockEntityCore generator, Player viewer) { this.generator = generator; this.viewer = viewer; }
-        @Override public int getContainerSize() { return 54; }
-        @Override public boolean isEmpty() { return false; }
-        @Override public ItemStack getItem(int slot) {
-            return switch (slot) {
-                case 4 -> named(Items.NETHER_STAR, "Generator console", ChatFormatting.AQUA,
-                        "Automated resource production", "A portable resource generator", "Choose an action below");
-                case 20 -> named(Items.PLAYER_HEAD, "Owner: " + generator.ownerName, ChatFormatting.GOLD,
-                        "The player who placed this generator");
-                case 22 -> named(generator.generatorType().isSpecialized() ? Items.CHEST : Items.EXPERIENCE_BOTTLE,
-                        generator.generatorType().isSpecialized() ? "Generator: " + generator.generatorType().displayName()
-                                : "Owner level: " + generator.ownerLevelForDisplay(), ChatFormatting.GREEN,
-                        generator.generatorType().isSpecialized() ? "This generator produces its own resource pool"
-                                : "Owner level drives ore chance; XP is never consumed");
-                case 24 -> generator.generatorType().isSpecialized()
-                        ? named(Items.HOPPER, "Output: " + generator.generatorType().displayName(), ChatFormatting.LIGHT_PURPLE,
-                                "Resource output is selected automatically")
-                        : named(Items.BLAZE_POWDER,
-                                String.format(java.util.Locale.ROOT, "Ore chance: %.1f%%", generator.chanceForDisplay()),
-                                ChatFormatting.LIGHT_PURPLE, "Based on the owner's XP level; XP is never consumed");
-                case 26 -> named(Items.CLOCK, String.format(java.util.Locale.ROOT, "Production: %.0f seconds", generator.intervalSeconds()), ChatFormatting.YELLOW,
-                        "One output cycle every " + String.format(java.util.Locale.ROOT, "%.0f seconds", generator.intervalSeconds()));
-                case 29 -> named(generator.powerCorePos() == null ? Items.REDSTONE : NexGensNeoForge.POWER_CORE_ITEM.get(),
-                        generator.powerCorePos() == null ? "Power Core: Not linked" : "Power Core: Linked",
-                        generator.powerCorePos() == null ? ChatFormatting.RED : ChatFormatting.AQUA,
-                        generator.powerCorePos() == null ? "Use a Power Linker on a Power Core, then this generator."
-                                : "Core position: " + generator.powerCorePos().getX() + ", " + generator.powerCorePos().getY() + ", " + generator.powerCorePos().getZ());
-                case 30 -> named(Items.BLAZE_POWDER,
-                        String.format(java.util.Locale.ROOT, "Heat: %.1f / %.1f", generator.heat(), NexGensNeoForge.MACHINE_SETTINGS.maxHeat()),
-                        ChatFormatting.GOLD, heatPercentText(generator), "Idle generators cool down automatically.");
-                case 32, 33, 34, 35, 36 -> heatBarPiece(generator, slot - 32);
-                case 31 -> statusIcon(generator.status());
-                case 47 -> generator.generatorType().isSpecialized()
-                        ? named(BuiltInRegistries.BLOCK.getOptional(NexGensIds.tryParse(generator.generatorType().coreBlockId()))
-                                        .map(Block::asItem).orElse(Items.STONE),
-                                generator.generatorType().displayName(), ChatFormatting.AQUA,
-                                "Fixed generator type", "Output is stored below")
-                        : named(generator.mode == Mode.COBBLE ? Items.STONE_PICKAXE : Items.SOUL_LANTERN,
-                                "Switch mode: " + (generator.mode == Mode.COBBLE ? "Cobble" : "Nether"),
-                                ChatFormatting.AQUA, "Click to change the generator mode");
-                case 49 -> named(Items.BARREL, "Open generator storage", ChatFormatting.GREEN,
-                        "View and collect generated resources", "Items cannot be inserted into this storage");
-                case 51 -> named(Items.BARRIER, "Close", ChatFormatting.RED,
-                        "Close the generator interface");
-                default -> dashboardPane(slot);
+        private final net.minecraft.world.inventory.ContainerData data;
+
+        /** Client constructor. */
+        public GeneratorMenu(int id, Inventory inventory) {
+            this(id, inventory, null);
+        }
+
+        /** Server constructor; {@code generator} is null on the client. */
+        public GeneratorMenu(int id, Inventory inventory, AutoGenBlockEntityCore generator) {
+            super(NexGensNeoForge.GENERATOR_MENU_TYPE.get(), id);
+            this.generator = generator;
+            Container storage = generator != null ? generator : new net.minecraft.world.SimpleContainer(STORAGE_SLOTS);
+            for (int row = 0; row < 3; row++) {
+                for (int col = 0; col < 9; col++) {
+                    addSlot(new OutputSlot(storage, col + row * 9, STORAGE_X + col * 18, STORAGE_Y + row * 18));
+                }
+            }
+            for (int row = 0; row < 3; row++) {
+                for (int col = 0; col < 9; col++) {
+                    addSlot(new Slot(inventory, col + row * 9 + 9, INVENTORY_X + col * 18, INVENTORY_Y + row * 18));
+                }
+            }
+            for (int col = 0; col < 9; col++) {
+                addSlot(new Slot(inventory, col, INVENTORY_X + col * 18, HOTBAR_Y));
+            }
+            this.data = generator != null ? serverData(generator)
+                    : new net.minecraft.world.inventory.SimpleContainerData(DATA_COUNT);
+            addDataSlots(this.data);
+        }
+
+        private static net.minecraft.world.inventory.ContainerData serverData(AutoGenBlockEntityCore g) {
+            return new net.minecraft.world.inventory.ContainerData() {
+                @Override public int get(int index) {
+                    return switch (index) {
+                        case D_STATUS -> g.statusCode();
+                        case D_HEAT_PERMILLE -> {
+                            double max = NexGensNeoForge.MACHINE_SETTINGS.maxHeat();
+                            yield max <= 0 ? 0 : (int) Math.round(Math.min(1.0, g.heat() / max) * 1000.0);
+                        }
+                        case D_INTERVAL_TENTHS -> (int) Math.min(32767, Math.round(g.intervalSeconds() * 10.0));
+                        case D_MODE -> g.mode == Mode.COBBLE ? 0 : 1;
+                        case D_CHANCE_TENTHS -> (int) Math.min(32767, Math.round(g.chanceForDisplay() * 10.0));
+                        case D_OWNER_LEVEL -> Math.min(32767, g.ownerLevelForDisplay());
+                        case D_SPECIALIZED -> g.generatorType().isSpecialized() ? 1 : 0;
+                        case D_COOLDOWN_SECONDS -> (int) Math.min(32767, g.overheatTicksRemaining() / 20);
+                        case D_OVERHEAT_ENABLED -> g.overheatingEnabled() ? 1 : 0;
+                        default -> 0;
+                    };
+                }
+                @Override public void set(int index, int value) { }
+                @Override public int getCount() { return DATA_COUNT; }
             };
         }
 
-        private String heatPercentText(AutoGenBlockEntityCore generator) {
-            double max = NexGensNeoForge.MACHINE_SETTINGS.maxHeat();
-            int percent = max <= 0 ? 0 : (int) Math.round(Math.min(1.0, generator.heat() / max) * 100.0);
-            return "Heat level: " + percent + "%";
+        public int data(int index) { return data.get(index); }
+
+        @Override
+        public boolean clickMenuButton(Player player, int id) {
+            if (generator == null || generator.isRemoved() || !generator.canAccess(player)) return false;
+            if (id == BUTTON_TOGGLE_MODE) { generator.toggleMode(); return true; }
+            if (id == BUTTON_TAKE_ALL) { generator.transferAllTo(player); return true; }
+            return false;
         }
 
-        private ItemStack heatBarPiece(AutoGenBlockEntityCore generator, int segment) {
-            double max = NexGensNeoForge.MACHINE_SETTINGS.maxHeat();
-            double ratio = max <= 0 ? 0 : Math.min(1.0, generator.heat() / max);
-            int filled = (int) Math.ceil(ratio * 5.0);
-            boolean active = segment < filled;
-            Item item = active ? (ratio >= 0.8 ? Items.RED_STAINED_GLASS_PANE : Items.ORANGE_STAINED_GLASS_PANE)
-                    : Items.GRAY_STAINED_GLASS_PANE;
-            return named(item, "Heat " + (segment + 1) + "/5", active ? ChatFormatting.GOLD : ChatFormatting.GRAY,
-                    heatPercentText(generator));
+        @Override
+        public ItemStack quickMoveStack(Player player, int index) {
+            if (index < 0 || index >= STORAGE_SLOTS) return ItemStack.EMPTY; // storage is take-only
+            Slot slot = this.slots.get(index);
+            if (!slot.hasItem()) return ItemStack.EMPTY;
+            ItemStack stack = slot.getItem();
+            ItemStack original = stack.copy();
+            if (!moveItemStackTo(stack, STORAGE_SLOTS, STORAGE_SLOTS + 36, true)) return ItemStack.EMPTY;
+            if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();
+            return original;
         }
 
-        private ItemStack statusIcon(String status) {
-            return switch (status) {
-                case "No Power" -> named(Items.REDSTONE_BLOCK, "Status: No Power", ChatFormatting.RED,
-                        "Link this generator to a Power Core with the Power Linker.");
-                case "Overheated" -> named(Items.MAGMA_BLOCK, "Status: Overheated", ChatFormatting.GOLD,
-                        "Cooldown remaining: " + String.format(java.util.Locale.ROOT, "%.1f seconds", generator.overheatTicksRemaining() / 20.0),
-                        "Production resumes when the cooling period ends.");
-                case "Storage Full" -> named(Items.RED_CONCRETE, "Status: Storage full", ChatFormatting.RED,
-                        "Output is paused until space becomes available");
-                case "Disabled" -> named(Items.GRAY_CONCRETE, "Status: Disabled", ChatFormatting.GRAY,
-                        "The generator is disabled in configuration");
-                default -> named(Items.LIME_CONCRETE, "Status: Running", ChatFormatting.GREEN,
-                        "The generator is producing resources");
-            };
+        @Override
+        public boolean stillValid(Player player) {
+            return generator == null
+                    || (!generator.isRemoved() && generator.canAccess(player)
+                    && Container.stillValidBlockEntity(generator, player));
         }
 
-        private ItemStack dashboardPane(int slot) {
-            int row = slot / 9;
-            int column = slot % 9;
-            Item item;
-            ChatFormatting tint;
-            if (row == 0 || row == 5) {
-                item = column % 2 == 0 ? Items.CYAN_STAINED_GLASS_PANE : Items.LIGHT_BLUE_STAINED_GLASS_PANE;
-                tint = ChatFormatting.AQUA;
-            } else if (column == 0 || column == 8) {
-                item = Items.PURPLE_STAINED_GLASS_PANE;
-                tint = ChatFormatting.DARK_PURPLE;
-            } else {
-                item = Items.GRAY_STAINED_GLASS_PANE;
-                tint = ChatFormatting.DARK_GRAY;
-            }
-            return named(item, " ", tint, " ");
+        /** Output slots never accept items. */
+        private static final class OutputSlot extends Slot {
+            OutputSlot(Container container, int index, int x, int y) { super(container, index, x, y); }
+            @Override public boolean mayPlace(ItemStack stack) { return false; }
         }
-        @Override public ItemStack removeItem(int slot, int amount) { if (amount > 0) click(slot); return ItemStack.EMPTY; }
-        @Override public ItemStack removeItemNoUpdate(int slot) { return ItemStack.EMPTY; }
-        private void click(int slot) {
-            if (amountlessInvalid() || !generator.canAccess(viewer)) return;
-            if (slot == 47 && !generator.generatorType().isSpecialized()) {
-                generator.toggleMode();
-                generator.openDashboard(viewer);
-            } else if (slot == 49) generator.openStorage(viewer);
-            else if (slot == 51) viewer.closeContainer();
-        }
-        private boolean amountlessInvalid() { return generator.isRemoved() || viewer.level() != generator.level; }
-        @Override public void setItem(int slot, ItemStack stack) { }
-        @Override public void setChanged() { }
-        @Override public boolean stillValid(Player player) { return !generator.isRemoved() && generator.canAccess(player) && Container.stillValidBlockEntity(generator, player); }
-        @Override public void clearContent() { }
-        @Override public boolean canPlaceItem(int slot, ItemStack stack) { return false; }
-    }
-
-    private static final class StorageViewContainer implements net.minecraft.world.Container {
-        private final AutoGenBlockEntityCore generator;
-        private final Player viewer;
-        StorageViewContainer(AutoGenBlockEntityCore generator, Player viewer) { this.generator = generator; this.viewer = viewer; }
-        @Override public int getContainerSize() { return 36; }
-        @Override public boolean isEmpty() { return generator.isEmpty(); }
-        @Override public ItemStack getItem(int slot) {
-            if (slot >= 0 && slot < 27) return generator.getItem(slot);
-            if (slot == 31) return named(Items.ARROW, "Back to generator", ChatFormatting.AQUA,
-                    "Return to the generator dashboard");
-            return named((slot % 2 == 0) ? Items.CYAN_STAINED_GLASS_PANE : Items.GRAY_STAINED_GLASS_PANE,
-                    " ", ChatFormatting.DARK_GRAY, "Generator storage is take-only");
-        }
-        @Override public ItemStack removeItem(int slot, int amount) {
-            if (slot == 31) { if (amount > 0) generator.openDashboard(viewer); return ItemStack.EMPTY; }
-            if (slot >= 0 && slot < 27) return generator.removeItem(slot, amount);
-            return ItemStack.EMPTY;
-        }
-        @Override public ItemStack removeItemNoUpdate(int slot) {
-            if (slot >= 0 && slot < 27) return generator.removeItemNoUpdate(slot);
-            return ItemStack.EMPTY;
-        }
-        @Override public void setItem(int slot, ItemStack stack) {
-            if (slot < 0 || slot >= 27) return;
-            ItemStack current = generator.getItem(slot);
-            if (stack.isEmpty()) {
-                generator.setItem(slot, ItemStack.EMPTY);
-            } else if (!current.isEmpty()
-                    && ItemStack.isSameItemSameComponents(current, stack)
-                    && stack.getCount() <= current.getCount()) {
-                generator.setItem(slot, stack.copy());
-            }
-        }
-        @Override public void setChanged() { generator.setChanged(); }
-        @Override public boolean stillValid(Player player) { return !generator.isRemoved() && generator.canAccess(player) && Container.stillValidBlockEntity(generator, player); }
-        @Override public void clearContent() { }
-        @Override public boolean canPlaceItem(int slot, ItemStack stack) { return false; }
-    }
-
-    private static ItemStack named(Item item, String name, ChatFormatting color, String... loreLines) {
-        ItemStack stack = new ItemStack(item);
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name).withStyle(style -> style.withColor(color).withItalic(false).withBold(false)));
-        if (loreLines.length > 0) {
-            List<Component> lore = new ArrayList<>(loreLines.length);
-            for (String line : loreLines) {
-                lore.add(Component.literal(line).withStyle(style -> style.withColor(ChatFormatting.GRAY).withItalic(false).withBold(false)));
-            }
-            stack.set(DataComponents.LORE, new ItemLore(lore));
-        }
-        return stack;
     }
 
     @Override public int getContainerSize() { return items.size(); }

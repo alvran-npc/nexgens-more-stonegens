@@ -6,9 +6,9 @@ NexGens adds automated resource generators and configurable machine systems for 
 ## 2. Features
 - Ten dedicated resource generators with individual output pools and production intervals.
 - Auto Cobble Nether Gens with Cobblestone and Basalt modes, management GUI, Generator Storage, owner/access rules, and hopper output.
-- Coal-powered Power Core with demand-based energy conversion, a stored power buffer, and a Power Linker for connecting Auto Cobble Nether Gens.
-- Textured industrial GUIs for the Power Core, generator dashboard and storage, and Smart Spawner menus.
-- Configurable power cost, fuel multiplier, link distance, generator limit, overheating, cooldown, passive cooling, smoke effects, and heat display.
+- Generators need no power or fuel: place one and it starts working.
+- Custom machine screens (not chest menus) for generators and the Smart Spawner, drawn in a flat matte style.
+- Configurable overheating, cooldown, passive cooling, smoke effects, and heat display.
 - All Auto Generators have no durability or repair requirement.
 - Auto Cobble Nether Gens can be broken with an Iron Pickaxe or better. Creative mode and operators keep their bypass.
 - Vanilla spawners can be collected using a Netherite Pickaxe with Silk Touch. The dropped item remains `minecraft:spawner` and keeps its mob type.
@@ -34,28 +34,6 @@ OOO
 - `U` = Blue Ice
 - `E` = Water Bucket
 - `O` = Obsidian
-
-**Power Core**
-
-```text
-III
-IFI
-RRR
-```
-- `I` = Iron Ingot
-- `F` = Furnace
-- `R` = Redstone Block
-
-**Power Linker**
-
-```text
-.R.
-.C.
-.I.
-```
-- `R` = Redstone
-- `C` = Copper Ingot
-- `I` = Iron Ingot
 
 **Smart Spawner**
 

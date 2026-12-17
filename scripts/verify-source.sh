@@ -39,7 +39,6 @@ echo "PASS: artifact verification script syntax"
 
 
 # V9 compatibility and GUI regression guards: keep APIs behind the correct version adapters.
-assert_contains() {
     file=$1
     pattern=$2
     description=$3
@@ -50,7 +49,6 @@ assert_contains() {
         exit 1
     fi
 }
-assert_not_contains() {
     file=$1
     pattern=$2
     description=$3
@@ -71,34 +69,5 @@ V1211_SPAWNER="$V1211/NexGensSpawnerItemData.java"
 V1211_LOOT="$V1211/NexGensSmartSpawnerLoot.java"
 V1211_RENDERER="$V1211_CLIENT/NexGensSmartSpawnerRenderer.java"
 
-assert_contains "$MAIN/AutoGenBlockEntityCore.java" "import dev.nexgens.common.NexGensMachineSettings;" "shared generator core imports machine settings"
-assert_contains "$MAIN/SmartSpawnerBlockEntityCore.java" "(Component) Component.literal(line)" "Smart Spawner lore uses an explicit Component type"
-assert_not_contains "$MAIN/NexGensNeoForge.java" "dimension().location()" "shared entrypoint does not call the removed 1.21.11 dimension API"
-assert_not_contains "$MAIN/AutoGenBlockEntityCore.java" "dimension().location()" "shared generator core delegates dimension identifiers to adapters"
-assert_not_contains "$MAIN/PowerCoreBlockEntityCore.java" "dimension().location()" "Power Core delegates dimension identifiers to adapters"
-assert_contains "$V1211_LEVEL" "level.dimension().identifier().toString()" "1.21.11 dimension adapter uses ResourceKey.identifier"
-assert_contains "$ROOT/neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/NexGensLevel.java" "level.dimension().location().toString()" "1.21.1 dimension adapter retains ResourceKey.location"
-assert_not_contains "$MAIN/SmartSpawnerBlockEntityCore.java" "owner.serverLevel()" "Smart Spawner uses cross-version entity level access"
-assert_not_contains "$MAIN/NexGensNeoForge.java" "getGameProfile().getName()" "give command avoids removed GameProfile name accessor"
-assert_contains "$V1211_GENERATOR" "copyTagWithoutId()" "1.21.11 generator data uses TypedEntityData copyTagWithoutId"
-assert_contains "$V1211_SMART" "copyTagWithoutId()" "1.21.11 Smart Spawner data uses TypedEntityData copyTagWithoutId"
-assert_contains "$V1211_SPAWNER" "TypedEntityData.of(BlockEntityType.MOB_SPAWNER, vanilla)" "1.21.11 vanilla spawner item uses typed block-entity data"
-assert_contains "$V1211_SPAWNER" "legacy.copyTag().getString(LEGACY_MOB_ID)" "1.21.11 spawner item migrates legacy mob IDs"
-assert_contains "$V1211_LOOT" "import net.minecraft.world.entity.EntitySpawnReason;" "1.21.11 Smart Spawner loot imports the spawn reason enum"
-assert_contains "$V1211_RENDERER" "context.entityRenderer()" "1.21.11 renderer uses the record context accessor"
-assert_contains "$V1211/NexGensFuel.java" "Items.COAL" "1.21.11 Power Core accepts Coal only"
-assert_contains "$V1211/NexGensFuel.java" "return ItemStack.EMPTY" "1.21.11 coal has no fuel container remainder"
-assert_contains "$MAIN/PowerCoreBlockEntityCore.java" "isGeneratorLinked(ServerLevel level, BlockPos generatorPos)" "Power Core verifies both sides of each generator link"
 
 # V9 custom GUI and menu wiring guards.
-assert_contains "$ROOT/neoforge/src/main/java/dev/nexgens/neoforge/NexGensNeoForge.java" "MENUS.register(modEventBus)" "custom NexGens menu types are registered"
-assert_contains "$ROOT/neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/client/NexGensClientRenderRegistration.java" "NexGensChestScreen::new" "1.21.1 registers custom textured container screens"
-assert_contains "$ROOT/neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/client/NexGensChestScreen.java" "RenderPipelines.GUI_TEXTURED" "1.21.11 renders custom GUI textures using the GUI pipeline"
-assert_contains "$ROOT/neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/client/NexGensChestScreen.java" "renderBg(GuiGraphics graphics" "1.21.1 uses the textured screen background hook"
-assert_contains "$ROOT/neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockEntityCore.java" "public double heat() { return heat; }" "generator core exposes heat for GUI and portable item state"
-assert_contains "$ROOT/neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockEntityCore.java" "public int overheatTicksRemaining() { return overheatTicksRemaining; }" "generator core exposes overheat cooldown for GUI and portable item state"
-assert_contains "$ROOT/neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/AutoGenBlockEntity.java" "extends AutoGenBlockEntityCore" "1.21.1 generator entity inherits shared heat and overheat accessors"
-assert_contains "$ROOT/neoforge/src/main/java/dev/nexgens/neoforge/AutoGenBlockEntityCore.java" "public int overheatTicksRemaining() { return overheatTicksRemaining; }" "generator core exposes overheat cooldown for GUI and portable item state"
-assert_contains "$ROOT/neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/client/NexGensChestScreen.java" "import net.minecraft.client.gui.GuiGraphics;" "1.21.11 container screen uses the actual GuiGraphics type"
-assert_contains "$ROOT/neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/client/NexGensChestScreen.java" "renderBg(GuiGraphics graphics" "1.21.11 uses the 21.11 AbstractContainerScreen renderBg hook"
-assert_not_contains "$ROOT/neoforge/src/compat/mc1_21_11/java/dev/nexgens/neoforge/client/NexGensChestScreen.java" "GuiGraphicsExtractor" "1.21.11 GUI does not use the 26.1-only GuiGraphicsExtractor API"

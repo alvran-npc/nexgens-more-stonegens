@@ -94,9 +94,17 @@ public final class AutoGenBlock extends BaseEntityBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.getBlockEntity(pos) instanceof AutoGenBlockEntity generator
-                && generator.ownerId() == null && placer instanceof Player player) {
-            generator.setOwner(player);
+        if (level.isClientSide()) return;
+        if (level.getBlockEntity(pos) instanceof AutoGenBlockEntity generator) {
+            CompoundTag saved = NexGensGeneratorItemData.read(stack);
+            if (!saved.isEmpty()) {
+                generator.applyPortableData(
+                        NexGensGeneratorItemData.string(saved, "Mode", "COBBLE"), null, null,
+                        NexGensGeneratorItemData.decimal(saved, "Heat", 0.0),
+                        NexGensGeneratorItemData.integer(saved, "OverheatTicks", 0));
+            }
+            // The player who places the machine owns it, even if the item was mined from someone else.
+            if (placer instanceof Player player) generator.setOwner(player);
         }
     }
 
@@ -104,7 +112,6 @@ public final class AutoGenBlock extends BaseEntityBlock {
     protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level,
                                                 BlockPos pos, boolean movedByPiston) {
         if (level.getBlockEntity(pos) instanceof AutoGenBlockEntity generator) {
-            generator.unlinkPowerCore(level);
             generator.spillContents(level);
         }
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
@@ -117,13 +124,9 @@ public final class AutoGenBlock extends BaseEntityBlock {
         if (entity instanceof AutoGenBlockEntity generator) {
             CompoundTag tag = new CompoundTag();
             tag.putString("Mode", generator.mode().name());
-            if (generator.ownerId() != null) tag.putString("Owner", generator.ownerId().toString());
-            tag.putString("OwnerName", generator.ownerName());
             tag.putDouble("Heat", generator.heat());
             tag.putInt("OverheatTicks", generator.overheatTicksRemaining());
-            if (generator.powerCorePos() != null) tag.putLong("PowerCorePos", generator.powerCorePos().asLong());
-            tag.putString("PowerCoreDimension", generator.powerCoreDimension());
-            drop.set(DataComponents.BLOCK_ENTITY_DATA, TypedEntityData.of(NexGensNeoForge.AUTO_BE_TYPE.get(), tag));
+            NexGensGeneratorItemData.write(drop, tag);
         }
         return List.of(drop);
     }

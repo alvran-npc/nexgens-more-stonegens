@@ -41,8 +41,6 @@ public final class AutoGenBlockEntity extends AutoGenBlockEntityCore {
         tag.putInt("TickCounter", tickCounter);
         tag.putDouble("Heat", heat);
         tag.putInt("OverheatTicks", overheatTicksRemaining);
-        if (powerCorePos != null) tag.putLong("PowerCorePos", powerCorePos.asLong());
-        tag.putString("PowerCoreDimension", powerCoreDimension);
         ContainerHelper.saveAllItems(tag, items, true, registries);
         ListTag pendingTag = new ListTag();
         for (ItemStack stack : pending) pendingTag.add(stack.save(registries));
@@ -59,8 +57,6 @@ public final class AutoGenBlockEntity extends AutoGenBlockEntityCore {
         tickCounter = Math.max(0, tag.getInt("TickCounter"));
         heat = Math.max(0.0, Math.min(NexGensNeoForge.MACHINE_SETTINGS.maxHeat(), tag.getDouble("Heat")));
         overheatTicksRemaining = Math.max(0, Math.min(NexGensNeoForge.MACHINE_SETTINGS.overheatTicks(), tag.getInt("OverheatTicks")));
-        powerCorePos = tag.contains("PowerCorePos") ? BlockPos.of(tag.getLong("PowerCorePos")) : null;
-        powerCoreDimension = powerCorePos == null ? "" : tag.getString("PowerCoreDimension");
         ContainerHelper.loadAllItems(tag, items, registries);
         pending.clear();
         if (tag.contains("PendingDrops", CompoundTag.TAG_LIST)) {

@@ -24,6 +24,7 @@ final class NexGensSpawnerItemData {
         spawnData.put("entity", entity);
         CompoundTag vanilla = new CompoundTag();
         vanilla.put("SpawnData", spawnData);
+        vanilla.putString("id", "minecraft:mob_spawner"); // required by the 1.21.1 BLOCK_ENTITY_DATA codec
         stack.set(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(vanilla));
         // Old NexGens builds stored an extra "Mob Type: ..." line in item lore.
         // Vanilla already renders the mob name from SpawnData, so keep one native line only.

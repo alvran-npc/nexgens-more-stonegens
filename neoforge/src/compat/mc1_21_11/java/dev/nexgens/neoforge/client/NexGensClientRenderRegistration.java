@@ -14,11 +14,8 @@ public final class NexGensClientRenderRegistration {
 
     @SubscribeEvent
     public static void registerScreens(RegisterMenuScreensEvent event) {
-        event.register(NexGensNeoForge.POWER_CORE_MENU_TYPE.get(), NexGensChestScreen::new);
-        event.register(NexGensNeoForge.GENERATOR_DASHBOARD_MENU_TYPE.get(), NexGensChestScreen::new);
-        event.register(NexGensNeoForge.GENERATOR_STORAGE_MENU_TYPE.get(), NexGensChestScreen::new);
-        event.register(NexGensNeoForge.SMART_SPAWNER_MAIN_MENU_TYPE.get(), NexGensChestScreen::new);
-        event.register(NexGensNeoForge.SMART_SPAWNER_STORAGE_MENU_TYPE.get(), NexGensChestScreen::new);
+        event.register(NexGensNeoForge.GENERATOR_MENU_TYPE.get(), GeneratorScreen::new);
+        event.register(NexGensNeoForge.SMART_SPAWNER_MENU_TYPE.get(), SpawnerScreen::new);
     }
 
     @SubscribeEvent

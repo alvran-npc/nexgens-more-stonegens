@@ -18,7 +18,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -345,15 +344,14 @@ public abstract class SmartSpawnerBlockEntityCore extends BlockEntity implements
         String mobName = EntityType.byString(mobId).<String>map(type -> type.getDescription().getString()).orElse(mobId);
         String title = stackCount + " " + mobName + (stackCount == 1 ? " Spawner" : " Spawners");
         player.openMenu(new SimpleMenuProvider((id, inventory, viewer) ->
-                new MainMenu(id, inventory, new MainMenuContainer(this, viewer)), Component.literal(title)));
+                new SpawnerMenu(id, inventory, this), Component.literal(title)));
     }
 
-    public void openStorage(Player player, int page) {
-        int pages = Math.max(1, Math.min(MAX_STORAGE_PAGES, NexGensNeoForge.MACHINE_SETTINGS.smartSpawnerStoragePages()));
-        int selected = Math.max(0, Math.min(pages - 1, page));
-        player.openMenu(new SimpleMenuProvider((id, inventory, viewer) ->
-                new StorageMenu(id, inventory, new StorageMenuContainer(this, viewer, selected)),
-                Component.literal("[" + (selected + 1) + "/" + pages + "] Spawner Storage")));
+    /** Storage is part of the same screen now; the page argument is kept for callers. */
+    public void openStorage(Player player, int page) { openMainMenu(player); }
+
+    public int storagePages() {
+        return Math.max(1, Math.min(MAX_STORAGE_PAGES, NexGensNeoForge.MACHINE_SETTINGS.smartSpawnerStoragePages()));
     }
 
     public net.minecraft.nbt.CompoundTag createEmptyPortableTag() {
@@ -411,136 +409,203 @@ public abstract class SmartSpawnerBlockEntityCore extends BlockEntity implements
     }
     @Override public boolean stillValid(Player player) { return !isRemoved() && canAccess(player) && Container.stillValidBlockEntity(this, player); }
 
-    private static ItemStack icon(Item item, String title, String... lore) {
-        ItemStack stack = new ItemStack(item);
-        stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
-                Component.literal(title).withStyle(style -> style.withItalic(false).withBold(false)));
-        List<Component> loreLines = new ArrayList<>(lore.length);
-        for (String line : lore) {
-            Component loreLine = (Component) Component.literal(line)
-                    .withStyle(style -> style.withItalic(false).withBold(false));
-            loreLines.add(loreLine);
-        }
-        stack.set(net.minecraft.core.component.DataComponents.LORE,
-                new net.minecraft.world.item.component.ItemLore(loreLines));
-        return stack;
-    }
+    /**
+     * Custom Smart Spawner menu: header with stats, a toolbar, one 45-slot storage page and the
+     * player inventory. The visible page is part of the menu, so paging never closes the screen.
+     */
+    public static final class SpawnerMenu extends net.minecraft.world.inventory.AbstractContainerMenu {
+        public static final int PAGE_SLOTS = SLOTS_PER_PAGE;
+        public static final int WIDTH = 176;
+        public static final int HEIGHT = 256;
+        public static final int STORAGE_X = 8;
+        public static final int STORAGE_Y = 72;
+        public static final int INVENTORY_X = 8;
+        public static final int INVENTORY_Y = 176;
+        public static final int HOTBAR_Y = 234;
 
-    private static final class MainMenu extends ChestMenu {
-        MainMenu(int id, Inventory inventory, Container container) { super(NexGensNeoForge.SMART_SPAWNER_MAIN_MENU_TYPE.get(), id, inventory, container, 3); }
-        @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
-        @Override public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) { return false; }
-    }
+        public static final int D_PAGE = 0;
+        public static final int D_PAGES = 1;
+        public static final int D_FILTER = 2;
+        public static final int D_STACK = 3;
+        public static final int D_USED = 4;
+        public static final int D_CAPACITY = 5;
+        public static final int D_XP_LOW = 6;       // bits 0-14
+        public static final int D_XP_HIGH = 7;      // bits 15-29
+        public static final int D_CYCLE_SECONDS = 8;
+        public static final int D_MIN_KILLS = 9;
+        public static final int D_MAX_KILLS = 10;
+        public static final int D_ALLOWED_COUNT = 11;
+        public static final int D_MASK_0 = 12;      // allowed-item mask of the visible page, 15 bits each
+        public static final int DATA_COUNT = 15;
 
-    private static final class MainMenuContainer implements Container {
+        public static final int BUTTON_PREVIOUS = 0;
+        public static final int BUTTON_NEXT = 1;
+        public static final int BUTTON_TAKE_PAGE = 2;
+        public static final int BUTTON_SORT = 3;
+        public static final int BUTTON_FILTER = 4;
+        public static final int BUTTON_CLAIM_XP = 5;
+        public static final int BUTTON_FILTER_SLOT_BASE = 64; // 64..108, one per visible slot
+
         private final SmartSpawnerBlockEntityCore spawner;
-        private final Player viewer;
-        MainMenuContainer(SmartSpawnerBlockEntityCore spawner, Player viewer) { this.spawner = spawner; this.viewer = viewer; }
-        @Override public int getContainerSize() { return 27; }
-        @Override public boolean isEmpty() { return false; }
-        @Override public ItemStack getItem(int slot) {
-            String mobName = EntityType.byString(spawner.mobId).<String>map(type -> type.getDescription().getString()).orElse(spawner.mobId);
-            return switch (slot) {
-                case 11 -> icon(Items.CHEST, "Storage", spawner.storageUsed() + " occupied slots", "Open stored mob drops");
-                case 13 -> icon(Items.SPAWNER, mobName, "Mob type: " + mobName, "Stack: " + spawner.stackCount(),
-                        "Cycle: " + NexGensNeoForge.MACHINE_SETTINGS.smartSpawnerCycleTicks() + " ticks",
-                        "Storage: " + spawner.storageUsed() + " / " + spawner.storageCapacity() + " slots",
-                        "Stored experience: " + spawner.storedExperience(), "Estimated kills per cycle: "
-                                + NexGensNeoForge.MACHINE_SETTINGS.smartSpawnerMinKills() + "-"
-                                + NexGensNeoForge.MACHINE_SETTINGS.smartSpawnerMaxKills());
-                case 15 -> icon(Items.EXPERIENCE_BOTTLE, "Collect experience: " + spawner.storedExperience(), "Click to collect all stored experience");
-                default -> icon(Items.GRAY_STAINED_GLASS_PANE, " ", " ");
+        private final net.minecraft.world.inventory.ContainerData data;
+        private int page;
+
+        public SpawnerMenu(int id, Inventory inventory) { this(id, inventory, null); }
+
+        public SpawnerMenu(int id, Inventory inventory, SmartSpawnerBlockEntityCore spawner) {
+            super(NexGensNeoForge.SMART_SPAWNER_MENU_TYPE.get(), id);
+            this.spawner = spawner;
+            Container storage = spawner != null ? new PageContainer(spawner, this)
+                    : new net.minecraft.world.SimpleContainer(PAGE_SLOTS);
+            for (int row = 0; row < 5; row++) {
+                for (int col = 0; col < 9; col++) {
+                    addSlot(new StorageSlot(storage, col + row * 9, STORAGE_X + col * 18, STORAGE_Y + row * 18, this));
+                }
+            }
+            for (int row = 0; row < 3; row++) {
+                for (int col = 0; col < 9; col++) {
+                    addSlot(new Slot(inventory, col + row * 9 + 9, INVENTORY_X + col * 18, INVENTORY_Y + row * 18));
+                }
+            }
+            for (int col = 0; col < 9; col++) {
+                addSlot(new Slot(inventory, col, INVENTORY_X + col * 18, HOTBAR_Y));
+            }
+            this.data = spawner != null ? serverData(spawner, this)
+                    : new net.minecraft.world.inventory.SimpleContainerData(DATA_COUNT);
+            addDataSlots(this.data);
+        }
+
+        private static net.minecraft.world.inventory.ContainerData serverData(SmartSpawnerBlockEntityCore sp, SpawnerMenu menu) {
+            return new net.minecraft.world.inventory.ContainerData() {
+                @Override public int get(int index) {
+                    if (index >= D_MASK_0 && index < D_MASK_0 + 3) return allowedMask(sp, menu, index - D_MASK_0);
+                    NexGensMachineSettings m = NexGensNeoForge.MACHINE_SETTINGS;
+                    return switch (index) {
+                        case D_PAGE -> menu.page;
+                        case D_PAGES -> sp.storagePages();
+                        case D_FILTER -> sp.filterMode ? 1 : 0;
+                        case D_STACK -> Math.min(32767, sp.stackCount);
+                        case D_USED -> Math.min(32767, sp.storageUsed());
+                        case D_CAPACITY -> Math.min(32767, sp.storageCapacity());
+                        case D_XP_LOW -> Math.min(1 << 30, sp.storedExperience) & 0x7FFF;
+                        case D_XP_HIGH -> (Math.min(1 << 30, sp.storedExperience) >> 15) & 0x7FFF;
+                        case D_CYCLE_SECONDS -> Math.min(32767, m.smartSpawnerCycleTicks() / 20);
+                        case D_MIN_KILLS -> Math.min(32767, m.smartSpawnerMinKills());
+                        case D_MAX_KILLS -> Math.min(32767, m.smartSpawnerMaxKills());
+                        case D_ALLOWED_COUNT -> Math.min(32767, sp.allowedItemIds.size());
+                        default -> 0;
+                    };
+                }
+                @Override public void set(int index, int value) { }
+                @Override public int getCount() { return DATA_COUNT; }
             };
         }
-        @Override public ItemStack removeItem(int slot, int amount) {
-            if (amount <= 0 || !spawner.canAccess(viewer)) return ItemStack.EMPTY;
-            if (slot == 11) spawner.openStorage(viewer, 0);
-            else if (slot == 15) spawner.claimExperience(viewer);
-            return ItemStack.EMPTY;
-        }
-        @Override public ItemStack removeItemNoUpdate(int slot) { return ItemStack.EMPTY; }
-        @Override public void setItem(int slot, ItemStack stack) { }
-        @Override public void setChanged() { }
-        @Override public void clearContent() { }
-        @Override public boolean canPlaceItem(int slot, ItemStack stack) { return false; }
-        @Override public boolean stillValid(Player player) { return spawner.stillValid(player); }
-    }
 
-    private static final class StorageMenu extends ChestMenu {
-        private final StorageMenuContainer backing;
-        StorageMenu(int id, Inventory inventory, StorageMenuContainer container) {
-            super(NexGensNeoForge.SMART_SPAWNER_STORAGE_MENU_TYPE.get(), id, inventory, container, 6);
-            this.backing = container;
+        private static int allowedMask(SmartSpawnerBlockEntityCore sp, SpawnerMenu menu, int word) {
+            int mask = 0;
+            for (int bit = 0; bit < 15; bit++) {
+                int slot = word * 15 + bit;
+                if (slot >= PAGE_SLOTS) break;
+                ItemStack stack = sp.getStorageItem(menu.page * SLOTS_PER_PAGE + slot);
+                if (stack.isEmpty()) continue;
+                String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+                if (sp.allowedItemIds.contains(id)) mask |= 1 << bit;
+            }
+            return mask;
         }
-        @Override public ItemStack quickMoveStack(Player player, int index) {
-            if (index >= 54 || backing.filterMode()) return ItemStack.EMPTY;
-            return super.quickMoveStack(player, index);
-        }
-        @Override public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
-            int index = this.slots.indexOf(slot);
-            return index < 45 && !backing.filterMode() && super.canTakeItemForPickAll(stack, slot);
-        }
-    }
 
-    private static final class StorageMenuContainer implements Container {
-        private final SmartSpawnerBlockEntityCore spawner;
-        private final Player viewer;
-        private final int page;
-        StorageMenuContainer(SmartSpawnerBlockEntityCore spawner, Player viewer, int page) { this.spawner=spawner; this.viewer=viewer; this.page=page; }
-        boolean filterMode() { return spawner.filterMode; }
-        private int dataIndex(int slot) { return page * SLOTS_PER_PAGE + slot; }
-        @Override public int getContainerSize() { return 54; }
-        @Override public boolean isEmpty() { return spawner.isEmpty(); }
-        @Override public ItemStack getItem(int slot) {
-            if (slot >= 0 && slot < 45) return spawner.getStorageItem(dataIndex(slot));
-            int pages = Math.max(1, Math.min(MAX_STORAGE_PAGES, NexGensNeoForge.MACHINE_SETTINGS.smartSpawnerStoragePages()));
-            return switch (slot) {
-                case 45 -> icon(page == 0 ? Items.RED_STAINED_GLASS_PANE : Items.ARROW, "Previous page");
-                case 46 -> icon(page >= pages - 1 ? Items.RED_STAINED_GLASS_PANE : Items.ARROW, "Next page");
-                case 47 -> icon(Items.HOPPER, "Take all on this page");
-                case 48 -> icon(Items.COMPARATOR, "Sort storage alphabetically");
-                case 49 -> icon(spawner.filterMode ? Items.HOPPER : Items.COMPARATOR, "Filter: " + (spawner.filterMode ? "ON" : "OFF"),
-                        "When enabled, click stored items to allow or block them.", "Allowed items: " + spawner.allowedItemIds.size());
-                case 53 -> icon(Items.BARRIER, "Back to Smart Spawner");
-                default -> icon(Items.GRAY_STAINED_GLASS_PANE, " ");
-            };
+        public int data(int index) { return data.get(index); }
+        public int page() { return data.get(D_PAGE); }
+        public boolean filterOn() { return data.get(D_FILTER) != 0; }
+        public int storedExperience() { return data.get(D_XP_LOW) | (data.get(D_XP_HIGH) << 15); }
+        public boolean isAllowed(int visibleSlot) {
+            int word = visibleSlot / 15;
+            return word < 3 && (data.get(D_MASK_0 + word) & (1 << (visibleSlot % 15))) != 0;
         }
-        @Override public ItemStack removeItem(int slot, int amount) {
-            if (!spawner.canAccess(viewer)) return ItemStack.EMPTY;
-            if (slot >= 0 && slot < 45) {
-                int index = dataIndex(slot);
-                if (spawner.filterMode) { spawner.toggleFilterItem(index); return ItemStack.EMPTY; }
-                return spawner.removeStorageItem(index, amount);
+
+        @Override
+        public boolean clickMenuButton(Player player, int id) {
+            if (spawner == null || spawner.isRemoved() || !spawner.canAccess(player)) return false;
+            int pages = spawner.storagePages();
+            if (id >= BUTTON_FILTER_SLOT_BASE && id < BUTTON_FILTER_SLOT_BASE + PAGE_SLOTS) {
+                if (spawner.filterMode) spawner.toggleFilterItem(page * SLOTS_PER_PAGE + (id - BUTTON_FILTER_SLOT_BASE));
+                return true;
             }
-            switch (slot) {
-                case 45 -> { if (page > 0) spawner.openStorage(viewer, page - 1); }
-                case 46 -> { if (page + 1 < NexGensNeoForge.MACHINE_SETTINGS.smartSpawnerStoragePages()) spawner.openStorage(viewer, page + 1); }
-                case 47 -> takeAll();
-                case 48 -> spawner.sortStorage();
-                case 49 -> spawner.toggleFilterMode();
-                case 53 -> spawner.openMainMenu(viewer);
-                default -> { }
+            switch (id) {
+                case BUTTON_PREVIOUS -> page = Math.max(0, page - 1);
+                case BUTTON_NEXT -> page = Math.min(pages - 1, page + 1);
+                case BUTTON_TAKE_PAGE -> takePage(player);
+                case BUTTON_SORT -> spawner.sortStorage();
+                case BUTTON_FILTER -> spawner.toggleFilterMode();
+                case BUTTON_CLAIM_XP -> spawner.claimExperience(player);
+                default -> { return false; }
             }
-            return ItemStack.EMPTY;
+            return true;
         }
-        private void takeAll() {
+
+        private void takePage(Player player) {
             for (int slot = 0; slot < SLOTS_PER_PAGE; slot++) {
-                int index = dataIndex(slot);
+                int index = page * SLOTS_PER_PAGE + slot;
                 ItemStack stored = spawner.getStorageItem(index);
                 if (stored.isEmpty()) continue;
                 ItemStack moving = stored.copy();
-                boolean added = viewer.getInventory().add(moving);
-                if (!moving.isEmpty()) viewer.drop(moving, false);
-                spawner.storage.set(index, ItemStack.EMPTY);
+                int before = moving.getCount();
+                player.getInventory().add(moving);
+                int moved = before - moving.getCount();
+                if (moved > 0) spawner.removeStorageItem(index, moved);
             }
-            spawner.processPending();
-            spawner.setChanged();
         }
-        @Override public ItemStack removeItemNoUpdate(int slot) { return slot >= 0 && slot < 45 ? spawner.removeItemNoUpdate(dataIndex(slot)) : ItemStack.EMPTY; }
-        @Override public void setItem(int slot, ItemStack stack) { }
+
+        @Override
+        public ItemStack quickMoveStack(Player player, int index) {
+            if (index < 0 || index >= PAGE_SLOTS || (spawner != null && spawner.filterMode)) return ItemStack.EMPTY;
+            Slot slot = this.slots.get(index);
+            if (!slot.hasItem()) return ItemStack.EMPTY;
+            ItemStack stack = slot.getItem();
+            ItemStack original = stack.copy();
+            if (!moveItemStackTo(stack, PAGE_SLOTS, PAGE_SLOTS + 36, true)) return ItemStack.EMPTY;
+            if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();
+            return original;
+        }
+
+        @Override
+        public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
+            return !(slot instanceof StorageSlot) && super.canTakeItemForPickAll(stack, slot);
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return spawner == null || spawner.stillValid(player);
+        }
+
+        private static final class StorageSlot extends Slot {
+            private final SpawnerMenu menu;
+            StorageSlot(Container container, int index, int x, int y, SpawnerMenu menu) {
+                super(container, index, x, y);
+                this.menu = menu;
+            }
+            @Override public boolean mayPlace(ItemStack stack) { return false; }
+            @Override public boolean mayPickup(Player player) {
+                return menu.spawner == null ? true : !menu.spawner.filterMode;
+            }
+        }
+    }
+
+    /** Server-side view of the currently visible storage page. Take-only. */
+    private static final class PageContainer implements Container {
+        private final SmartSpawnerBlockEntityCore spawner;
+        private final SpawnerMenu menu;
+        PageContainer(SmartSpawnerBlockEntityCore spawner, SpawnerMenu menu) { this.spawner = spawner; this.menu = menu; }
+        private int index(int slot) { return menu.page * SLOTS_PER_PAGE + slot; }
+        @Override public int getContainerSize() { return SLOTS_PER_PAGE; }
+        @Override public boolean isEmpty() { return spawner.isEmpty(); }
+        @Override public ItemStack getItem(int slot) { return slot < 0 || slot >= SLOTS_PER_PAGE ? ItemStack.EMPTY : spawner.getStorageItem(index(slot)); }
+        @Override public ItemStack removeItem(int slot, int amount) { return slot < 0 || slot >= SLOTS_PER_PAGE ? ItemStack.EMPTY : spawner.removeStorageItem(index(slot), amount); }
+        @Override public ItemStack removeItemNoUpdate(int slot) { return slot < 0 || slot >= SLOTS_PER_PAGE ? ItemStack.EMPTY : spawner.removeItemNoUpdate(index(slot)); }
+        @Override public void setItem(int slot, ItemStack stack) { /* output-only */ }
         @Override public void setChanged() { spawner.setChanged(); }
+        @Override public boolean stillValid(Player player) { return spawner.stillValid(player); }
         @Override public void clearContent() { }
         @Override public boolean canPlaceItem(int slot, ItemStack stack) { return false; }
-        @Override public boolean stillValid(Player player) { return spawner.stillValid(player); }
     }
 }

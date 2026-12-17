@@ -75,31 +75,14 @@ public final class NexGensNeoForge {
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
     public static final DeferredRegister<MenuType<?>> MENUS =
             DeferredRegister.create(Registries.MENU, MOD_ID);
-    public static final Supplier<MenuType<net.minecraft.world.inventory.ChestMenu>> POWER_CORE_MENU_TYPE =
-            MENUS.register("power_core_menu", () -> new MenuType<>((id, inventory) ->
-                    new net.minecraft.world.inventory.ChestMenu(resolvePowerCoreMenuType(), id, inventory,
-                            new net.minecraft.world.SimpleContainer(9), 1), FeatureFlags.DEFAULT_FLAGS));
-    public static final Supplier<MenuType<net.minecraft.world.inventory.ChestMenu>> GENERATOR_DASHBOARD_MENU_TYPE =
-            MENUS.register("generator_dashboard", () -> new MenuType<>((id, inventory) ->
-                    new net.minecraft.world.inventory.ChestMenu(resolveGeneratorDashboardMenuType(), id, inventory,
-                            new net.minecraft.world.SimpleContainer(54), 6), FeatureFlags.DEFAULT_FLAGS));
-    public static final Supplier<MenuType<net.minecraft.world.inventory.ChestMenu>> GENERATOR_STORAGE_MENU_TYPE =
-            MENUS.register("generator_storage", () -> new MenuType<>((id, inventory) ->
-                    new net.minecraft.world.inventory.ChestMenu(resolveGeneratorStorageMenuType(), id, inventory,
-                            new net.minecraft.world.SimpleContainer(36), 4), FeatureFlags.DEFAULT_FLAGS));
-    public static final Supplier<MenuType<net.minecraft.world.inventory.ChestMenu>> SMART_SPAWNER_MAIN_MENU_TYPE =
-            MENUS.register("smart_spawner_main", () -> new MenuType<>((id, inventory) ->
-                    new net.minecraft.world.inventory.ChestMenu(resolveSmartSpawnerMainMenuType(), id, inventory,
-                            new net.minecraft.world.SimpleContainer(27), 3), FeatureFlags.DEFAULT_FLAGS));
-    public static final Supplier<MenuType<net.minecraft.world.inventory.ChestMenu>> SMART_SPAWNER_STORAGE_MENU_TYPE =
-            MENUS.register("smart_spawner_storage", () -> new MenuType<>((id, inventory) ->
-                    new net.minecraft.world.inventory.ChestMenu(resolveSmartSpawnerStorageMenuType(), id, inventory,
-                            new net.minecraft.world.SimpleContainer(54), 6), FeatureFlags.DEFAULT_FLAGS));
-    private static MenuType<net.minecraft.world.inventory.ChestMenu> resolvePowerCoreMenuType() { return POWER_CORE_MENU_TYPE.get(); }
-    private static MenuType<net.minecraft.world.inventory.ChestMenu> resolveGeneratorDashboardMenuType() { return GENERATOR_DASHBOARD_MENU_TYPE.get(); }
-    private static MenuType<net.minecraft.world.inventory.ChestMenu> resolveGeneratorStorageMenuType() { return GENERATOR_STORAGE_MENU_TYPE.get(); }
-    private static MenuType<net.minecraft.world.inventory.ChestMenu> resolveSmartSpawnerMainMenuType() { return SMART_SPAWNER_MAIN_MENU_TYPE.get(); }
-    private static MenuType<net.minecraft.world.inventory.ChestMenu> resolveSmartSpawnerStorageMenuType() { return SMART_SPAWNER_STORAGE_MENU_TYPE.get(); }
+    public static final Supplier<MenuType<AutoGenBlockEntityCore.GeneratorMenu>> GENERATOR_MENU_TYPE =
+            MENUS.register("generator", () -> new MenuType<>(
+                    (id, inventory) -> new AutoGenBlockEntityCore.GeneratorMenu(id, inventory),
+                    FeatureFlags.DEFAULT_FLAGS));
+    public static final Supplier<MenuType<SmartSpawnerBlockEntityCore.SpawnerMenu>> SMART_SPAWNER_MENU_TYPE =
+            MENUS.register("smart_spawner", () -> new MenuType<>(
+                    (id, inventory) -> new SmartSpawnerBlockEntityCore.SpawnerMenu(id, inventory),
+                    FeatureFlags.DEFAULT_FLAGS));
 
     private static Supplier<AutoGenBlock> registerBlock(AutoGeneratorType type) {
         return NexGensRegistrations.registerBlock(type);
@@ -120,7 +103,6 @@ public final class NexGensNeoForge {
     public static final Supplier<AutoGenBlock> LAPIS_BLOCK = registerBlock(AutoGeneratorType.LAPIS);
     public static final Supplier<AutoGenBlock> AMETHYST_BLOCK = registerBlock(AutoGeneratorType.AMETHYST);
     public static final Supplier<AutoGenBlock> NETHERITE_BLOCK = registerBlock(AutoGeneratorType.NETHERITE);
-    public static final Supplier<PowerCoreBlock> POWER_CORE_BLOCK = NexGensRegistrations.registerPowerCoreBlock();
     public static final Supplier<SmartSpawnerBlock> SMART_SPAWNER_BLOCK = NexGensRegistrations.registerSmartSpawnerBlock();
 
     public static final Supplier<Item> AUTO_ITEM = registerItem(AutoGeneratorType.LEGACY, AUTO_BLOCK);
@@ -134,8 +116,6 @@ public final class NexGensNeoForge {
     public static final Supplier<Item> LAPIS_ITEM = registerItem(AutoGeneratorType.LAPIS, LAPIS_BLOCK);
     public static final Supplier<Item> AMETHYST_ITEM = registerItem(AutoGeneratorType.AMETHYST, AMETHYST_BLOCK);
     public static final Supplier<Item> NETHERITE_ITEM = registerItem(AutoGeneratorType.NETHERITE, NETHERITE_BLOCK);
-    public static final Supplier<Item> POWER_CORE_ITEM = NexGensRegistrations.registerPowerCoreItem(POWER_CORE_BLOCK);
-    public static final Supplier<Item> POWER_LINKER_ITEM = NexGensRegistrations.registerPowerLinkerItem();
     public static final Supplier<Item> SMART_SPAWNER_ITEM = NexGensRegistrations.registerSmartSpawnerItem(SMART_SPAWNER_BLOCK);
 
     public static final List<Supplier<AutoGenBlock>> ALL_BLOCKS = List.of(AUTO_BLOCK, STONE_BLOCK, COAL_BLOCK,
@@ -147,8 +127,6 @@ public final class NexGensNeoForge {
     public static final Supplier<BlockEntityType<AutoGenBlockEntity>> AUTO_BE_TYPE = BLOCK_ENTITIES.register(
             "auto_generator", () -> NexGensRegistrations.createBlockEntityType(
                     ALL_BLOCKS.stream().map(Supplier::get).toArray(Block[]::new)));
-    public static final Supplier<BlockEntityType<PowerCoreBlockEntity>> POWER_CORE_BE_TYPE = BLOCK_ENTITIES.register(
-            "power_core", () -> NexGensRegistrations.createPowerCoreBlockEntityType(POWER_CORE_BLOCK.get()));
     public static final Supplier<BlockEntityType<SmartSpawnerBlockEntity>> SMART_SPAWNER_BE_TYPE = BLOCK_ENTITIES.register(
             "smart_spawner", () -> NexGensRegistrations.createSmartSpawnerBlockEntityType(SMART_SPAWNER_BLOCK.get()));
     public static final Supplier<CreativeModeTab> CREATIVE_TAB = TABS.register("nexgens",
@@ -156,8 +134,6 @@ public final class NexGensNeoForge {
                     .icon(() -> new ItemStack(STONE_ITEM.get()))
                     .displayItems((parameters, output) -> {
                         GENERATOR_ITEMS.forEach(item -> output.accept(item.get()));
-                        output.accept(POWER_CORE_ITEM.get());
-                        output.accept(POWER_LINKER_ITEM.get());
                         output.accept(SMART_SPAWNER_ITEM.get());
                     }).build());
 
@@ -181,7 +157,6 @@ public final class NexGensNeoForge {
         NeoForge.EVENT_BUS.addListener(this::onSpawnerPlaced);
         NeoForge.EVENT_BUS.addListener(this::onSpawnerTooltip);
         NeoForge.EVENT_BUS.addListener(this::onRightClickBlock);
-        NeoForge.EVENT_BUS.addListener(this::onRightClickItem);
         LOGGER.info("NexGens 0.0.3 initialized.");
     }
 
@@ -276,7 +251,7 @@ public final class NexGensNeoForge {
     }
 
     private void registerCapabilities(RegisterCapabilitiesEvent event) {
-        NexGensItemCapabilities.register(event, AUTO_BE_TYPE.get(), POWER_CORE_BE_TYPE.get(), SMART_SPAWNER_BE_TYPE.get());
+        NexGensItemCapabilities.register(event, AUTO_BE_TYPE.get(), SMART_SPAWNER_BE_TYPE.get());
     }
 
     private void onFluidPlace(BlockEvent.FluidPlaceBlockEvent event) {
@@ -297,15 +272,6 @@ public final class NexGensNeoForge {
                     BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()).toString())) {
                 player.displayClientMessage(Component.literal("Requires an Iron Pickaxe or better."), true);
                 event.setCanceled(true);
-            }
-            return;
-        }
-        if (event.getState().getBlock() instanceof PowerCoreBlock) {
-            if (event.getLevel().getBlockEntity(event.getPos()) instanceof PowerCoreBlockEntity core) {
-                if (!core.canAccess(player) && !player.isCreative()) {
-                    player.displayClientMessage(Component.literal("You cannot break this Power Core."), true);
-                    event.setCanceled(true);
-                }
             }
             return;
         }
@@ -330,19 +296,10 @@ public final class NexGensNeoForge {
             player.displayClientMessage(Component.literal("Requires a Diamond Pickaxe."), true);
             event.setCanceled(true);
         }
-        if (!event.isCanceled() && event.getLevel() instanceof ServerLevel serverLevel) {
-            generator.detachPowerCoreBeforeBreak(serverLevel);
-        }
     }
 
     private void onBlockDrops(BlockDropsEvent event) {
         NexGensFeatureSettings settings = FEATURE_SETTINGS;
-        if (event.getState().getBlock() instanceof PowerCoreBlock
-                && event.getLevel() instanceof ServerLevel serverLevel
-                && event.getBlockEntity() instanceof PowerCoreBlockEntity core) {
-            core.unlinkAllLoadedGenerators(serverLevel);
-            core.spillFuel(serverLevel);
-        }
         if (event.getState().getBlock() instanceof SmartSpawnerBlock
                 && event.getBlockEntity() instanceof SmartSpawnerBlockEntityCore smartSpawner
                 && event.getLevel() instanceof ServerLevel serverLevel) {
@@ -419,21 +376,9 @@ public final class NexGensNeoForge {
 
     private void onSpawnerTooltip(ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
-        if (stack.is(POWER_LINKER_ITEM.get())) {
-            PowerLinkerData.Selection selection = PowerLinkerData.get(stack);
-            if (selection == null) event.getToolTip().add(Component.literal("No Power Core selected").withStyle(net.minecraft.ChatFormatting.GRAY));
-            else event.getToolTip().add(Component.literal("Power Core: " + selection.pos().getX() + ", " + selection.pos().getY() + ", " + selection.pos().getZ())
-                    .withStyle(net.minecraft.ChatFormatting.AQUA));
-        }
-        if (stack.is(AUTO_ITEM.get())) {
-            CompoundTag portable = NexGensGeneratorItemData.get(stack);
-            if (portable.contains("PowerCoreDimension")) {
-                event.getToolTip().add(Component.literal("Power Core link saved")
-                        .withStyle(net.minecraft.ChatFormatting.AQUA));
-            } else {
-                event.getToolTip().add(Component.literal("Power: Not linked")
-                        .withStyle(net.minecraft.ChatFormatting.GRAY));
-            }
+        if (stack.getItem() instanceof net.minecraft.world.item.BlockItem blockItem
+                && blockItem.getBlock() instanceof AutoGenBlock generatorBlock) {
+            event.getToolTip().addAll(Math.min(1, event.getToolTip().size()), GeneratorLore.lines(generatorBlock.generatorType()));
         }
         if (stack.is(SMART_SPAWNER_ITEM.get())) {
             CompoundTag smartData = NexGensSmartSpawnerItemData.get(stack);
@@ -500,75 +445,8 @@ public final class NexGensNeoForge {
         return true;
     }
 
-    private boolean handlePowerLinker(PlayerInteractEvent.RightClickBlock event) {
-        ItemStack linker = event.getItemStack();
-        if (!linker.is(POWER_LINKER_ITEM.get())) return false;
-        Level level = event.getLevel();
-        Player player = event.getEntity();
-        BlockPos clicked = event.getPos();
-        if (level.isClientSide()) return true;
-        if (level.getBlockEntity(clicked) instanceof PowerCoreBlockEntity core) {
-            if (!core.canAccess(player)) {
-                player.displayClientMessage(Component.literal("You cannot access this Power Core."), true);
-            } else {
-                PowerLinkerData.set(linker, clicked, NexGensLevel.dimensionId(level));
-                player.displayClientMessage(Component.literal("Power Core selected: " + clicked.getX() + ", "
-                        + clicked.getY() + ", " + clicked.getZ()), true);
-            }
-            event.setCanceled(true);
-            event.setCancellationResult(NexGensInteractionResults.sidedSuccess(false));
-            return true;
-        }
-        if (level.getBlockEntity(clicked) instanceof AutoGenBlockEntity generator) {
-            if (!generator.canAccess(player)) {
-                player.displayClientMessage(Component.literal("You cannot access this generator."), true);
-            } else if (player.isShiftKeyDown()) {
-                if (level instanceof ServerLevel serverLevel) generator.unlinkPowerCore(serverLevel);
-                player.displayClientMessage(Component.literal("Power Core link removed."), true);
-            } else {
-                PowerLinkerData.Selection selection = PowerLinkerData.get(linker);
-                if (selection == null) {
-                    player.displayClientMessage(Component.literal("Select a Power Core first."), true);
-                } else if (!selection.dimension().equals(NexGensLevel.dimensionId(level))) {
-                    player.displayClientMessage(Component.literal("Power Core and generator must be in the same dimension."), true);
-                } else if (!(level instanceof ServerLevel serverLevel) || !serverLevel.hasChunkAt(selection.pos())) {
-                    player.displayClientMessage(Component.literal("The selected Power Core chunk is not loaded."), true);
-                } else if (!(serverLevel.getBlockEntity(selection.pos()) instanceof PowerCoreBlockEntity core)) {
-                    player.displayClientMessage(Component.literal("The selected Power Core no longer exists."), true);
-                    PowerLinkerData.clear(linker);
-                } else if (!core.canAccess(player)) {
-                    player.displayClientMessage(Component.literal("You cannot access the selected Power Core."), true);
-                } else if (generator.linkToPowerCore(serverLevel, selection.pos(), selection.dimension(), core)) {
-                    player.displayClientMessage(Component.literal("Generator linked to Power Core."), true);
-                } else {
-                    player.displayClientMessage(Component.literal("Could not link: maximum links or distance limit reached."), true);
-                }
-            }
-            event.setCanceled(true);
-            event.setCancellationResult(NexGensInteractionResults.sidedSuccess(false));
-            return true;
-        }
-        player.displayClientMessage(Component.literal("Use the Power Linker on a Power Core or Auto Generator."), true);
-        event.setCanceled(true);
-        event.setCancellationResult(NexGensInteractionResults.sidedSuccess(false));
-        return true;
-    }
-
-    private void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-        ItemStack stack = event.getItemStack();
-        Player player = event.getEntity();
-        if (stack.is(POWER_LINKER_ITEM.get()) && player.isShiftKeyDown()) {
-            PowerLinkerData.clear(stack);
-            if (!event.getLevel().isClientSide()) {
-                player.displayClientMessage(Component.literal("Power Core selection cleared."), true);
-            }
-            event.setCanceled(true);
-        }
-    }
-
     private void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (handleSmartSpawnerStack(event)) return;
-        if (handlePowerLinker(event)) return;
         NexGensFeatureSettings settings = FEATURE_SETTINGS;
         if (!settings.anvilRestoreEnabled()) return;
         Level level = event.getLevel();
@@ -617,7 +495,7 @@ public final class NexGensNeoForge {
                         .then(Commands.argument("player", EntityArgument.player())
                                 .then(Commands.argument("item", StringArgumentType.word())
                                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(
-                                                List.of("power_core", "power_linker", "smart_spawner"), builder))
+                                                List.of("smart_spawner"), builder))
                                         .executes(context -> giveAdminItem(
                                                 EntityArgument.getPlayer(context, "player"),
                                                 StringArgumentType.getString(context, "item"), "minecraft:pig", 1,
@@ -641,8 +519,6 @@ public final class NexGensNeoForge {
                                      net.minecraft.commands.CommandSourceStack source) {
         ItemStack stack;
         switch (key) {
-            case "power_core" -> stack = new ItemStack(POWER_CORE_ITEM.get());
-            case "power_linker" -> stack = new ItemStack(POWER_LINKER_ITEM.get());
             case "smart_spawner" -> {
                 stack = new ItemStack(SMART_SPAWNER_ITEM.get());
                 EntityType<?> type = EntityType.byString(mobId).orElse(null);
@@ -652,7 +528,7 @@ public final class NexGensNeoForge {
                 if (type == null) source.sendFailure(Component.literal("Unknown mob '" + mobId + "'; gave a Pig Smart Spawner instead."));
             }
             default -> {
-                source.sendFailure(Component.literal("Unknown NexGens item. Use power_core, power_linker, or smart_spawner."));
+                source.sendFailure(Component.literal("Unknown NexGens item. Use smart_spawner."));
                 return 0;
             }
         }

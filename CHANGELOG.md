@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+- Removed the Power Core, Power Linker, their recipes, config keys and commands. Generators no longer need power.
+- Replaced every chest-based menu with custom screens: one machine screen per generator (status, heat, mode, take-only output) and one Smart Spawner screen (stats, paged storage, filter, XP).
+- Fixed broken items on 1.21.1: generator and Smart Spawner items stored block-entity data without the required id. Generator state now uses CUSTOM_DATA. The placing player becomes the owner.
+- Generator names come from the language file and description lines from a tooltip event, so lore can no longer be lost.
+- New 16x16 matte textures and models (all generators, Smart Spawner); item size in hand, on the ground and in frames reduced. Textures are produced by tools/generate_textures.py.
+
+
 ## 0.0.3
 
 ### Mod Changes
