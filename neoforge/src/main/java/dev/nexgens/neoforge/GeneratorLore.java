@@ -31,6 +31,7 @@ final class GeneratorLore {
         return List.of(
                 Component.literal(description).withStyle(ChatFormatting.GRAY),
                 Component.literal(timing).withStyle(ChatFormatting.YELLOW),
+                Component.literal("Put Ice in the coolant slot to cool it down.").withStyle(ChatFormatting.AQUA),
                 Component.literal("Place it, then right-click to open the machine.").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

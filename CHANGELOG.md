@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Fixed the placed Smart Spawner being invisible (block entity blocks default to an invisible render shape).
+- Smart Spawner: right-click with any spawn egg to change its mob (consumes one egg outside creative).
+- Generators have a coolant slot that only accepts plain Ice. At 50% heat one Ice is consumed and removes 50% of max heat.
+- Generators show a rotating hologram of the block they produce, and the model has a raised window frame, chutes and a projector pad.
+- Generator screen: fixed overlapping text, new layout with the Ice slot.
 - Removed the Power Core, Power Linker, their recipes, config keys and commands. Generators no longer need power.
 - Replaced every chest-based menu with custom screens: one machine screen per generator (status, heat, mode, take-only output) and one Smart Spawner screen (stats, paged storage, filter, XP).
 - Fixed broken items on 1.21.1: generator and Smart Spawner items stored block-entity data without the required id. Generator state now uses CUSTOM_DATA. The placing player becomes the owner.

@@ -23,9 +23,9 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
     @Override
     protected void init() {
         super.init();
-        modeButton = addRenderableWidget(new FlatButton(leftPos + 100, topPos + 19, 66, 13,
+        modeButton = addRenderableWidget(new FlatButton(leftPos + 100, topPos + 17, 66, 12,
                 Component.literal("Mode"), b -> press(GeneratorMenu.BUTTON_TOGGLE_MODE)));
-        takeAllButton = addRenderableWidget(new FlatButton(leftPos + 114, topPos + 63, 54, 11,
+        takeAllButton = addRenderableWidget(new FlatButton(leftPos + 114, topPos + 73, 54, 11,
                 Component.literal("Take all"), b -> press(GeneratorMenu.BUTTON_TAKE_ALL)));
     }
 
@@ -53,7 +53,7 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
         g.drawString(this.font, this.title, x + 8, y + 6, NexGui.TEXT, false);
 
         // Readout panel.
-        NexGui.well(g, x + 6, y + 16, 164, 46);
+        NexGui.well(g, x + 6, y + 16, 164, 56);
         int status = menu.data(GeneratorMenu.D_STATUS);
         int statusColor = switch (status) {
             case 0 -> NexGui.GREEN;
@@ -67,38 +67,43 @@ public final class GeneratorScreen extends AbstractContainerScreen<GeneratorMenu
             case 2 -> "Storage full";
             default -> "Disabled";
         };
-        NexGui.led(g, x + 10, y + 22, statusColor);
-        g.drawString(this.font, statusText, x + 20, y + 21, statusColor, false);
-        if (menu.data(GeneratorMenu.D_SPECIALIZED) == 1) {
-            g.drawString(this.font, "Fixed output", x + 100, y + 22, NexGui.MUTED, false);
-        }
+        boolean fixed = menu.data(GeneratorMenu.D_SPECIALIZED) == 1;
+        NexGui.led(g, x + 10, y + 21, statusColor);
+        g.drawString(this.font, statusText, x + 20, y + 20, statusColor, false);
+        if (fixed) g.drawString(this.font, "Fixed output", x + 100, y + 20, NexGui.MUTED, false);
 
         boolean overheating = menu.data(GeneratorMenu.D_OVERHEAT_ENABLED) == 1;
         double heat = menu.data(GeneratorMenu.D_HEAT_PERMILLE) / 1000.0;
         g.drawString(this.font, "Heat", x + 10, y + 35, NexGui.MUTED, false);
         if (overheating) {
-            NexGui.meter(g, x + 34, y + 35, 92, 8, heat);
-            g.drawString(this.font, Math.round(heat * 100) + "%", x + 131, y + 35, NexGui.TEXT, false);
+            NexGui.meter(g, x + 34, y + 35, 80, 8, heat);
+            g.drawString(this.font, Math.round(heat * 100) + "%", x + 118, y + 35, NexGui.TEXT, false);
         } else {
             g.drawString(this.font, "Overheating off", x + 34, y + 35, NexGui.MUTED, false);
         }
 
+        // Coolant slot (plain Ice only).
+        g.drawString(this.font, "Ice", x + 149 + (16 - this.font.width("Ice")) / 2, y + 31, NexGui.STEEL, false);
+
         String cycle = String.format(Locale.ROOT, "%.1f s per output", menu.data(GeneratorMenu.D_INTERVAL_TENTHS) / 10.0);
         g.drawString(this.font, cycle, x + 10, y + 48, NexGui.TEXT, false);
-        if (menu.data(GeneratorMenu.D_SPECIALIZED) == 0) {
+        if (!fixed) {
             String ore = String.format(Locale.ROOT, "Ore %.1f%% (Lv %d)",
                     menu.data(GeneratorMenu.D_CHANCE_TENTHS) / 10.0, menu.data(GeneratorMenu.D_OWNER_LEVEL));
-            g.drawString(this.font, ore, x + 166 - this.font.width(ore), y + 48, NexGui.AMBER, false);
+            g.drawString(this.font, ore, x + 10, y + 59, NexGui.AMBER, false);
         }
 
         // Storage and inventory.
-        g.drawString(this.font, "Output", x + 8, y + 65, NexGui.MUTED, false);
-        g.drawString(this.font, "Inventory", x + 8, y + 133, NexGui.MUTED, false);
-        NexGui.rule(g, x + 6, y + 138, 164);
+        g.drawString(this.font, "Output", x + 8, y + 75, NexGui.MUTED, false);
+        g.drawString(this.font, "Inventory", x + 8, y + 143, NexGui.MUTED, false);
+        NexGui.rule(g, x + 6, y + 148, 164);
         for (int i = 0; i < menu.slots.size(); i++) {
             Slot slot = menu.slots.get(i);
-            if (i < GeneratorMenu.STORAGE_SLOTS) NexGui.outputSlot(g, x + slot.x - 1, y + slot.y - 1);
-            else NexGui.slot(g, x + slot.x - 1, y + slot.y - 1);
+            int cx = x + slot.x - 1;
+            int cy = y + slot.y - 1;
+            if (i < GeneratorMenu.STORAGE_SLOTS) NexGui.outputSlot(g, cx, cy);
+            else if (i == GeneratorMenu.COOLANT_SLOT) NexGui.coolantSlot(g, cx, cy);
+            else NexGui.slot(g, cx, cy);
         }
     }
 

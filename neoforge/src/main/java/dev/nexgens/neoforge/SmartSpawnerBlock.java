@@ -30,6 +30,12 @@ public final class SmartSpawnerBlock extends BaseEntityBlock {
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return MapCodec.unit(this); }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new SmartSpawnerBlockEntity(pos, state); }
 
+    /** BaseEntityBlock defaults to INVISIBLE, which hid the cage model once the block was placed. */
+    @Override
+    protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return net.minecraft.world.level.block.RenderShape.MODEL;
+    }
+
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         if (level.isClientSide() || type != NexGensNeoForge.SMART_SPAWNER_BE_TYPE.get()) return null;

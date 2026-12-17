@@ -34,6 +34,7 @@ public final class AutoGenBlockEntity extends AutoGenBlockEntityCore {
         output.putInt("OverheatTicks", overheatTicksRemaining);
         ContainerHelper.saveAllItems(output, items, true);
         output.store("PendingDrops", ItemStack.CODEC.listOf(), pending);
+        output.store("Coolant", ItemStack.CODEC.listOf(), coolant.isEmpty() ? List.<ItemStack>of() : List.of(coolant));
     }
 
     @Override
@@ -47,6 +48,8 @@ public final class AutoGenBlockEntity extends AutoGenBlockEntityCore {
         heat = Math.max(0.0, Math.min(NexGensNeoForge.MACHINE_SETTINGS.maxHeat(), input.getDoubleOr("Heat", 0.0)));
         overheatTicksRemaining = Math.max(0, Math.min(NexGensNeoForge.MACHINE_SETTINGS.overheatTicks(), input.getIntOr("OverheatTicks", 0)));
         ContainerHelper.loadAllItems(input, items);
+        coolant = input.read("Coolant", ItemStack.CODEC.listOf())
+                .filter(list -> !list.isEmpty()).map(list -> list.get(0)).orElse(ItemStack.EMPTY);
         pending.clear();
         input.read("PendingDrops", ItemStack.CODEC.listOf()).ifPresent(pending::addAll);
     }

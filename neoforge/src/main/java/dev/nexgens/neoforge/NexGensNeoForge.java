@@ -445,8 +445,40 @@ public final class NexGensNeoForge {
         return true;
     }
 
+    /** Right-clicking a Smart Spawner with a spawn egg changes its mob, like a vanilla spawner. */
+    private boolean handleSpawnEgg(PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getLevel().getBlockEntity(event.getPos()) instanceof SmartSpawnerBlockEntityCore target)) return false;
+        ItemStack held = event.getItemStack();
+        String itemKey = BuiltInRegistries.ITEM.getKey(held.getItem()).toString();
+        String suffix = "_spawn_egg";
+        if (!itemKey.endsWith(suffix)) return false;
+        event.setCanceled(true);
+        event.setCancellationResult(NexGensInteractionResults.sidedSuccess(event.getLevel().isClientSide()));
+        if (event.getLevel().isClientSide()) return true;
+        Player player = event.getEntity();
+        if (!target.canAccess(player)) {
+            player.displayClientMessage(Component.literal("You cannot access this Smart Spawner."), true);
+            return true;
+        }
+        String mobId = NexGensIds.canonicalEntityTypeId(itemKey.substring(0, itemKey.length() - suffix.length()));
+        if (mobId == null) {
+            player.displayClientMessage(Component.literal("This spawn egg does not match a known mob."), true);
+            return true;
+        }
+        String mobName = net.minecraft.world.entity.EntityType.byString(mobId)
+                .map(type -> type.getDescription().getString()).orElse(mobId);
+        if (mobId.equals(target.mobId())) {
+            player.displayClientMessage(Component.literal("This Smart Spawner already spawns " + mobName + "."), true);
+            return true;
+        }
+        target.setMobId(mobId);
+        if (!player.isCreative()) held.shrink(1);
+        player.displayClientMessage(Component.literal("Smart Spawner now spawns " + mobName + "."), true);
+        return true;
+    }
+
     private void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (handleSmartSpawnerStack(event)) return;
+        if (handleSmartSpawnerStack(event) || handleSpawnEgg(event)) return;
         NexGensFeatureSettings settings = FEATURE_SETTINGS;
         if (!settings.anvilRestoreEnabled()) return;
         Level level = event.getLevel();

@@ -64,6 +64,12 @@ final class NexGui {
         g.fill(x + 1, y + 16, x + 17, y + 17, 0xFF8A6A2A);
     }
 
+    /** Coolant cell: slot with a pale blue base line. */
+    static void coolantSlot(GuiGraphics g, int x, int y) {
+        slot(g, x, y);
+        g.fill(x + 1, y + 16, x + 17, y + 17, 0xFF5E94A6);
+    }
+
     static void outline(GuiGraphics g, int x, int y, int w, int h, int color) {
         g.fill(x, y, x + w, y + 1, color);
         g.fill(x, y + h - 1, x + w, y + h, color);

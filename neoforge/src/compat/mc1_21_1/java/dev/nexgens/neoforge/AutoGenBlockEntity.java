@@ -45,6 +45,7 @@ public final class AutoGenBlockEntity extends AutoGenBlockEntityCore {
         ListTag pendingTag = new ListTag();
         for (ItemStack stack : pending) pendingTag.add(stack.save(registries));
         tag.put("PendingDrops", pendingTag);
+        if (!coolant.isEmpty()) tag.put("Coolant", coolant.save(registries));
     }
 
     @Override
@@ -58,6 +59,8 @@ public final class AutoGenBlockEntity extends AutoGenBlockEntityCore {
         heat = Math.max(0.0, Math.min(NexGensNeoForge.MACHINE_SETTINGS.maxHeat(), tag.getDouble("Heat")));
         overheatTicksRemaining = Math.max(0, Math.min(NexGensNeoForge.MACHINE_SETTINGS.overheatTicks(), tag.getInt("OverheatTicks")));
         ContainerHelper.loadAllItems(tag, items, registries);
+        coolant = tag.contains("Coolant", CompoundTag.TAG_COMPOUND)
+                ? ItemStack.parse(registries, tag.getCompound("Coolant")).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
         pending.clear();
         if (tag.contains("PendingDrops", CompoundTag.TAG_LIST)) {
             ListTag pendingTag = tag.getList("PendingDrops", CompoundTag.TAG_COMPOUND);

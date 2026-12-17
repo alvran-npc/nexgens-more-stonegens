@@ -49,7 +49,13 @@ check("1.21.1 spawner item data carries block-entity id", '"nexgens:smart_spawne
       (ROOT / "neoforge/src/compat/mc1_21_1/java/dev/nexgens/neoforge/NexGensSmartSpawnerItemData.java").read_text())
 for band in ("mc1_21_1", "mc1_21_11"):
     reg = (ROOT / f"neoforge/src/compat/{band}/java/dev/nexgens/neoforge/client/NexGensClientRenderRegistration.java").read_text()
+    check(f"{band} registers generator hologram renderer", "NexGensGeneratorRenderer::new" in reg)
     check(f"{band} registers custom screens", "GeneratorScreen::new" in reg and "SpawnerScreen::new" in reg)
+
+check("Smart Spawner block is rendered as a model",
+      "RenderShape.MODEL" in (ROOT / "neoforge/src/main/java/dev/nexgens/neoforge/SmartSpawnerBlock.java").read_text())
+check("Smart Spawner mob changes with spawn eggs", "handleSpawnEgg" in src)
+check("generator coolant accepts plain Ice only", "Items.ICE" in src and "PACKED_ICE" not in src and "BLUE_ICE" not in src)
 
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)

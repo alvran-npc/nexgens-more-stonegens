@@ -113,6 +113,22 @@ def gen_bottom():
     save(im, "gen_bottom.png")
 
 
+def gen_emitter():
+    """Small projector pad on top of each generator: steel plate with a flat teal lens."""
+    rng = random.Random(14)
+    im = new()
+    brushed(im, 0, 0, 15, 15, (58, 62, 70), rng, 3, 2)
+    for i in range(16):
+        put(im, i, 0, STEEL_HI); put(im, 0, i, STEEL_HI)
+        put(im, i, 15, STEEL_LO); put(im, 15, i, STEEL_LO)
+    rect(im, 3, 3, 12, 12, EDGE)
+    rect(im, 4, 4, 11, 11, (36, 84, 92))
+    rect(im, 5, 5, 10, 10, (52, 128, 138))
+    rect(im, 6, 6, 9, 9, (92, 182, 190))
+    rect(im, 7, 7, 8, 8, (178, 232, 232))
+    save(im, "gen_emitter.png")
+
+
 # ---------------------------------------------------------------- side with ore window
 STONE = [(118, 118, 120), (128, 128, 130), (106, 106, 108), (96, 96, 99)]
 
@@ -282,7 +298,7 @@ def spawner_core():
 
 
 if __name__ == "__main__":
-    gen_trim(); gen_top(); gen_bottom()
+    gen_trim(); gen_top(); gen_bottom(); gen_emitter()
     for i, (name, kind) in enumerate(KINDS.items()):
         side(kind, f"{name}_side.png", 100 + i)
     spawner_frame(); spawner_base(); spawner_core()

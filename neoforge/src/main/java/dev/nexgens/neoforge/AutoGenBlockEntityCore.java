@@ -57,6 +57,10 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
     protected Mode mode = Mode.COBBLE;
     protected int tickCounter;
     protected double heat;
+    /** Ice placed in the coolant slot; consumed to cool a hot generator. */
+    protected ItemStack coolant = ItemStack.EMPTY;
+    public static final double ICE_USE_THRESHOLD = 0.5; // an Ice is used once heat reaches this share of max
+    public static final double ICE_COOLING = 0.5;       // and removes this share of max heat
     protected int overheatTicksRemaining;
     private boolean storageFull;
     protected AutoGenBlockEntityCore(net.minecraft.world.level.block.entity.BlockEntityType<?> type,
@@ -70,6 +74,7 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
             coolHeat();
             return;
         }
+        if (overheatTicksRemaining == 0) useCoolant(serverLevel);
         if (overheatTicksRemaining > 0) {
             overheatTicksRemaining--;
             if ((overheatTicksRemaining % 10) == 0) {
@@ -107,6 +112,53 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
         return generatorType() == AutoGeneratorType.NETHERITE
                 ? NexGensNeoForge.MACHINE_SETTINGS.overheatNetherite()
                 : NexGensNeoForge.MACHINE_SETTINGS.overheatLegacy();
+    }
+
+    private void useCoolant(ServerLevel level) {
+        if (coolant.isEmpty() || !coolant.is(Items.ICE) || !overheatingEnabled()) return;
+        double max = NexGensNeoForge.MACHINE_SETTINGS.maxHeat();
+        if (max <= 0.0 || heat < max * ICE_USE_THRESHOLD) return;
+        coolant.shrink(1);
+        if (coolant.isEmpty()) coolant = ItemStack.EMPTY;
+        heat = Math.max(0.0, heat - max * ICE_COOLING);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.SNOWFLAKE,
+                worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5,
+                10, 0.22, 0.12, 0.22, 0.01);
+        setChanged();
+    }
+
+    public ItemStack coolant() { return coolant; }
+    public Container coolantView() { return new CoolantContainer(this); }
+
+    /** One-slot view of the coolant for the machine menu. */
+    private static final class CoolantContainer implements Container {
+        private final AutoGenBlockEntityCore owner;
+        CoolantContainer(AutoGenBlockEntityCore owner) { this.owner = owner; }
+        @Override public int getContainerSize() { return 1; }
+        @Override public boolean isEmpty() { return owner.coolant.isEmpty(); }
+        @Override public ItemStack getItem(int slot) { return slot == 0 ? owner.coolant : ItemStack.EMPTY; }
+        @Override public ItemStack removeItem(int slot, int amount) {
+            if (slot != 0 || amount <= 0 || owner.coolant.isEmpty()) return ItemStack.EMPTY;
+            ItemStack out = owner.coolant.split(amount);
+            if (owner.coolant.isEmpty()) owner.coolant = ItemStack.EMPTY;
+            owner.setChanged();
+            return out;
+        }
+        @Override public ItemStack removeItemNoUpdate(int slot) {
+            if (slot != 0) return ItemStack.EMPTY;
+            ItemStack out = owner.coolant;
+            owner.coolant = ItemStack.EMPTY;
+            return out;
+        }
+        @Override public void setItem(int slot, ItemStack stack) {
+            if (slot != 0) return;
+            owner.coolant = stack.isEmpty() ? ItemStack.EMPTY : stack;
+            owner.setChanged();
+        }
+        @Override public void setChanged() { owner.setChanged(); }
+        @Override public boolean stillValid(Player player) { return Container.stillValidBlockEntity(owner, player); }
+        @Override public boolean canPlaceItem(int slot, ItemStack stack) { return stack.is(Items.ICE); }
+        @Override public void clearContent() { owner.coolant = ItemStack.EMPTY; }
     }
 
     private void coolHeat() {
@@ -413,6 +465,10 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
             if (!stack.isEmpty()) Block.popResource(targetLevel, worldPosition, stack.copy());
         }
         pending.clear();
+        if (!coolant.isEmpty()) {
+            Block.popResource(targetLevel, worldPosition, coolant.copy());
+            coolant = ItemStack.EMPTY;
+        }
         setChanged();
     }
 
@@ -511,12 +567,15 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
     public static final class GeneratorMenu extends net.minecraft.world.inventory.AbstractContainerMenu {
         public static final int STORAGE_SLOTS = 27;
         public static final int WIDTH = 176;
-        public static final int HEIGHT = 226;
+        public static final int HEIGHT = 236;
         public static final int STORAGE_X = 8;
-        public static final int STORAGE_Y = 74;
+        public static final int STORAGE_Y = 84;
         public static final int INVENTORY_X = 8;
-        public static final int INVENTORY_Y = 144;
-        public static final int HOTBAR_Y = 202;
+        public static final int INVENTORY_Y = 154;
+        public static final int HOTBAR_Y = 212;
+        public static final int COOLANT_X = 149;
+        public static final int COOLANT_Y = 41;
+        public static final int COOLANT_SLOT = STORAGE_SLOTS + 36;
 
         public static final int D_STATUS = 0;      // statusCode()
         public static final int D_HEAT_PERMILLE = 1;
@@ -558,6 +617,9 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
             for (int col = 0; col < 9; col++) {
                 addSlot(new Slot(inventory, col, INVENTORY_X + col * 18, HOTBAR_Y));
             }
+            Container coolantContainer = generator != null ? generator.coolantView()
+                    : new net.minecraft.world.SimpleContainer(1);
+            addSlot(new CoolantSlot(coolantContainer, 0, COOLANT_X, COOLANT_Y));
             this.data = generator != null ? serverData(generator)
                     : new net.minecraft.world.inventory.SimpleContainerData(DATA_COUNT);
             addDataSlots(this.data);
@@ -599,12 +661,19 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
 
         @Override
         public ItemStack quickMoveStack(Player player, int index) {
-            if (index < 0 || index >= STORAGE_SLOTS) return ItemStack.EMPTY; // storage is take-only
+            if (index < 0 || index >= this.slots.size()) return ItemStack.EMPTY;
             Slot slot = this.slots.get(index);
             if (!slot.hasItem()) return ItemStack.EMPTY;
             ItemStack stack = slot.getItem();
             ItemStack original = stack.copy();
-            if (!moveItemStackTo(stack, STORAGE_SLOTS, STORAGE_SLOTS + 36, true)) return ItemStack.EMPTY;
+            if (index < STORAGE_SLOTS || index == COOLANT_SLOT) {
+                // Output and coolant go back to the player's inventory.
+                if (!moveItemStackTo(stack, STORAGE_SLOTS, STORAGE_SLOTS + 36, true)) return ItemStack.EMPTY;
+            } else if (stack.is(Items.ICE)) {
+                if (!moveItemStackTo(stack, COOLANT_SLOT, COOLANT_SLOT + 1, false)) return ItemStack.EMPTY;
+            } else {
+                return ItemStack.EMPTY;
+            }
             if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();
             return original;
         }
@@ -614,6 +683,12 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
             return generator == null
                     || (!generator.isRemoved() && generator.canAccess(player)
                     && Container.stillValidBlockEntity(generator, player));
+        }
+
+        /** Accepts plain Ice only (not packed or blue ice). */
+        private static final class CoolantSlot extends Slot {
+            CoolantSlot(Container container, int index, int x, int y) { super(container, index, x, y); }
+            @Override public boolean mayPlace(ItemStack stack) { return stack.is(Items.ICE); }
         }
 
         /** Output slots never accept items. */

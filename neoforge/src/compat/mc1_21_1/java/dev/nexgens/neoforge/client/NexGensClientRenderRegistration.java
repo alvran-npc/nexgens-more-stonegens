@@ -22,5 +22,7 @@ public final class NexGensClientRenderRegistration {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(NexGensNeoForge.SMART_SPAWNER_BE_TYPE.get(),
                 NexGensSmartSpawnerRenderer::new);
+        event.registerBlockEntityRenderer(NexGensNeoForge.AUTO_BE_TYPE.get(),
+                NexGensGeneratorRenderer::new);
     }
 }
