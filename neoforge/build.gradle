@@ -137,6 +137,8 @@ tasks.withType(JavaCompile).configureEach {
     options.release = Integer.parseInt(mc.getProperty('java_version'))
     options.compilerArgs += ["-AoutRefMapFile=${buildDir}/generated/mixin/nexgens-neoforge.refmap.json"]
     doFirst { file("${buildDir}/generated/mixin").mkdirs() }
+    // Declared as an output so a cached/up-to-date compile restores the refmap too.
+    outputs.file(layout.buildDirectory.file('generated/mixin/nexgens-neoforge.refmap.json'))
 }
 
 
@@ -163,4 +165,9 @@ tasks.register('stageMixinRefmap', Copy) {
 tasks.named('jar', Jar) {
     dependsOn tasks.named('stageMixinRefmap')
     from(stagedMixinRefmapDirectory)
+    doFirst {
+        if (!new File(stagedMixinRefmapDirectory.get().asFile, 'nexgens-neoforge.refmap.json').isFile()) {
+            throw new GradleException('nexgens-neoforge.refmap.json was not staged; the JAR would be missing its Mixin refmap.')
+        }
+    }
 }
