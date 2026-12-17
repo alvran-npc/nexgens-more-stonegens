@@ -1,6 +1,0 @@
-{
-  "parent": "nexgens:block/generator_base",
-  "textures": {
-    "side": "nexgens:block/gold_auto_generator_side"
-  }
-}
