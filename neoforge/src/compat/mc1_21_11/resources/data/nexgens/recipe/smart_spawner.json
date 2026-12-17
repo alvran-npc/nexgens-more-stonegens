@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "DCD",
+    "XXX"
+  ],
+  "key": {
+    "A": "minecraft:smooth_stone",
+    "D": "minecraft:nether_star",
+    "C": "minecraft:spawner",
+    "X": "minecraft:obsidian"
+  },
+  "result": {
+    "id": "nexgens:smart_spawner",
+    "count": 1
+  }
+}
