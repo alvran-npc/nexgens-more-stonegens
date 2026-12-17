@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "nexgens:block/copper_auto_generator"
+    }
+  }
+}

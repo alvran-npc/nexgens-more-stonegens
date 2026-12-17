@@ -1,0 +1,6 @@
+{
+  "parent": "nexgens:block/generator_base",
+  "textures": {
+    "side": "nexgens:block/auto_cobble_nether_gens_side"
+  }
+}

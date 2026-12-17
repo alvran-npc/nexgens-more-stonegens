@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "nexgens:block/coal_auto_generator"
+    }
+  }
+}
