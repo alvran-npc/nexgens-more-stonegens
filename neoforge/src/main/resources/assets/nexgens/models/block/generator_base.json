@@ -896,6 +896,122 @@
     },
     {
       "from": [
+        1,
+        2,
+        0.9900000000000002
+      ],
+      "to": [
+        15,
+        14,
+        0.9900000000000002
+      ],
+      "faces": {
+        "north": {
+          "texture": "#glow",
+          "uv": [
+            1,
+            2,
+            15,
+            14
+          ],
+          "light_emission": 15,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        1,
+        2,
+        15.01
+      ],
+      "to": [
+        15,
+        14,
+        15.01
+      ],
+      "faces": {
+        "south": {
+          "texture": "#glow",
+          "uv": [
+            1,
+            2,
+            15,
+            14
+          ],
+          "light_emission": 15,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        15.01,
+        2,
+        1
+      ],
+      "to": [
+        15.01,
+        14,
+        15
+      ],
+      "faces": {
+        "east": {
+          "texture": "#glow",
+          "uv": [
+            1,
+            2,
+            15,
+            14
+          ],
+          "light_emission": 15,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        0.9900000000000002,
+        2,
+        1
+      ],
+      "to": [
+        0.9900000000000002,
+        14,
+        15
+      ],
+      "faces": {
+        "west": {
+          "texture": "#glow",
+          "uv": [
+            1,
+            2,
+            15,
+            14
+          ],
+          "light_emission": 15,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
         0,
         2,
         0
@@ -1333,7 +1449,12 @@
             5,
             11,
             11
-          ]
+          ],
+          "light_emission": 15,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15
+          }
         },
         "north": {
           "texture": "#trim"
@@ -1352,5 +1473,6 @@
         }
       }
     }
-  ]
+  ],
+  "render_type": "minecraft:cutout"
 }

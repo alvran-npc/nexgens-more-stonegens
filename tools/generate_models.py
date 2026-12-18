@@ -58,6 +58,15 @@ for side in SIDES:
     # discharge chute under the window
     lo, hi = transform([6, 2, 15], [10, 4, 16.5], side)
     elements.append(box(lo, hi, all_faces("#bottom")))
+# emissive ore overlay: a flat quad just in front of each side, sparse texture (ore pixels only)
+for side in SIDES:
+    lo, hi = transform([1, 2, 15.01], [15, 14, 15.01], side)
+    glow_face = face("#glow", [1, 2, 15, 14])
+    glow_face["light_emission"] = 15                                   # vanilla (1.21.5+)
+    glow_face["neoforge_data"] = {"block_light": 15, "sky_light": 15}  # NeoForge 1.21.1
+    el = box(lo, hi, {side: glow_face})
+    el["shade"] = False
+    elements.append(el)
 # corner posts
 for x, z in ((0, 0), (14, 0), (0, 14), (14, 14)):
     elements.append(box([x, 2, z], [x + 2, 14, z + 2], {**{s: face("#trim", [0, 2, 2, 14]) for s in SIDES}, "up": face("#trim", [0, 0, 2, 2])}))
@@ -65,13 +74,24 @@ for x, z in ((0, 0), (14, 0), (0, 14), (14, 14)):
 elements.append(box([0, 14, 0], [16, 16, 16], {"up": face("#top"), "down": face("#trim"), **{s: face("#trim", [0, 0, 16, 2]) for s in SIDES}}))
 for x, z in ((1, 1), (12, 1), (1, 12), (12, 12)):
     elements.append(box([x, 16, z], [x + 3, 17, z + 3], all_faces("#trim")))
-elements.append(box([5, 16, 5], [11, 17, 11], {"up": face("#emitter", [5, 5, 11, 11]), **{f: face("#trim") for f in SIDES}, "down": face("#trim")}))
+emit_top = face("#emitter", [5, 5, 11, 11])
+emit_top["light_emission"] = 15
+emit_top["neoforge_data"] = {"block_light": 15, "sky_light": 15}
+elements.append(box([5, 16, 5], [11, 17, 11], {"up": emit_top, **{f: face("#trim") for f in SIDES}, "down": face("#trim")}))
 
 base = {
     "credit": "Original NexGens generator model.", "ambientocclusion": True, "parent": "minecraft:block/block",
     "textures": {"particle": "nexgens:block/gen_trim", "trim": "nexgens:block/gen_trim", "top": "nexgens:block/gen_top",
                  "bottom": "nexgens:block/gen_bottom", "emitter": "nexgens:block/gen_emitter"},
     "display": DISPLAY, "elements": elements,
+    "render_type": "minecraft:cutout",
 }
 json.dump(base, open(A / "models/block/generator_base.json", "w"), indent=2)
 print(len(elements), "elements")
+
+NAMES = ["auto_cobble_nether_gens"] + [n + "_auto_generator" for n in
+         "stone coal iron copper gold diamond emerald lapis amethyst netherite".split()]
+for n in NAMES:
+    json.dump({"parent": "nexgens:block/generator_base",
+               "textures": {"side": f"nexgens:block/{n}_side", "glow": f"nexgens:block/{n}_glow"}},
+              open(A / f"models/block/{n}.json", "w"), indent=2)

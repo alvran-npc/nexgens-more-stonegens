@@ -8,9 +8,9 @@ import net.minecraft.world.item.Items;
 public final class GeneratorHologram {
     private GeneratorHologram() { }
 
-    public static Item item(AutoGeneratorType type) {
+    public static Item item(AutoGeneratorType type, AutoGenBlockEntityCore.Mode mode) {
         return switch (type) {
-            case LEGACY -> Items.COBBLESTONE;
+            case LEGACY -> mode == AutoGenBlockEntityCore.Mode.NETHER ? Items.NETHERRACK : Items.COBBLESTONE;
             case STONE -> Items.STONE;
             case COAL -> Items.COAL_BLOCK;
             case COPPER -> Items.COPPER_BLOCK;

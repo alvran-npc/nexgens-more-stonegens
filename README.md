@@ -1,78 +1,52 @@
 # NexGens
 
-## 1. Mod Description
-NexGens adds automated resource generators and configurable machine systems for survival, Skyblock, and OneBlock worlds. It also adds utility features for vanilla spawners and anvils.
+Automatic resource generators and a Smart Spawner for survival, Skyblock and OneBlock worlds. Built for NeoForge on Minecraft 1.21.1 and 1.21.11 (Java 21). No other mods are required.
 
-## 2. Features
-- Ten dedicated resource generators with individual output pools and production intervals.
-- Auto Cobble Nether Gens with Cobblestone and Basalt modes, management GUI, Generator Storage, owner/access rules, and hopper output.
-- Generators need no power or fuel: place one and it starts working.
-- Custom machine screens (not chest menus) for generators and the Smart Spawner, drawn in a flat matte style.
-- Configurable overheating, cooldown, passive cooling, smoke effects, and heat display.
-- All Auto Generators have no durability or repair requirement.
-- Auto Cobble Nether Gens can be broken with an Iron Pickaxe or better. Creative mode and operators keep their bypass.
-- Vanilla spawners can be collected using a Netherite Pickaxe with Silk Touch. The dropped item remains `minecraft:spawner` and keeps its mob type.
-- Chipped and Damaged Anvils can be restored one stage at a time using the configured repair item.
-- Smart Spawner uses an original 3D cage model with a client-side rotating mob preview. It simulates mob kills without spawning entities, stores loot and experience, and supports stacking, paginated storage, filtering, and hopper extraction.
+## Generators
+- **Auto Cobble Nether Gens** produces Cobblestone or Basalt. Switch the mode in its screen.
+- **Ten resource generators**: Stone, Coal, Copper, Iron, Lapis, Gold, Amethyst, Diamond, Emerald and Netherite. Each has its own output and speed.
 
-## 3. Dependencies
-- Minecraft Java Edition.
-- NeoForge for the matching Minecraft profile.
-- Java 21.
-- No additional mods are required by the included NeoForge source.
+Place a generator and it starts working. Right-click it to open its screen, where you can see its status and heat, take the output or switch the mode. Hoppers can pull items out of it. Generators glow while working and show a hologram of what they produce.
 
-## 4. Recipes
+**Overheating:** heat builds up as a generator works. If it gets too hot it shuts down for a while. Put regular Ice in the coolant slot to cool it: at 50% heat one Ice is used and removes half of the maximum heat. Packed Ice and Blue Ice do not work.
+
+## Smart Spawner
+Gives mob loot and experience without spawning any mobs.
+- Right-click it to open the screen: stored loot (paged), experience, stack size and filter.
+- Right-click with a spawn egg to change its mob.
+- Right-click with another Smart Spawner to stack them.
+- Filter mode keeps only the items you allow.
+- Hoppers can pull loot out of it.
+
+Vanilla spawners can be picked up with a Netherite Pickaxe with Silk Touch and keep their mob. Chipped and Damaged Anvils can be repaired one stage at a time with the configured repair item.
+
+## Recipes
 **Auto Cobble Nether Gens**
-
 ```text
 QQQ
 NUE
 OOO
 ```
-- `Q` = Smooth Stone
-- `N` = Lava Bucket
-- `U` = Blue Ice
-- `E` = Water Bucket
-- `O` = Obsidian
+Q = Smooth Stone, N = Lava Bucket, U = Blue Ice, E = Water Bucket, O = Obsidian
 
 **Smart Spawner**
-
 ```text
 AAA
 DCD
 XXX
 ```
-- `A` = Smooth Stone
-- `D` = Nether Star
-- `C` = Vanilla Monster Spawner
-- `X` = Obsidian
+A = Smooth Stone, D = Nether Star, C = Vanilla Monster Spawner (its mob is kept), X = Obsidian
 
-The crafted Smart Spawner keeps the mob type of the vanilla spawner used in the center slot.
-
-**Dedicated Auto Generators**
-
-Stone, Coal, Copper, Iron, Lapis, Gold, Amethyst, Diamond, Emerald, and Netherite Auto Generators each have an individual Crafting Table recipe.
-
-**Netherite Auto Generator**
-
+**Resource generators** each have their own crafting table recipe. The Netherite Auto Generator needs a Diamond Auto Generator, 8 Netherite Blocks, 3 Tinted Glass and 3 Obsidian:
 ```text
 XXX
 FOF
 DDD
 ```
-- `X` = Tinted Glass (1 per slot)
-- `F` = Netherite Block (4 in each F slot; 8 total)
-- `O` = Diamond Auto Generator (1)
-- `D` = Obsidian (1 per slot)
+X = Tinted Glass, F = 4 Netherite Blocks each, O = Diamond Auto Generator, D = Obsidian
 
-The result is crafted in a normal Crafting Table. The result appears only when both F slots contain four Netherite Blocks each.
+## Configuration
+Settings are in the `config/nexgens` folder: generator speeds and outputs, overheating and Smart Spawner limits.
 
-## 5. Supported Mods and Unsupported Mods
-- This source package contains NeoForge compatibility profiles for Minecraft 1.21.1 and 1.21.11.
-- Fabric is not included in this source package.
-- No third-party mod compatibility has been verified for this update.
-
-## 6. Version
-- Mod version: `0.0.3`.
-- Configured NeoForge Minecraft profiles: `1.21.1` and `1.21.11`.
-- Final JAR compilation and in-game testing for the latest source revision are pending; neither profile is claimed as fully tested yet.
+## Status
+Version 0.0.3 (in development). The latest changes have not been fully tested in game yet.

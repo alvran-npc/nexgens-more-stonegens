@@ -270,6 +270,20 @@ public abstract class SmartSpawnerBlockEntityCore extends BlockEntity implements
             mobId = "minecraft:pig";
         } else mobId = canonicalId;
         setChanged();
+        // The client renders the mob preview, so it must know the mob type.
+        if (level != null && !level.isClientSide()) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("MobId", mobId);
+        return tag;
     }
 
     public int remainingStackCapacity() {

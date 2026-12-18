@@ -14,14 +14,14 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
 
 /** Floating, slowly rotating block above each generator that shows what it produces. */
 public final class NexGensGeneratorRenderer implements BlockEntityRenderer<AutoGenBlockEntity> {
     private static final int FULL_BRIGHT = 0xF000F0;
     private final ItemRenderer itemRenderer;
-    private final Map<dev.nexgens.common.AutoGeneratorType, ItemStack> stacks = new EnumMap<>(dev.nexgens.common.AutoGeneratorType.class);
+    private final Map<net.minecraft.world.item.Item, ItemStack> stacks = new HashMap<>();
 
     public NexGensGeneratorRenderer(BlockEntityRendererProvider.Context context) {
         this.itemRenderer = context.getItemRenderer();
@@ -32,8 +32,8 @@ public final class NexGensGeneratorRenderer implements BlockEntityRenderer<AutoG
                        MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
         Level level = blockEntity.getLevel();
         if (level == null || !(blockEntity.getBlockState().getBlock() instanceof AutoGenBlock block)) return;
-        ItemStack stack = stacks.computeIfAbsent(block.generatorType(),
-                type -> new ItemStack(GeneratorHologram.item(type)));
+        ItemStack stack = stacks.computeIfAbsent(
+                GeneratorHologram.item(block.generatorType(), blockEntity.mode()), ItemStack::new);
         float time = level.getGameTime() + partialTick;
         poseStack.pushPose();
         poseStack.translate(0.5, 1.42 + Math.sin(time * 0.08) * 0.05, 0.5);

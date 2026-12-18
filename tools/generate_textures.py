@@ -139,14 +139,26 @@ def stone_fill(im, rng, palette=STONE):
             put(im, x, y, rng.choice(palette))
 
 
+GLOW = None  # emissive overlay being built for the current side texture
+GLOW_SKIP_MAIN = False
+
+
+def glow(x, y, c):
+    if GLOW is not None:
+        GLOW.putpixel((x, y), (c[0], c[1], c[2], 255))
+
+
 def cluster(im, rng, cx, cy, main, light, dark, size=3):
     shape = [(0, 0), (1, 0), (0, 1), (-1, 0), (0, -1), (1, 1)][:size + 2]
     for dx, dy in shape:
         x, y = cx + dx, cy + dy
         if 4 <= x <= 11 and 5 <= y <= 10:
-            put(im, x, y, rng.choice([main, main, light, dark]))
+            c = rng.choice([main, main, light, dark])
+            put(im, x, y, c)
+            if c == light or (c == main and not GLOW_SKIP_MAIN): glow(x, y, c)
     if 4 <= cx <= 11 and 5 <= cy <= 10:
         put(im, cx, cy, light)
+        glow(cx, cy, light)
 
 
 def ore_window(im, kind, rng):
@@ -164,6 +176,7 @@ def ore_window(im, kind, rng):
         for y in range(5, 11):
             put(im, 8, y, (28, 29, 32))
         put(im, 8, 10, (214, 108, 36)); put(im, 8, 9, (170, 78, 28))
+        glow(8, 10, (214, 108, 36)); glow(8, 9, (170, 78, 28))
         return
     if kind == "netherite":
         pal = [(88, 62, 52), (100, 72, 60), (76, 54, 46), (68, 48, 42)]
@@ -193,7 +206,9 @@ def ore_window(im, kind, rng):
         for x, h in ((5, 3), (7, 4), (9, 3), (10, 2)):
             for i in range(h):
                 put(im, x, 10 - i, dark if i == 0 else main)
+                if i: glow(x, 10 - i, main)
             put(im, x, 10 - h + 1, light)
+            glow(x, 10 - h + 1, light)
         return
     for cx, cy in ((5, 6), (8, 8), (10, 6), (6, 9)):
         cluster(im, rng, cx, cy, main, light, dark)
@@ -208,8 +223,11 @@ ACCENT = {
 
 
 def side(kind, name, seed):
+    global GLOW, GLOW_SKIP_MAIN
     rng = random.Random(seed)
     im = new()
+    GLOW = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    GLOW_SKIP_MAIN = kind == "coal"  # coal ore is black; only its pale flecks glow
     brushed(im, 0, 0, 15, 15, (76, 82, 91), rng, 3, 2)
     # edges where the plate meets posts and cap
     for y in range(2, 14):
@@ -239,7 +257,9 @@ def side(kind, name, seed):
     lamp = ACCENT[kind]
     put(im, 13, 12, lamp)
     put(im, 13, 11, mul(lamp, 0.45))
+    glow(13, 12, lamp)
     save(im, name)
+    save(GLOW, name.replace("_side.png", "_glow.png"))
 
 
 KINDS = {

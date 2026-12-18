@@ -17,6 +17,7 @@ public final class NexGensRegistrations {
         return NexGensNeoForge.BLOCKS.registerBlock(type.registryId(),
                 properties -> new AutoGenBlock(properties, type),
                 BlockBehaviour.Properties.of().strength(1.5F, 6.0F).sound(SoundType.METAL)
+                        .lightLevel(state -> state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT) ? 13 : 6)
                         .pushReaction(PushReaction.BLOCK).noOcclusion());
     }
     public static Supplier<Item> registerItem(AutoGeneratorType type, Supplier<AutoGenBlock> block) {

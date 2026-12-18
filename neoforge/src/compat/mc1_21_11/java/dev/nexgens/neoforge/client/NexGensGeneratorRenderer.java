@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
 
 /** Floating, slowly rotating block above each generator that shows what it produces. */
@@ -27,7 +27,7 @@ public final class NexGensGeneratorRenderer
         implements BlockEntityRenderer<AutoGenBlockEntity, NexGensGeneratorRenderer.State> {
     private static final int FULL_BRIGHT = 0xF000F0;
     private final ItemModelResolver itemModelResolver;
-    private final Map<dev.nexgens.common.AutoGeneratorType, ItemStack> stacks = new EnumMap<>(dev.nexgens.common.AutoGeneratorType.class);
+    private final Map<net.minecraft.world.item.Item, ItemStack> stacks = new HashMap<>();
 
     public NexGensGeneratorRenderer(BlockEntityRendererProvider.Context context) {
         this.itemModelResolver = context.itemModelResolver();
@@ -51,8 +51,8 @@ public final class NexGensGeneratorRenderer
         Level level = blockEntity.getLevel();
         state.visible = false;
         if (level == null || !(blockEntity.getBlockState().getBlock() instanceof AutoGenBlock block)) return;
-        ItemStack stack = stacks.computeIfAbsent(block.generatorType(),
-                type -> new ItemStack(GeneratorHologram.item(type)));
+        ItemStack stack = stacks.computeIfAbsent(
+                GeneratorHologram.item(block.generatorType(), blockEntity.mode()), ItemStack::new);
         itemModelResolver.updateForTopItem(state.item, stack, ItemDisplayContext.FIXED, level, null, 0);
         float time = level.getGameTime() + partialTick;
         state.spin = time * 2.0F;

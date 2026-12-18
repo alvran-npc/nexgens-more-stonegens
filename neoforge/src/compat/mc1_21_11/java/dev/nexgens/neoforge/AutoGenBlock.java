@@ -32,6 +32,12 @@ public final class AutoGenBlock extends BaseEntityBlock {
     public AutoGenBlock(BlockBehaviour.Properties properties, AutoGeneratorType generatorType) {
         super(properties);
         this.generatorType = generatorType;
+        registerDefaultState(stateDefinition.any().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {
+        builder.add(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT);
     }
 
     public AutoGeneratorType generatorType() { return generatorType; }

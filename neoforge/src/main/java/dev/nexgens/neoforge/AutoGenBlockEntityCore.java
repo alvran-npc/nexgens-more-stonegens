@@ -12,6 +12,7 @@ import dev.nexgens.common.ResourceDropResolver;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -69,6 +70,28 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
     }
 
     protected final void tickServer(ServerLevel serverLevel) {
+        tickMachine(serverLevel);
+        updateLightAndSound(serverLevel);
+    }
+
+    /** Lit state drives the block light; sounds are audible machine feedback. */
+    private void updateLightAndSound(ServerLevel level) {
+        int status = statusCode();
+        boolean running = status == 0;
+        BlockState state = getBlockState();
+        if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT) && state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT) != running) {
+            level.setBlock(worldPosition, state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, running), 3);
+        }
+        long phase = Math.floorMod(level.getGameTime() + worldPosition.asLong(), 60L);
+        if (running && phase == 0L) {
+            level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.BEACON_AMBIENT, net.minecraft.sounds.SoundSource.BLOCKS, 0.22F, 1.6F);
+        }
+        if (overheatTicksRemaining > 0 && phase % 20L == 0L) {
+            level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.FIRE_AMBIENT, net.minecraft.sounds.SoundSource.BLOCKS, 0.9F, 1.0F);
+        }
+    }
+
+    private void tickMachine(ServerLevel serverLevel) {
         AutoGeneratorSettings config = NexGensNeoForge.AUTO_SETTINGS;
         if (!config.enabled()) {
             coolHeat();
@@ -102,6 +125,7 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
             if (heat >= NexGensNeoForge.MACHINE_SETTINGS.maxHeat()) {
                 overheatTicksRemaining = NexGensNeoForge.MACHINE_SETTINGS.overheatTicks();
                 heat = 0.0;
+                serverLevel.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.GENERIC_BURN, net.minecraft.sounds.SoundSource.BLOCKS, 0.9F, 0.9F);
             }
         }
         setChanged();
@@ -121,6 +145,7 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
         coolant.shrink(1);
         if (coolant.isEmpty()) coolant = ItemStack.EMPTY;
         heat = Math.max(0.0, heat - max * ICE_COOLING);
+        level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH, net.minecraft.sounds.SoundSource.BLOCKS, 0.7F, 1.0F);
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.SNOWFLAKE,
                 worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5,
                 10, 0.22, 0.12, 0.22, 0.01);
@@ -488,6 +513,7 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
         } catch (IllegalArgumentException ignored) {
             ownerId = null;
         }
+        syncToClients();
         ownerName = ownerNameValue == null || ownerNameValue.isBlank() ? "Unknown" : ownerNameValue;
         heat = Double.isFinite(heatValue) ? Math.max(0.0, Math.min(NexGensNeoForge.MACHINE_SETTINGS.maxHeat(), heatValue)) : 0.0;
         overheatTicksRemaining = Math.max(0, Math.min(NexGensNeoForge.MACHINE_SETTINGS.overheatTicks(), overheatValue));
@@ -507,11 +533,29 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
     public AutoGeneratorType generatorType() {
         return getBlockState().getBlock() instanceof AutoGenBlock block ? block.generatorType() : AutoGeneratorType.LEGACY;
     }
+    /** The client needs the mode to show the right hologram, so only that is sent. */
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("Mode", mode.name());
+        return tag;
+    }
+
+    private void syncToClients() {
+        if (level != null && !level.isClientSide()) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+    }
+
     public void toggleMode() {
         if (!canMutateInventory() || generatorType().isSpecialized()) return;
         mode = mode == Mode.COBBLE ? Mode.NETHER : Mode.COBBLE;
         tickCounter = 0;
         setChanged();
+        syncToClients();
     }
     /** 0 running, 1 overheated, 2 storage full, 3 disabled. */
     public int statusCode() {
