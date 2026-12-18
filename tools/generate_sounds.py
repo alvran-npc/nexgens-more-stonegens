@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synthesises the three generator sounds and encodes them to .ogg (needs numpy + ffmpeg)."""
+"""Synthesises the overheat and cooling sounds and encodes them to .ogg (needs numpy + ffmpeg)."""
 import subprocess, wave
 from pathlib import Path
 import numpy as np
@@ -83,5 +83,6 @@ def cool():
 
 
 if __name__ == "__main__":
-    work(); overheat(); cool()
+    # generator_work reuses the vanilla beacon hum (see sounds.json); only the other two are synthesised.
+    overheat(); cool()
     print("sounds written to", OUT)

@@ -84,7 +84,7 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
         }
         long phase = Math.floorMod(level.getGameTime() + worldPosition.asLong(), 60L);
         if (running && phase == 0L) {
-            level.playSound(null, worldPosition, NexGensNeoForge.GENERATOR_WORK_SOUND.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.6F, 1.0F);
+            level.playSound(null, worldPosition, NexGensNeoForge.GENERATOR_WORK_SOUND.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.22F, 1.6F);
         }
         if (overheatTicksRemaining > 0 && phase % 20L == 0L) {
             level.playSound(null, worldPosition, NexGensNeoForge.GENERATOR_OVERHEAT_SOUND.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.9F, 1.0F);

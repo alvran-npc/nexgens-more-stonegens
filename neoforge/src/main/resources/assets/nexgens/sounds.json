@@ -3,7 +3,7 @@
     "subtitle": "subtitles.nexgens.generator_work",
     "sounds": [
       {
-        "name": "nexgens:generator_work",
+        "name": "minecraft:block/beacon/ambient",
         "stream": false
       }
     ]
