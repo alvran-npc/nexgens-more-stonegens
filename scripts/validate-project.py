@@ -57,5 +57,10 @@ check("Smart Spawner block is rendered as a model",
 check("Smart Spawner mob changes with spawn eggs", "handleSpawnEgg" in src)
 check("generator coolant accepts plain Ice only", "Items.ICE" in src and "PACKED_ICE" not in src and "BLUE_ICE" not in src)
 
+sounds = json.load(open(A / "sounds.json"))
+check("every sound event has an .ogg file", all((A / "sounds" / (v["sounds"][0]["name"].split(":")[1] + ".ogg")).is_file() for v in sounds.values()))
+lang = json.load(open(A / "lang/en_us.json"))
+check("every sound has a subtitle", all(v["subtitle"] in lang for v in sounds.values()))
+
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)

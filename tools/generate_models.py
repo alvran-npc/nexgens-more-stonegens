@@ -70,10 +70,8 @@ for side in SIDES:
 # corner posts
 for x, z in ((0, 0), (14, 0), (0, 14), (14, 14)):
     elements.append(box([x, 2, z], [x + 2, 14, z + 2], {**{s: face("#trim", [0, 2, 2, 14]) for s in SIDES}, "up": face("#trim", [0, 0, 2, 2])}))
-# cap with corner studs and a projector pad for the hologram
+# cap with a projector pad for the hologram
 elements.append(box([0, 14, 0], [16, 16, 16], {"up": face("#top"), "down": face("#trim"), **{s: face("#trim", [0, 0, 16, 2]) for s in SIDES}}))
-for x, z in ((1, 1), (12, 1), (1, 12), (12, 12)):
-    elements.append(box([x, 16, z], [x + 3, 17, z + 3], all_faces("#trim")))
 emit_top = face("#emitter", [5, 5, 11, 11])
 emit_top["light_emission"] = 15
 emit_top["neoforge_data"] = {"block_light": 15, "sky_light": 15}

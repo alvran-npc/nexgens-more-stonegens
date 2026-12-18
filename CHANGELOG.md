@@ -5,7 +5,7 @@
 ### New
 - Generators light up while working and dim when idle, overheated, full or disabled. Ore windows and the projector pad glow, which also works with shader packs that support emissive block models.
 - Generators show a rotating hologram of what they produce. Auto Cobble Nether Gens shows Cobblestone or Netherrack depending on its mode.
-- Machine sounds: a soft hum while working, a burning sound on overheat, and a hissing sound when Ice cools the generator.
+- Custom machine sounds: a motor whir while working ("Generator Work"), crackling fire on overheat, and a hiss when Ice cools the generator.
 - Coolant slot on every generator. Put regular Ice in it (not Packed or Blue Ice): at 50% heat one Ice is used and removes 50% of the maximum heat.
 - Smart Spawner: right-click with a spawn egg to change its mob. The mob shown inside now matches.
 

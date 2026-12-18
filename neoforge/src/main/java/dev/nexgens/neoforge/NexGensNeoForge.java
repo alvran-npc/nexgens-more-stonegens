@@ -73,6 +73,11 @@ public final class NexGensNeoForge {
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID);
     public static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
+    public static final DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS =
+            DeferredRegister.create(Registries.SOUND_EVENT, MOD_ID);
+    public static final Supplier<net.minecraft.sounds.SoundEvent> GENERATOR_WORK_SOUND = registerSound("generator_work");
+    public static final Supplier<net.minecraft.sounds.SoundEvent> GENERATOR_OVERHEAT_SOUND = registerSound("generator_overheat");
+    public static final Supplier<net.minecraft.sounds.SoundEvent> GENERATOR_COOL_SOUND = registerSound("generator_cool");
     public static final DeferredRegister<MenuType<?>> MENUS =
             DeferredRegister.create(Registries.MENU, MOD_ID);
     public static final Supplier<MenuType<AutoGenBlockEntityCore.GeneratorMenu>> GENERATOR_MENU_TYPE =
@@ -83,6 +88,11 @@ public final class NexGensNeoForge {
             MENUS.register("smart_spawner", () -> new MenuType<>(
                     (id, inventory) -> new SmartSpawnerBlockEntityCore.SpawnerMenu(id, inventory),
                     FeatureFlags.DEFAULT_FLAGS));
+
+    private static Supplier<net.minecraft.sounds.SoundEvent> registerSound(String name) {
+        return SOUNDS.register(name, () -> net.minecraft.sounds.SoundEvent.createVariableRangeEvent(
+                NexGensIds.fromNamespaceAndPath(MOD_ID, name)));
+    }
 
     private static Supplier<AutoGenBlock> registerBlock(AutoGeneratorType type) {
         return NexGensRegistrations.registerBlock(type);
@@ -147,6 +157,7 @@ public final class NexGensNeoForge {
         BLOCK_ENTITIES.register(modEventBus);
         TABS.register(modEventBus);
         MENUS.register(modEventBus);
+        SOUNDS.register(modEventBus);
         modEventBus.addListener(this::registerCapabilities);
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
         NeoForge.EVENT_BUS.addListener(this::onItemCrafted);

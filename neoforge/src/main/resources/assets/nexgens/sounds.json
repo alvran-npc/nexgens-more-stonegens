@@ -1,0 +1,29 @@
+{
+  "generator_work": {
+    "subtitle": "subtitles.nexgens.generator_work",
+    "sounds": [
+      {
+        "name": "nexgens:generator_work",
+        "stream": false
+      }
+    ]
+  },
+  "generator_overheat": {
+    "subtitle": "subtitles.nexgens.generator_overheat",
+    "sounds": [
+      {
+        "name": "nexgens:generator_overheat",
+        "stream": false
+      }
+    ]
+  },
+  "generator_cool": {
+    "subtitle": "subtitles.nexgens.generator_cool",
+    "sounds": [
+      {
+        "name": "nexgens:generator_cool",
+        "stream": false
+      }
+    ]
+  }
+}

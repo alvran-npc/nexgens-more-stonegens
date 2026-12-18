@@ -84,10 +84,10 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
         }
         long phase = Math.floorMod(level.getGameTime() + worldPosition.asLong(), 60L);
         if (running && phase == 0L) {
-            level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.BEACON_AMBIENT, net.minecraft.sounds.SoundSource.BLOCKS, 0.22F, 1.6F);
+            level.playSound(null, worldPosition, NexGensNeoForge.GENERATOR_WORK_SOUND.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.6F, 1.0F);
         }
         if (overheatTicksRemaining > 0 && phase % 20L == 0L) {
-            level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.FIRE_AMBIENT, net.minecraft.sounds.SoundSource.BLOCKS, 0.9F, 1.0F);
+            level.playSound(null, worldPosition, NexGensNeoForge.GENERATOR_OVERHEAT_SOUND.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.9F, 1.0F);
         }
     }
 
@@ -125,7 +125,7 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
             if (heat >= NexGensNeoForge.MACHINE_SETTINGS.maxHeat()) {
                 overheatTicksRemaining = NexGensNeoForge.MACHINE_SETTINGS.overheatTicks();
                 heat = 0.0;
-                serverLevel.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.GENERIC_BURN, net.minecraft.sounds.SoundSource.BLOCKS, 0.9F, 0.9F);
+                serverLevel.playSound(null, worldPosition, NexGensNeoForge.GENERATOR_OVERHEAT_SOUND.get(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 0.85F);
             }
         }
         setChanged();
@@ -145,7 +145,7 @@ public abstract class AutoGenBlockEntityCore extends BlockEntity implements Worl
         coolant.shrink(1);
         if (coolant.isEmpty()) coolant = ItemStack.EMPTY;
         heat = Math.max(0.0, heat - max * ICE_COOLING);
-        level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH, net.minecraft.sounds.SoundSource.BLOCKS, 0.7F, 1.0F);
+        level.playSound(null, worldPosition, NexGensNeoForge.GENERATOR_COOL_SOUND.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.8F, 1.0F);
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.SNOWFLAKE,
                 worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5,
                 10, 0.22, 0.12, 0.22, 0.01);

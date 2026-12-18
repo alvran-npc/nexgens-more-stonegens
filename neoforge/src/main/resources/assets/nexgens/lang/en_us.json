@@ -29,5 +29,8 @@
   "item.nexgens.smart_spawner": "Smart Spawner",
   "message.nexgens.smart_spawner_same_mob": "Only Smart Spawners of the same mob type can be stacked.",
   "message.nexgens.smart_spawner_stack_added": "Added %s Smart Spawner(s). Total: %s.",
-  "message.nexgens.smart_spawner_stack_full": "The Smart Spawner has reached its stack limit."
+  "message.nexgens.smart_spawner_stack_full": "The Smart Spawner has reached its stack limit.",
+  "subtitles.nexgens.generator_work": "Generator Work",
+  "subtitles.nexgens.generator_overheat": "Generator Overheating",
+  "subtitles.nexgens.generator_cool": "Generator Cooled"
 }
